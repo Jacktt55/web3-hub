@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Percent,
+  Share2,
   ShieldCheck,
   TrendingUp,
   Wallet,
@@ -31,6 +32,9 @@ import PortfolioTable, {
 } from './features/crypto/PortfolioTable';
 import GasTracker from './features/crypto/GasTracker';
 import YieldGrid, { poolAuditBadge } from './features/crypto/YieldGrid';
+import YieldSimulatorDrawer from './components/YieldSimulatorDrawer';
+import ShareCardModal from './components/ShareCardModal';
+import type { ShareCardAllocation } from './lib/shareCard';
 import NftGrid, { NftGridSkeleton } from './features/nft/NftGrid';
 import NftLookup from './features/nft/NftLookup';
 import MintPassCard from './features/nft/MintPassCard';
@@ -186,6 +190,10 @@ export default function App() {
   const [kpiLoading, setKpiLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawer, setDrawer] = useState<DrawerState>(null);
+  /** Pool open in the yield + IL simulator drawer. */
+  const [simPool, setSimPool] = useState<YieldPool | null>(null);
+  /** Share card ("Export Flex Card") modal on Overview. */
+  const [shareCardOpen, setShareCardOpen] = useState(false);
   const [tokenSimAmount, setTokenSimAmount] = useState('1');
   const [poolSimAmount, setPoolSimAmount] = useState('1000');
   const [poolSimMonths, setPoolSimMonths] = useState(12);
@@ -536,6 +544,41 @@ export default function App() {
   const bestPool = useMemo(() => bestApy(live.yields), [live.yields]);
 
   /**
+   * Top-5 asset allocation by USD value, for the privacy-safe share
+   * card — percentages only, no exact balances leave the browser.
+   */
+  const shareAllocation = useMemo<ShareCardAllocation[]>(() => {
+    const bySymbol = new Map<
+      string,
+      { label: string; value: number; color: string }
+    >();
+    for (const row of portfolioRows) {
+      if (row.priceUsd === undefined) continue;
+      const value = row.balance * row.priceUsd;
+      if (!(value > 0)) continue;
+      const prev = bySymbol.get(row.symbol);
+      if (prev) {
+        prev.value += value;
+      } else {
+        bySymbol.set(row.symbol, {
+          label: row.symbol,
+          value,
+          color: chainInfo(row.chain).color,
+        });
+      }
+    }
+    const total = [...bySymbol.values()].reduce((s, x) => s + x.value, 0);
+    return [...bySymbol.values()]
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5)
+      .map((x) => ({
+        label: x.label,
+        pct: total > 0 ? (x.value / total) * 100 : 0,
+        color: x.color,
+      }));
+  }, [portfolioRows]);
+
+  /**
    * Effective approvals: in aggregated mode the union across all
    * watched wallets (each row tagged with its owner); otherwise the
    * single-wallet live read.
@@ -725,10 +768,23 @@ export default function App() {
 
         <main className="mx-auto max-w-[1440px] px-4 pb-14 pt-6 lg:px-8">
           <header className="mb-6">
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              {meta.label}
-            </h1>
-            <p className="mt-1 text-sm text-muted">{meta.description}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  {meta.label}
+                </h1>
+                <p className="mt-1 text-sm text-muted">{meta.description}</p>
+              </div>
+              {view === 'overview' && (
+                <button
+                  onClick={() => setShareCardOpen(true)}
+                  className="flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:border-accent hover:bg-accent/20 hover:text-white"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Export Flex Card
+                </button>
+              )}
+            </div>
             <p className="mt-2 flex items-center gap-2 text-xs font-medium">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -961,6 +1017,7 @@ export default function App() {
                   live={live.yieldsLive}
                   query={q}
                   onSelect={openPoolDrawer}
+                  onSimulate={(p) => setSimPool(p)}
                 />
               )}
 
@@ -1196,6 +1253,24 @@ export default function App() {
           handleApplyWallet(address);
           setView('overview');
         }}
+      />
+
+      <YieldSimulatorDrawer
+        pool={simPool}
+        open={simPool !== null}
+        onClose={() => setSimPool(null)}
+      />
+
+      <ShareCardModal
+        open={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        allocation={shareAllocation}
+        totalUsd={portfolioStats.hasPrice ? portfolioStats.total : null}
+        hasPrice={portfolioStats.hasPrice}
+        securityScore={securityScore}
+        chainCount={portfolioStats.chainCount}
+        walletAddress={activeWallet}
+        onNotify={(message, kind) => showToast(message, kind ?? 'info')}
       />
 
       <TxPreviewModal

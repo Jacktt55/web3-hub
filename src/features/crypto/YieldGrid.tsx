@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Calculator } from 'lucide-react';
 import { chainInfo } from '../../data';
 import { formatCompact } from '../../lib/format';
 import type { YieldPool } from '../../types';
@@ -113,6 +114,8 @@ interface YieldGridProps {
   query?: string;
   /** Opens the pool detail drawer. */
   onSelect: (pool: YieldPool) => void;
+  /** Opens the yield + impermanent-loss simulator drawer. */
+  onSimulate?: (pool: YieldPool) => void;
 }
 
 /** DeFi yield & risk comparator — 3-column card grid. */
@@ -121,6 +124,7 @@ export default function YieldGrid({
   live = false,
   query = '',
   onSelect,
+  onSimulate,
 }: YieldGridProps) {
   const q = query.trim().toLowerCase();
   const shown = pools.filter(
@@ -218,6 +222,16 @@ export default function YieldGrid({
                 </button>
 
                 <DepositCalculator apy={p.apy} />
+
+                {onSimulate && (
+                  <button
+                    onClick={() => onSimulate(p)}
+                    className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:border-accent hover:bg-accent/20 hover:text-white"
+                  >
+                    <Calculator className="h-4 w-4" />
+                    Simulate Yield &amp; IL
+                  </button>
+                )}
               </article>
             );
           })}
