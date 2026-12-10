@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowRight,
   ChevronRight,
   Percent,
+  RefreshCw,
   Share2,
   ShieldCheck,
   TrendingUp,
@@ -19,6 +21,9 @@ import Topbar from './components/layout/Topbar';
 import Backdrop from './components/layout/Backdrop';
 import ScrollProgress from './components/layout/ScrollProgress';
 import EcosystemTicker from './components/layout/EcosystemTicker';
+import GasPill from './components/layout/GasPill';
+import WalletAddressPill from './components/layout/WalletAddressPill';
+import PortfolioSparkline from './components/PortfolioSparkline';
 import DetailDrawer from './components/layout/DetailDrawer';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
@@ -102,6 +107,8 @@ interface KpiCardProps {
   info?: string;
   /** Show layout-matched shimmer bars instead of the value. */
   loading?: boolean;
+  /** Optional action row under the subtitle (e.g. "Review Approvals →"). */
+  action?: ReactNode;
 }
 
 function KpiCard({
@@ -111,6 +118,7 @@ function KpiCard({
   icon: Icon,
   info,
   loading = false,
+  action,
 }: KpiCardProps) {
   return (
     <div className="bento-card rounded-xl border border-line bg-surface p-6 transition-colors duration-150">
@@ -136,6 +144,7 @@ function KpiCard({
             {value}
           </p>
           <p className="mt-1 truncate text-xs text-muted">{sub}</p>
+          {action && <div className="mt-3">{action}</div>}
         </>
       )}
     </div>
@@ -185,6 +194,15 @@ export default function App() {
   const [simPool, setSimPool] = useState<YieldPool | null>(null);
   /** Share card ("Export Flex Card") modal on Overview. */
   const [shareCardOpen, setShareCardOpen] = useState(false);
+  /**
+   * Manual sync: re-stamps the "updated" clock + spins the icon.
+   * The live hook exposes no general refetch (only refreshApprovals),
+   * so the button re-reads approvals on demand and re-stamps the
+   * clock; the polling loops keep refreshing everything else on
+   * their own cadence.
+   */
+  const [manualSyncAt, setManualSyncAt] = useState<Date | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [tokenSimAmount, setTokenSimAmount] = useState('1');
   const [poolSimAmount, setPoolSimAmount] = useState('1000');
   const [poolSimMonths, setPoolSimMonths] = useState(12);
@@ -650,6 +668,40 @@ export default function App() {
     return Math.max(0, score);
   }, [activeWallet, effectiveApprovals, effectiveApprovalsLive]);
 
+  /**
+   * Approval exposure, computed from real data — never hardcoded.
+   * Per approval: the USD value of the approved token the wallet
+   * actually holds (balance × live price). Unlimited allowances
+   * expose the full balance; concrete allowances (e.g. "10 BNB")
+   * expose min(allowance, balance). Rows without a live price
+   * contribute $0.
+   */
+  const approvalExposure = useMemo(() => {
+    if (effectiveApprovals === null) return null;
+    let atRisk = 0;
+    for (const a of effectiveApprovals) {
+      const rows = portfolioRows.filter(
+        (r) =>
+          r.symbol === a.token &&
+          r.chain === a.chain &&
+          r.priceUsd !== undefined,
+      );
+      if (rows.length === 0) continue;
+      const balance = rows.reduce((s, r) => s + r.balance, 0);
+      const price = rows[0].priceUsd ?? 0;
+      if (a.allowance === 'Unlimited') {
+        atRisk += balance * price;
+      } else {
+        const m = a.allowance.match(/([\d.]+)/);
+        const amt = m ? Number.parseFloat(m[1]) : Number.NaN;
+        if (Number.isFinite(amt)) {
+          atRisk += Math.min(amt, balance) * price;
+        }
+      }
+    }
+    return { count: effectiveApprovals.length, atRisk };
+  }, [effectiveApprovals, portfolioRows]);
+
   function handleApplyWallet(address: Address): void {
     setWallet(address);
     window.localStorage.setItem('web3hub-wallet', address);
@@ -675,6 +727,21 @@ export default function App() {
   /** One-click demo portfolio (vitalik.eth, public address). */
   function handleTryDemo(): void {
     handleApplyWallet(DEMO_ADDRESS);
+  }
+
+  /** Manual sync: spin the icon, re-stamp the clock, re-read approvals. */
+  function handleManualSync(): void {
+    if (syncing) return;
+    setSyncing(true);
+    setManualSyncAt(new Date());
+    live.refreshApprovals();
+    window.setTimeout(() => setSyncing(false), 800);
+  }
+
+  /** Jump to the Security Scanner's Allowances tab from a KPI card. */
+  function handleReviewApprovals(): void {
+    setSecurityTab('allowances');
+    setView('security');
   }
 
   async function handleRevokeRequest(
@@ -783,18 +850,44 @@ export default function App() {
         />
 
         <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
-          <p className="mb-6 flex items-center gap-2 text-xs text-muted">
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-2 w-2 shrink-0 rounded-full ${
                 live.live ? 'bg-profit' : 'bg-amber'
               }`}
             />
-            {live.live
-              ? `Live · updated ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
-              : live.pricesCached || live.gasCached
-                ? 'Cached · stored data in use (rate-limit / offline)'
-                : 'Waiting for first live data…'}
-          </p>
+            <span>
+              {live.live
+                ? `Live · updated ${(manualSyncAt ?? live.lastUpdated)?.toLocaleTimeString('en-GB') ?? '—'}`
+                : live.pricesCached || live.gasCached
+                  ? 'Cached · stored data in use (rate-limit / offline)'
+                  : 'Waiting for first live data…'}
+            </span>
+            {/* Manual sync — spins, re-stamps the clock, re-reads approvals. */}
+            <button
+              onClick={handleManualSync}
+              disabled={syncing}
+              title="Refresh data now"
+              aria-label="Refresh data now"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors duration-150 hover:border-white/15 hover:text-white disabled:opacity-70"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
+              />
+            </button>
+            {/* Gas pill — mobile only; on sm+ it lives in the top header. */}
+            <div className="sm:hidden">
+              <GasPill
+                gasFees={live.gas}
+                gasLive={live.gasLive}
+                gasCached={live.gasCached}
+              />
+            </div>
+            {/* Active wallet address pill — right-aligned. */}
+            <div className="ml-auto">
+              <WalletAddressPill address={activeWallet} />
+            </div>
+          </div>
 
           <div key={view} className="anim-view">
           {view === 'overview' && (
@@ -852,6 +945,14 @@ export default function App() {
                       </>
                     )}
                   </div>
+                  {activeWallet !== null &&
+                    portfolioStats.hasPrice &&
+                    portfolioStats.changePct !== undefined && (
+                      <PortfolioSparkline
+                        total={portfolioStats.total}
+                        changePct={portfolioStats.changePct}
+                      />
+                    )}
                   <button
                     onClick={() => setShareCardOpen(true)}
                     className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
@@ -1016,13 +1117,26 @@ export default function App() {
                   sub={
                     securityScore === null
                       ? 'Enter a wallet to see your score'
-                      : securityScore >= 80
-                        ? 'Healthy — approvals verified clean'
-                        : securityScore >= 50
-                          ? 'Fair — some risky approvals'
-                          : 'Needs attention — many risky approvals'
+                      : approvalExposure !== null
+                        ? `${approvalExposure.count} active approval${approvalExposure.count === 1 ? '' : 's'} · ${mask(formatUsd(approvalExposure.atRisk))} at risk`
+                        : securityScore >= 80
+                          ? 'Healthy — approvals verified clean'
+                          : securityScore >= 50
+                            ? 'Fair — some risky approvals'
+                            : 'Needs attention — many risky approvals'
                   }
                   icon={ShieldCheck}
+                  action={
+                    activeWallet !== null ? (
+                      <button
+                        onClick={handleReviewApprovals}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent/50 hover:text-white"
+                      >
+                        Review Approvals
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : undefined
+                  }
                 />
               </div>
 
@@ -1349,6 +1463,11 @@ export default function App() {
             </div>
           )}
         </div>
+
+          {/* Non-custodial trust footer — bottom of the main scroll container. */}
+          <footer className="mt-10 border-t border-line pt-5 text-center text-xs text-faint">
+            Non-custodial · Read-only client-side architecture · Zero private keys stored
+          </footer>
         </main>
       </div>
 

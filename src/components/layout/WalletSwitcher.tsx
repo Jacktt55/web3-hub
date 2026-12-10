@@ -59,6 +59,8 @@ export default function WalletSwitcher({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
+  /** Add-address input — the bottom quick action scrolls to + focuses it. */
+  const addInputRef = useRef<HTMLInputElement>(null);
 
   // Close on Escape.
   useEffect(() => {
@@ -139,7 +141,7 @@ export default function WalletSwitcher({
         aria-haspopup="true"
         aria-expanded={open}
         title="Switch active wallet — connected, watchlist, or all wallets"
-        className="flex items-center gap-1.5 rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
+        className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
       >
         {selection.kind === 'all' ? (
           <Layers className="h-3.5 w-3.5 shrink-0 text-accent-2" />
@@ -351,6 +353,7 @@ export default function WalletSwitcher({
                 </p>
                 <div className="space-y-2">
                   <input
+                    ref={addInputRef}
                     value={newAddress}
                     onChange={(e) => {
                       setNewAddress(e.target.value);
@@ -400,6 +403,21 @@ export default function WalletSwitcher({
                 </div>
               </div>
             </div>
+
+            {/* Quick action — jumps to the add-address form above. */}
+            <button
+              onClick={() => {
+                addInputRef.current?.scrollIntoView({
+                  block: 'nearest',
+                  behavior: 'smooth',
+                });
+                addInputRef.current?.focus({ preventScroll: true });
+              }}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-xs font-semibold text-accent transition-colors hover:bg-surface-2"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Watch / Add Address
+            </button>
 
             <div className="flex items-center justify-between border-t border-line px-4 py-2.5">
               <button

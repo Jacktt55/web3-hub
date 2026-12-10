@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 /**
  * Local browser gas threshold alert — 100% client-side.
@@ -98,10 +98,6 @@ export function useGasAlert(
   const [permission, setPermission] =
     useState<GasAlertPermission>(currentPermission);
   const [alertActive, setAlertActive] = useState(false);
-  const lastNotifiedRef = useRef<number>(loadLastNotifiedAt());
-  // Tracks whether we are currently below the threshold, so a
-  // notification only fires on a fresh crossing + cooldown expiry.
-  const wasBelowRef = useRef(false);
 
   useEffect(() => {
     saveGasAlertSettings(settings);
@@ -135,33 +131,31 @@ export function useGasAlert(
   useEffect(() => {
     if (!settings.enabled || ethGwei === null) {
       setAlertActive(false);
-      wasBelowRef.current = false;
       return;
     }
     const below = ethGwei <= settings.thresholdGwei;
     setAlertActive(below);
-    if (!below) {
-      wasBelowRef.current = false;
-      return;
-    }
+    if (!below) return;
     if (typeof Notification === 'undefined') return;
     if (Notification.permission !== 'granted') return;
     const now = Date.now();
-    const cooledDown = now - lastNotifiedRef.current >= GAS_ALERT_COOLDOWN_MS;
-    // Fire on the first crossing after being above, or after the
-    // 30-minute cooldown has expired while still below.
-    if (!wasBelowRef.current || cooledDown) {
-      try {
-        new Notification('TrashGod Vault — Gas Alert', {
-          body: `ETH gas is now ${ethGwei} gwei — at or below your ${settings.thresholdGwei} gwei target.`,
-        });
-        lastNotifiedRef.current = now;
-        saveLastNotifiedAt(now);
-      } catch {
-        // Notification construction failed (e.g. insecure context).
-      }
+    // Single gate: at most 1 notification per 30 minutes, period.
+    // The last-fired timestamp is re-read from localStorage on every
+    // check (never a mount-time ref): the gas pill is mounted twice
+    // (top header on desktop, Live status row on mobile), so a stale
+    // ref — or a "fresh crossing" bypass — would let both instances
+    // fire the same alert. A fresh crossing within the cooldown
+    // window intentionally does not re-notify.
+    const cooledDown = now - loadLastNotifiedAt() >= GAS_ALERT_COOLDOWN_MS;
+    if (!cooledDown) return;
+    try {
+      new Notification('TrashGod Vault — Gas Alert', {
+        body: `ETH gas is now ${ethGwei} gwei — at or below your ${settings.thresholdGwei} gwei target.`,
+      });
+      saveLastNotifiedAt(now);
+    } catch {
+      // Notification construction failed (e.g. insecure context).
     }
-    wasBelowRef.current = true;
   }, [ethGwei, gasLive, settings.enabled, settings.thresholdGwei]);
 
   return { settings, setEnabled, setThreshold, permission, alertActive };
