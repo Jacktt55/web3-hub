@@ -123,7 +123,7 @@ export default function ApprovalList({
             const revokeHint = !isConnected
               ? 'Connect the owner wallet to revoke — read-only mode cannot send transactions.'
               : !ownsApproval
-                ? `This approval belongs to ${a.walletLabel ?? 'wallet lain'} — connect that wallet to revoke.`
+                ? `This approval belongs to ${a.walletLabel ?? 'another wallet'} — connect that wallet to revoke.`
                 : 'Send approve(spender, 0) from the connected wallet';
             return (
               <li

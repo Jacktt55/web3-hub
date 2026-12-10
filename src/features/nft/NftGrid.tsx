@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { generativeArt } from '../../lib/generativeArt';
+import { shortenAddress } from '../../lib/format';
 import type { DemoNft } from '../../types';
 import SkeletonNftCard from '../../components/ui/SkeletonNftCard';
 
@@ -7,6 +8,12 @@ interface NftGridProps {
   items: readonly DemoNft[];
   /** Opens the NFT detail drawer. */
   onSelect: (nft: DemoNft) => void;
+  /**
+   * "All Tracked Wallets" mode: show the owning-wallet badge on real
+   * (Alchemy) NFTs. Off in single-wallet mode — the owner is the
+   * active wallet by definition, so a badge would be redundant.
+   */
+  showWalletBadges?: boolean;
 }
 
 /**
@@ -31,11 +38,20 @@ export function NftGridSkeleton() {
  * hotlink); real Alchemy NFTs use their own image URL, falling back
  * to generative art when the URL is missing or fails to load.
  */
-export default function NftGrid({ items, onSelect }: NftGridProps) {
+export default function NftGrid({
+  items,
+  onSelect,
+  showWalletBadges = false,
+}: NftGridProps) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       {items.map((nft) => (
-        <NftCard key={nft.id} nft={nft} onSelect={onSelect} />
+        <NftCard
+          key={nft.id}
+          nft={nft}
+          onSelect={onSelect}
+          showWalletBadge={showWalletBadges}
+        />
       ))}
     </div>
   );
@@ -44,9 +60,11 @@ export default function NftGrid({ items, onSelect }: NftGridProps) {
 function NftCard({
   nft,
   onSelect,
+  showWalletBadge,
 }: {
   nft: DemoNft;
   onSelect: (nft: DemoNft) => void;
+  showWalletBadge: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const src =
@@ -69,6 +87,14 @@ function NftCard({
         <h3 className="truncate text-sm font-semibold text-white">
           {nft.title}
         </h3>
+        {showWalletBadge && nft.walletAddress && nft.walletLabel && (
+          <p
+            title={`${nft.walletLabel} — ${nft.walletAddress}`}
+            className="mt-1 truncate text-[11px] font-medium text-muted"
+          >
+            {nft.walletLabel} · {shortenAddress(nft.walletAddress)}
+          </p>
+        )}
       </div>
     </button>
   );

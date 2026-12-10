@@ -5,6 +5,7 @@ import {
   Layers,
   Pencil,
   Plus,
+  Settings,
   Trash2,
   Wallet,
   X,
@@ -31,6 +32,8 @@ export interface WalletSwitcherProps {
   onRename: (id: string, label: string) => void;
   /** Opens the Connect Wallet modal. */
   onOpenWalletModal: () => void;
+  /** Opens the Settings drawer (Watchlist Manager section). */
+  onOpenSettings: () => void;
 }
 
 /**
@@ -50,6 +53,7 @@ export default function WalletSwitcher({
   onRemove,
   onRename,
   onOpenWalletModal,
+  onOpenSettings,
 }: WalletSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [newAddress, setNewAddress] = useState('');
@@ -90,7 +94,7 @@ export default function WalletSwitcher({
 
   const pillLabel =
     selection.kind === 'all'
-      ? 'All Wallets'
+      ? 'All Tracked Wallets'
       : selectedEntry
         ? selectedEntry.label
         : connectedAddress
@@ -101,7 +105,7 @@ export default function WalletSwitcher({
 
   const pillAddress =
     selection.kind === 'all'
-      ? `${totalWallets} wallet`
+      ? `${totalWallets} wallet${totalWallets === 1 ? '' : 's'}`
       : selectedEntry
         ? shortenAddress(selectedEntry.address)
         : connectedAddress
@@ -175,6 +179,39 @@ export default function WalletSwitcher({
             </div>
 
             <div className="max-h-[50vh] overflow-y-auto p-2">
+              {/* All Tracked Wallets (aggregated) — first option, only when 2+ wallets exist */}
+              {totalWallets >= 2 && (
+                <button
+                  onClick={() => {
+                    onSelect({ kind: 'all' });
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                    isActive('all') ? 'bg-accent/10' : ''
+                  }`}
+                >
+                  <Layers className="h-4 w-4 shrink-0 text-accent-2" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      All Tracked Wallets · {totalWallets} wallet
+                      {totalWallets === 1 ? '' : 's'}
+                      {isActive('all') && (
+                        <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
+                          active
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      Combined across {totalWallets} wallets — Net Worth,
+                      tokens, and approvals merged
+                    </span>
+                  </span>
+                  {isActive('all') && (
+                    <Check className="h-4 w-4 shrink-0 text-profit" />
+                  )}
+                </button>
+              )}
+
               {/* Connected browser wallet */}
               {isConnected && connectedAddress ? (
                 <button
@@ -221,37 +258,6 @@ export default function WalletSwitcher({
                       MetaMask / wallet browser via wagmi
                     </span>
                   </span>
-                </button>
-              )}
-
-              {/* All wallets (aggregated) — only when 2+ wallets exist */}
-              {totalWallets >= 2 && (
-                <button
-                  onClick={() => {
-                    onSelect({ kind: 'all' });
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
-                    isActive('all') ? 'bg-accent/10' : ''
-                  }`}
-                >
-                  <Layers className="h-4 w-4 shrink-0 text-accent-2" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-white">
-                      All Wallets (Aggregated)
-                      {isActive('all') && (
-                        <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
-                          active
-                        </span>
-                      )}
-                    </span>
-                    <span className="block truncate text-xs text-muted">
-                      Combined {totalWallets} wallets — Net Worth, tokens, and approvals merged
-                    </span>
-                  </span>
-                  {isActive('all') && (
-                    <Check className="h-4 w-4 shrink-0 text-profit" />
-                  )}
                 </button>
               )}
 
@@ -417,6 +423,18 @@ export default function WalletSwitcher({
             >
               <Plus className="h-3.5 w-3.5" />
               Watch / Add Address
+            </button>
+
+            {/* Manage Watchlist — opens the Settings drawer. */}
+            <button
+              onClick={() => {
+                setOpen(false);
+                onOpenSettings();
+              }}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-surface-2 hover:text-white"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Manage Watchlist
             </button>
 
             <div className="flex items-center justify-between border-t border-line px-4 py-2.5">

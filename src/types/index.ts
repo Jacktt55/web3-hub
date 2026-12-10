@@ -100,6 +100,13 @@ export interface DemoNft {
   source?: 'demo' | 'alchemy';
   /** Real artwork URL (Alchemy); when absent, generative SVG is used. */
   artwork?: string;
+  /**
+   * Aggregated mode only: which watched wallet owns this real NFT.
+   * Absent for demo items and in single-wallet mode (the owner is
+   * the active wallet by definition).
+   */
+  walletAddress?: Address;
+  walletLabel?: string;
 }
 
 /* ------------------------- Alchemy (real data) --------------------- */

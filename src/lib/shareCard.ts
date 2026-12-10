@@ -1,8 +1,8 @@
 /**
  * Privacy-safe share card — native HTML5 canvas, zero screenshot libs.
  * Renders a crisp 1200×630 PNG in the NexaVault theme. By default it
- * shows percentages only (no exact USD value); the caller can opt in
- * to showing the total USD value with `showUsd`.
+ * shows percentages only (no exact value); the caller can opt in to
+ * showing the total value with `showUsd`.
  */
 
 export const SHARE_CARD_WIDTH = 1200;
@@ -30,9 +30,16 @@ export interface ShareCardAllocation {
 
 export interface ShareCardData {
   allocation: ShareCardAllocation[];
-  /** Total portfolio USD value; null when unknown. */
+  /** Total portfolio value in USD; null when unknown. */
   totalUsd: number | null;
-  /** True = print the exact USD total; false = percentages only. */
+  /**
+   * The total pre-formatted in the active base currency (USD / EUR /
+   * IDR) by the caller via Settings `formatMoney`. Used when
+   * `showUsd` is on; when absent, the USD formatter below is the
+   * fallback so the card never renders a bare number.
+   */
+  totalFormatted?: string | null;
+  /** True = print the exact total; false = percentages only. */
   showUsd: boolean;
   /** Security Health Score 0–100; null when unknown. */
   securityScore: number | null;
@@ -252,7 +259,7 @@ export function drawShareCard(
   ctx.textAlign = 'right';
   ctx.fillText(
     data.showUsd && data.totalUsd !== null
-      ? usdFmt.format(data.totalUsd)
+      ? (data.totalFormatted ?? usdFmt.format(data.totalUsd))
       : '••••••',
     cardX + cardW - pad,
     ry,

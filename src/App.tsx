@@ -390,12 +390,13 @@ export default function App() {
           symbol: chain.nativeSymbol,
           name: `${chain.name} (native)`,
           chain: n.chain,
+          isNative: true,
           balance: Number(formatUnits(n.balance, 18)),
           priceUsd: live.prices?.[chain.nativeSymbol],
           change24h: live.changes?.[chain.nativeSymbol],
-          holders: n.holders.map((h) => ({
-            address: h.address,
-            label: h.label,
+          walletBreakdown: n.walletBreakdown.map((h) => ({
+            walletAddress: h.walletAddress,
+            walletLabel: h.walletLabel,
             balance: Number(formatUnits(h.balance, 18)),
           })),
         });
@@ -415,6 +416,7 @@ export default function App() {
                   ? 'USD Coin'
                   : t.token,
           chain: t.chain,
+          isNative: false,
           balance: Number(formatUnits(t.balance, t.decimals)),
           priceUsd: isStable
             ? (live.prices?.USDT ?? 1)
@@ -422,10 +424,10 @@ export default function App() {
           change24h: isStable
             ? (live.changes?.USDT ?? 0)
             : live.changes?.[priceSymbol],
-          contract: t.tokenAddress as Address,
-          holders: t.holders.map((h) => ({
-            address: h.address,
-            label: h.label,
+          contract: t.contractAddress as Address,
+          walletBreakdown: t.walletBreakdown.map((h) => ({
+            walletAddress: h.walletAddress,
+            walletLabel: h.walletLabel,
             balance: Number(formatUnits(h.balance, t.decimals)),
           })),
         });
@@ -441,6 +443,7 @@ export default function App() {
         symbol,
         name: `${chain.name} (native)`,
         chain: b.chain,
+        isNative: true,
         balance: Number(formatUnits(b.balance, 18)),
         priceUsd: live.prices?.[symbol],
         change24h: live.changes?.[symbol],
@@ -461,6 +464,7 @@ export default function App() {
                 ? 'USD Coin'
                 : t.token,
         chain: t.chain,
+        isNative: false,
         balance: Number(formatUnits(t.balance, t.decimals)),
         priceUsd: isStable
           ? (live.prices?.USDT ?? 1)
@@ -501,6 +505,7 @@ export default function App() {
               : t.chainId === 137
                 ? 'polygon'
                 : 'bsc') as ChainId,
+        isNative: false,
         balance: Number(formatUnits(t.balance, t.decimals)),
         priceUsd,
         change24h: live.changes?.[t.symbol.toUpperCase()],
@@ -840,6 +845,37 @@ export default function App() {
     setDrawer({ kind: 'nft', nft });
   }
 
+  /**
+   * Per-chain explorer links for one wallet address — shared by the
+   * single-wallet and aggregate renderings of "History in Explorer".
+   */
+  function explorerLinksFor(address: Address): ReactNode {
+    return CHAINS.filter((c) =>
+      ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(c.id),
+    ).map((c) => (
+      <li
+        key={c.id}
+        className="flex items-center justify-between gap-3 py-3.5"
+      >
+        <span className="flex items-center gap-2 text-sm font-medium text-white">
+          <i
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: c.color }}
+          />
+          {c.name}
+        </span>
+        <a
+          href={`${c.explorer}/address/${address}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs font-semibold text-accent hover:underline"
+        >
+          View on {new URL(c.explorer).hostname} ↗
+        </a>
+      </li>
+    ));
+  }
+
   return (
     <div className="min-h-screen">
       <Backdrop />
@@ -863,6 +899,7 @@ export default function App() {
             onRemove: watchlist.removeEntry,
             onRename: watchlist.renameEntry,
             onOpenWalletModal: () => setWalletModalOpen(true),
+            onOpenSettings: () => setSettingsOpen(true),
           }}
           onWalletClick={() => setWalletModalOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
@@ -954,7 +991,9 @@ export default function App() {
                           <span>
                             {activeWallet === null
                               ? 'Enter a wallet to see its value'
-                              : `${holdingCounts.assets} assets · ${holdingCounts.chains} chains`}
+                              : isAggregated
+                                ? `Combined across ${activeWallets.length} wallets · ${holdingCounts.assets} assets · ${holdingCounts.chains} chains`
+                                : `${holdingCounts.assets} assets · ${holdingCounts.chains} chains`}
                           </span>
                           {portfolioStats.changePct !== undefined && (
                             <span
@@ -1080,6 +1119,29 @@ export default function App() {
                                   />
                                   {chain.name}
                                 </span>
+                                {isAggregated &&
+                                  r.walletBreakdown &&
+                                  r.walletBreakdown.length > 1 && (
+                                    <span className="hidden flex-wrap gap-1 sm:inline-flex">
+                                      {r.walletBreakdown
+                                        .slice(0, 3)
+                                        .map((h) => (
+                                          <span
+                                            key={h.walletAddress}
+                                            title={`${h.walletLabel} — ${h.walletAddress}`}
+                                            className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                                          >
+                                            {h.walletLabel} ·{' '}
+                                            {shortenAddress(h.walletAddress)}
+                                          </span>
+                                        ))}
+                                      {r.walletBreakdown.length > 3 && (
+                                        <span className="inline-flex items-center rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
+                                          +{r.walletBreakdown.length - 3} more
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
                                 <span className="text-right">
@@ -1356,8 +1418,19 @@ export default function App() {
                             traits: n.traits,
                             source: 'alchemy' as const,
                             artwork: n.imageUrl ?? undefined,
+                            // Aggregated mode only: the real NFT belongs
+                            // to the first (connected) wallet — badge it
+                            // so the grid never implies it is shared
+                            // across all watched wallets.
+                            ...(isAggregated && activeWallets[0]
+                              ? {
+                                  walletAddress: activeWallets[0].address,
+                                  walletLabel: activeWallets[0].label,
+                                }
+                              : {}),
                           }))}
                           onSelect={openNftDrawer}
+                          showWalletBadges={isAggregated}
                         />
                       )
                     ) : (
@@ -1456,34 +1529,27 @@ export default function App() {
                 The full history of this address lives in each chain's explorer.
               </p>
               {activeWallet ? (
-                <ul className="divide-y divide-line">
-                  {CHAINS.filter((c) =>
-                    ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(
-                      c.id,
-                    ),
-                  ).map((c) => (
-                    <li
-                      key={c.id}
-                      className="flex items-center justify-between gap-3 py-3.5"
-                    >
-                      <span className="flex items-center gap-2 text-sm font-medium text-white">
-                        <i
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: c.color }}
-                        />
-                        {c.name}
-                      </span>
-                      <a
-                        href={`${c.explorer}/address/${activeWallet}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-semibold text-accent hover:underline"
-                      >
-                        View on {new URL(c.explorer).hostname} ↗
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                isAggregated ? (
+                  <div className="space-y-5">
+                    {activeWallets.map((w) => (
+                      <div key={w.address}>
+                        <p className="mb-1 text-sm font-semibold text-white">
+                          {w.label}{' '}
+                          <span className="font-mono text-xs font-normal text-muted">
+                            {shortenAddress(w.address)}
+                          </span>
+                        </p>
+                        <ul className="divide-y divide-line">
+                          {explorerLinksFor(w.address)}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {explorerLinksFor(activeWallet)}
+                  </ul>
+                )
               ) : (
                 <DemoEmptyState
                   onTryDemo={handleTryDemo}
@@ -1634,6 +1700,35 @@ export default function App() {
                 </dd>
               </div>
             </dl>
+            {drawer.row.walletBreakdown &&
+              drawer.row.walletBreakdown.length > 1 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Held by
+                  </p>
+                  <ul className="space-y-1.5">
+                    {drawer.row.walletBreakdown.map((h) => (
+                      <li
+                        key={h.walletAddress}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
+                      >
+                        <span className="min-w-0 truncate text-slate-300">
+                          {h.walletLabel} ·{' '}
+                          {shortenAddress(h.walletAddress)}
+                        </span>
+                        <span className="shrink-0 font-mono tabular-nums text-white">
+                          {mask(
+                            h.balance.toLocaleString('en-US', {
+                              maximumFractionDigits: 6,
+                            }),
+                          )}{' '}
+                          {drawer.row.symbol}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             {drawer.row.contract && (
               <a
                 href={`${chainInfo(drawer.row.chain).explorer}/token/${drawer.row.contract}`}
@@ -1764,13 +1859,12 @@ export default function App() {
                 Estimated return:{' '}
                 {Number.parseFloat(poolSimAmount) > 0 ? (
                   <b className="text-profit">
-                    $
-                    {(
+                    {formatMoney(
                       (Number.parseFloat(poolSimAmount) *
                         drawer.pool.apy) /
-                      100 *
-                      (poolSimMonths / 12)
-                    ).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                        100 *
+                        (poolSimMonths / 12),
+                    )}
                   </b>
                 ) : (
                   '—'
@@ -1802,6 +1896,17 @@ export default function App() {
                   {drawer.nft.collection}
                 </dd>
               </div>
+              {isAggregated &&
+                drawer.nft.walletAddress &&
+                drawer.nft.walletLabel && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Owner</dt>
+                    <dd className="font-medium text-white">
+                      {drawer.nft.walletLabel} ·{' '}
+                      {shortenAddress(drawer.nft.walletAddress)}
+                    </dd>
+                  </div>
+                )}
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Token ID</dt>
                 <dd className="font-mono text-white">

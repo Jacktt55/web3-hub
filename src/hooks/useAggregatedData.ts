@@ -4,38 +4,106 @@ import {
   fetchLiveApprovals,
   fetchNativeBalances,
   fetchTokenBalances,
+  type LiveApprovalsResult,
+  type TokenBalance,
 } from '../lib/live';
 import type { ResolvedWallet } from '../lib/watchlist';
 
 /**
- * Aggregated multi-wallet reads for "All Wallets" mode.
+ * Aggregated multi-wallet reads for "All Tracked Wallets" mode.
  *
- * Each wallet is fetched independently with Promise.allSettled, so one
- * slow / failing RPC never blocks the others. Native + ERC-20 balances
- * are summed per chain / token, with per-wallet attribution (which
- * wallet holds what); approvals are unioned with the owning wallet
- * attached to each row. Polls every 60s, same cadence as useLiveData.
+ * Rate-limit protection: wallets are read in batches of at most 2
+ * concurrently (Promise.allSettled per batch), and each wallet's
+ * result is kept in a short in-memory cache (30s TTL) so a label
+ * rename or effect re-run does not re-fire a full RPC storm. One
+ * slow / failing wallet never blocks the others, and a failed/empty
+ * wallet is listed in `failed` instead of blanking the view.
+ * Native + ERC-20 balances are summed per canonical holding key,
+ * with per-wallet attribution (which wallet holds what); approvals
+ * are unioned with the owning wallet attached to each row. Polls
+ * every 60s, same cadence as useLiveData.
  */
 
-export interface AggregatedHolder {
-  address: Address;
-  label: string;
+/** Max wallets read concurrently — public RPCs 429 fast when hammered. */
+const WALLET_CONCURRENCY = 2;
+/** Short per-wallet memory cache so re-renders don't re-fire RPC reads. */
+const WALLET_CACHE_TTL_MS = 30_000;
+
+interface PerWalletRead {
+  native: { chain: ChainId; balance: bigint }[];
+  tokens: TokenBalance[];
+  approvals: LiveApprovalsResult;
+}
+
+/** address (lowercase) → last successful read + fetch time. */
+const walletReadCache = new Map<string, { at: number; read: PerWalletRead }>();
+
+async function readWallet(w: ResolvedWallet): Promise<PerWalletRead> {
+  const key = w.address.toLowerCase();
+  const cached = walletReadCache.get(key);
+  if (cached && Date.now() - cached.at < WALLET_CACHE_TTL_MS) {
+    return cached.read;
+  }
+  const [native, tokens, approvals] = await Promise.all([
+    fetchNativeBalances(w.address),
+    fetchTokenBalances(w.address),
+    fetchLiveApprovals(w.address),
+  ]);
+  const read: PerWalletRead = { native, tokens, approvals };
+  walletReadCache.set(key, { at: Date.now(), read });
+  return read;
+}
+
+/**
+ * Canonical holding identity — the ONLY dedupe key. A native asset
+ * is its chain (`ethereum:native`); an ERC-20 is its chain plus its
+ * lowercase contract address (`bsc:0x55d3…`). Symbol is never part
+ * of the key, so a spoofed/scam token with an identical symbol
+ * (e.g. fake "USDT") can never merge into the legitimate holding.
+ */
+export function canonicalHoldingKey(
+  chain: ChainId,
+  isNative: boolean,
+  contractAddress?: string | null,
+  fallbackSymbol?: string,
+): string {
+  if (isNative) return `${chain}:native`;
+  const contract = (contractAddress ?? '').toLowerCase();
+  if (contract !== '') return `${chain}:${contract}`;
+  // Defensive fallback for a token read with no contract address —
+  // keyed by symbol so it still dedupes instead of colliding.
+  return `${chain}:symbol:${(fallbackSymbol ?? '').toLowerCase()}`;
+}
+
+/** One wallet's share of a merged holding. */
+export interface WalletBreakdownEntry {
+  walletAddress: Address;
+  walletLabel: string;
   balance: bigint;
 }
 
 export interface AggregatedNative {
+  /** Canonical key: `${chain}:native`. */
+  key: string;
   chain: ChainId;
+  /** Native assets have no contract. */
+  contractAddress: null;
+  isNative: true;
   balance: bigint;
-  holders: AggregatedHolder[];
+  walletBreakdown: WalletBreakdownEntry[];
 }
 
 export interface AggregatedToken {
+  /** Canonical key: `${chain}:${contractAddress}` (lowercase). */
+  key: string;
   token: string;
-  tokenAddress: string;
+  /** ERC-20 contract address (lowercase in the key, checksummed here). */
+  contractAddress: string;
   decimals: number;
   chain: ChainId;
+  isNative: false;
   balance: bigint;
-  holders: AggregatedHolder[];
+  walletBreakdown: WalletBreakdownEntry[];
 }
 
 export interface AggregatedApproval extends TokenApproval {
@@ -98,32 +166,35 @@ export function useAggregatedData(
 
     async function refresh(): Promise<void> {
       setData((d) => ({ ...d, loading: true }));
-      const perWallet = await Promise.allSettled(
-        list.map(async (w) => {
-          const [native, tokens, approvals] = await Promise.all([
-            fetchNativeBalances(w.address),
-            fetchTokenBalances(w.address),
-            fetchLiveApprovals(w.address),
-          ]);
-          return { wallet: w, native, tokens, approvals };
-        }),
-      );
+      // Batched concurrency: at most WALLET_CONCURRENCY wallets in
+      // flight at once, so public RPC endpoints never see the full
+      // watchlist hammer them in one burst (429 protection).
+      const perWallet: PromiseSettledResult<PerWalletRead>[] = [];
+      for (let i = 0; i < list.length; i += WALLET_CONCURRENCY) {
+        if (cancelled) return;
+        const chunk = await Promise.allSettled(
+          list
+            .slice(i, i + WALLET_CONCURRENCY)
+            .map((w) => readWallet(w)),
+        );
+        perWallet.push(...chunk);
+      }
 
       if (cancelled) return;
       const failed: { address: Address; label: string }[] = [];
       const nativeMap = new Map<
         ChainId,
-        { balance: bigint; holders: AggregatedHolder[] }
+        { balance: bigint; walletBreakdown: WalletBreakdownEntry[] }
       >();
       const tokenMap = new Map<
         string,
         {
           token: string;
-          tokenAddress: string;
+          contractAddress: string;
           decimals: number;
           chain: ChainId;
           balance: bigint;
-          holders: AggregatedHolder[];
+          walletBreakdown: WalletBreakdownEntry[];
         }
       >();
       const approvals: AggregatedApproval[] = [];
@@ -157,31 +228,36 @@ export function useAggregatedData(
           if (n.balance === 0n) continue;
           const slot = nativeMap.get(n.chain) ?? {
             balance: 0n,
-            holders: [],
+            walletBreakdown: [],
           };
           slot.balance += n.balance;
-          slot.holders.push({
-            address: wallet.address,
-            label: wallet.label,
+          slot.walletBreakdown.push({
+            walletAddress: wallet.address,
+            walletLabel: wallet.label,
             balance: n.balance,
           });
           nativeMap.set(n.chain, slot);
         }
         for (const t of tokens) {
           if (t.balance === 0n) continue;
-          const key = `${t.token}-${t.chain}`;
+          const key = canonicalHoldingKey(
+            t.chain,
+            false,
+            t.tokenAddress,
+            t.token,
+          );
           const slot = tokenMap.get(key) ?? {
             token: t.token,
-            tokenAddress: t.tokenAddress,
+            contractAddress: t.tokenAddress,
             decimals: t.decimals,
             chain: t.chain,
             balance: 0n,
-            holders: [],
+            walletBreakdown: [],
           };
           slot.balance += t.balance;
-          slot.holders.push({
-            address: wallet.address,
-            label: wallet.label,
+          slot.walletBreakdown.push({
+            walletAddress: wallet.address,
+            walletLabel: wallet.label,
             balance: t.balance,
           });
           tokenMap.set(key, slot);
@@ -206,11 +282,23 @@ export function useAggregatedData(
 
       setData({
         native: [...nativeMap.entries()].map(([chain, v]) => ({
+          key: canonicalHoldingKey(chain, true),
           chain,
+          contractAddress: null,
+          isNative: true as const,
           balance: v.balance,
-          holders: v.holders,
+          walletBreakdown: v.walletBreakdown,
         })),
-        tokens: [...tokenMap.values()],
+        tokens: [...tokenMap.entries()].map(([key, v]) => ({
+          key,
+          token: v.token,
+          contractAddress: v.contractAddress,
+          decimals: v.decimals,
+          chain: v.chain,
+          isNative: false as const,
+          balance: v.balance,
+          walletBreakdown: v.walletBreakdown,
+        })),
         approvals: nextApprovals,
         loading: false,
         failed,

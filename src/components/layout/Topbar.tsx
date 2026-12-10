@@ -114,7 +114,11 @@ export default function Topbar({
         </button>
 
         {/* Multi-wallet switcher — connected / watchlist / aggregated. */}
-        <WalletSwitcher {...watchlist} onOpenWalletModal={onWalletClick} />
+        <WalletSwitcher
+          {...watchlist}
+          onOpenWalletModal={onWalletClick}
+          onOpenSettings={onOpenSettings}
+        />
       </div>
     </header>
   );

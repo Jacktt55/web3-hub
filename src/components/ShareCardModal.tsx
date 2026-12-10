@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, Download, ImageDown, X } from 'lucide-react';
 import { shortenAddress } from '../lib/format';
 import { usePrivacy } from '../lib/privacy';
+import { useSettings } from '../lib/settings';
 import {
   SHARE_CARD_HEIGHT,
   SHARE_CARD_WIDTH,
@@ -27,8 +28,9 @@ interface ShareCardModalProps {
 /**
  * Privacy-safe share card — "Export Flex Card" modal. Renders a crisp
  * 1200×630 PNG on a native HTML5 canvas (no screenshot libraries).
- * Exact USD value is hidden by default; the toggle reveals it, unless
- * Privacy Mode is on (then it stays hidden).
+ * Exact value is hidden by default; the toggle reveals it, unless
+ * Privacy Mode is on (then it stays hidden). The shown total follows
+ * the active base currency from Settings (USD / EUR / IDR).
  */
 export default function ShareCardModal({
   open,
@@ -42,10 +44,11 @@ export default function ShareCardModal({
   onNotify,
 }: ShareCardModalProps) {
   const { privateMode } = usePrivacy();
+  const { formatMoney } = useSettings();
   const [showUsd, setShowUsd] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Privacy mode forces the USD value hidden.
+  // Privacy mode forces the value hidden.
   const effectiveShowUsd = showUsd && !privateMode;
 
   useEffect(() => {
@@ -64,6 +67,10 @@ export default function ShareCardModal({
     drawShareCard(canvas, {
       allocation,
       totalUsd: hasPrice ? totalUsd : null,
+      // Total in the active base currency, so the card matches the
+      // dashboard's currency instead of always printing USD.
+      totalFormatted:
+        hasPrice && totalUsd !== null ? formatMoney(totalUsd) : null,
       showUsd: effectiveShowUsd,
       securityScore,
       chainCount,
@@ -79,6 +86,7 @@ export default function ShareCardModal({
     chainCount,
     walletAddress,
     effectiveShowUsd,
+    formatMoney,
   ]);
 
   async function handleDownload(): Promise<void> {
@@ -137,7 +145,7 @@ export default function ShareCardModal({
 
         <div className="space-y-4 p-5">
           <p className="text-sm text-muted">
-            1200×630 card ready to share — only allocation percentages, security score, and chain count. USD values are hidden by default.
+            1200×630 card ready to share — only allocation percentages, security score, and chain count. Exact values are hidden by default.
           </p>
 
           <div className="overflow-hidden rounded-lg border border-line">
@@ -156,11 +164,11 @@ export default function ShareCardModal({
               checked={effectiveShowUsd}
               disabled={privateMode}
               onChange={(e) => setShowUsd(e.target.checked)}
-              aria-label="Show exact USD values"
+              aria-label="Show exact values"
               className="h-4 w-4 accent-accent disabled:opacity-40"
             />
             <span className="text-slate-300">
-              Show exact USD values on the card
+              Show exact values on the card
             </span>
             {privateMode && (
               <span className="ml-auto text-xs text-muted">
