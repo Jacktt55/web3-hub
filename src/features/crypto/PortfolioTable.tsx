@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { chainInfo } from '../../data';
 import { formatPct, formatUsd, shortenAddress } from '../../lib/format';
+import { tokenColor } from '../../lib/tokenColors';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
@@ -68,7 +69,7 @@ export default function PortfolioTable({
       <DemoEmptyState
         onTryDemo={onTryDemo}
         onConnect={onConnect}
-        title="Token Portfolio — jelajahi tanpa wallet"
+        title="Token Portfolio — explore without a wallet"
       />
     );
   }
@@ -114,17 +115,17 @@ export default function PortfolioTable({
             {live ? (
               <Badge variant="green">LIVE · DefiLlama</Badge>
             ) : (
-              <Badge variant="blue">Menunggu harga live</Badge>
+              <Badge variant="blue">Waiting for live prices</Badge>
             )}
           </h2>
           <p className="text-sm text-muted">
-            {rows.length} aset · {shown.length} ditampilkan
+            {rows.length} assets · {shown.length} shown
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <p className="text-right">
             <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Total Nilai
+              Total Value
             </span>
             <span className="font-mono text-xl font-bold tabular-nums text-white">
               {hasPrice ? mask(formatUsd(total)) : '—'}
@@ -171,7 +172,9 @@ export default function PortfolioTable({
                     <span className="flex items-center gap-2.5">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                        style={{ backgroundColor: chain.color }}
+                        style={{
+                          backgroundColor: tokenColor(r.symbol, chain.color),
+                        }}
                       >
                         {r.symbol.slice(0, 2)}
                       </span>
@@ -193,8 +196,8 @@ export default function PortfolioTable({
                               {honeypot === true
                                 ? 'Honeypot'
                                 : honeypot === false && risk.verified
-                                  ? 'Terverifikasi'
-                                  : 'Tidak terverifikasi'}
+                                  ? 'Verified'
+                                  : 'Not verified'}
                             </Badge>
                           )}
                         </span>
@@ -214,7 +217,7 @@ export default function PortfolioTable({
                             ))}
                             {r.holders.length > 3 && (
                               <span className="inline-flex items-center rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
-                                +{r.holders.length - 3} lagi
+                                +{r.holders.length - 3} more
                               </span>
                             )}
                           </span>
@@ -278,8 +281,8 @@ export default function PortfolioTable({
               <tr>
                 <td colSpan={6} className="py-8 text-center text-muted">
                   {q !== ''
-                    ? `Tidak ada aset yang cocok dengan “${query}”.`
-                    : 'Tidak ada aset yang ditampilkan — coba matikan filter saldo kecil.'}
+                    ? `No assets match “${query}”.`
+                    : 'No assets shown — try turning off the small-balance filter.'}
                 </td>
               </tr>
             )}

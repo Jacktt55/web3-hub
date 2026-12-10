@@ -17,27 +17,27 @@ export const VIEWS: readonly ViewMeta[] = [
   {
     id: 'overview',
     label: 'Overview',
-    description: 'Harga pasar, gas termurah, dan yield terbaik — data publik live.',
+    description: 'Live market prices, cheapest gas, and top yields — public live data.',
   },
   {
     id: 'crypto',
     label: 'Crypto & DeFi',
-    description: 'Saldo native wallet kamu, gas tracker, dan perbandingan yield.',
+    description: "Your wallet's native balances, gas tracker, and yield comparison.",
   },
   {
     id: 'nft',
     label: 'NFT Hub',
-    description: 'Cek NFT apa pun via kontrak + token ID, dan preview mint / event pass.',
+    description: 'Check any NFT via contract + token ID, and preview mint / event passes.',
   },
   {
     id: 'security',
     label: 'Security Scanner',
-    description: 'Pindai risiko kontrak dan periksa approval wallet kamu.',
+    description: "Scan contract risk and check your wallet's approvals.",
   },
   {
     id: 'activity',
     label: 'Activity',
-    description: 'Tautan explorer untuk melihat riwayat alamat wallet yang aktif.',
+    description: "Explorer links to view the active wallet address's history.",
   },
 ] as const;
 

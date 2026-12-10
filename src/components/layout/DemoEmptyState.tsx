@@ -20,7 +20,7 @@ interface DemoEmptyStateProps {
 export default function DemoEmptyState({
   onTryDemo,
   onConnect,
-  title = 'Jelajahi tanpa wallet',
+  title = 'Explore without a wallet',
 }: DemoEmptyStateProps) {
   return (
     <section className="rounded-xl border border-line bg-surface p-6 text-center">
@@ -29,11 +29,11 @@ export default function DemoEmptyState({
       </span>
       <h2 className="mt-3 text-lg font-bold text-white">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-        Lihat saldo live, yield DeFi, NFT, dan approval dari alamat publik{' '}
+        View live balances, DeFi yield, NFTs, and approvals from the public address{' '}
         <span className="font-mono text-slate-200">
           {DEMO_ADDRESS_LABEL} ({shortenAddress(DEMO_ADDRESS, 6)})
         </span>{' '}
-        — tanpa menghubungkan wallet apa pun.
+        — without connecting any wallet.
       </p>
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <button
@@ -52,8 +52,7 @@ export default function DemoEmptyState({
         </button>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Atau ketik alamat EVM apa pun di Connect Wallet — data dibaca
-        on-chain, tidak ada yang disimpan di server.
+        Or type any EVM address in Connect Wallet — data is read on-chain, nothing is stored on a server.
       </p>
     </section>
   );

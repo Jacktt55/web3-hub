@@ -33,8 +33,8 @@ export default function CopyAddressButton({
   return (
     <button
       onClick={() => void copy()}
-      title={copied ? 'Disalin!' : 'Salin alamat'}
-      aria-label="Salin alamat wallet"
+      title={copied ? 'Copied!' : 'Copy address'}
+      aria-label="Copy wallet address"
       className="flex min-h-0 items-center gap-1.5 rounded-lg px-1.5 py-1 font-mono text-xs font-medium text-ink transition-colors hover:text-accent-2"
     >
       {showText && <span>{shortenAddress(address)}</span>}

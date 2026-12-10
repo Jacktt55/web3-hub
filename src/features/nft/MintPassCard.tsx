@@ -10,8 +10,8 @@ const STATUS_BADGE = {
 
 const STATUS_LABEL = {
   live: 'Live',
-  upcoming: 'Segera',
-  soldout: 'Habis',
+  upcoming: 'Soon',
+  soldout: 'Sold out',
 } as const;
 
 interface MintPassCardProps {
@@ -23,7 +23,7 @@ interface MintPassCardProps {
 
 /**
  * No-code mint / event pass preview card.
- * "Mint (Simulasi)" increments a LOCAL counter and progress bar only —
+ * "Mint (Simulation)" increments a LOCAL counter and progress bar only —
  * no contract, no transaction. The parent shows a toast confirming
  * the simulation.
  */
@@ -59,15 +59,15 @@ export default function MintPassCard({
 
       <dl className="mb-4 space-y-1.5 text-sm">
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">Jadwal</dt>
+          <dt className="text-muted">Schedule</dt>
           <dd className="font-medium text-slate-300">{pass.date}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">Harga</dt>
+          <dt className="text-muted">Price</dt>
           <dd className="font-mono font-semibold text-white">{pass.price}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">Terbit</dt>
+          <dt className="text-muted">Minted</dt>
           <dd className="font-mono text-slate-300">
             {minted.toLocaleString('en-US')} /{' '}
             {pass.supply.toLocaleString('en-US')}
@@ -76,7 +76,7 @@ export default function MintPassCard({
       </dl>
 
       <div className="mb-1.5 flex justify-between text-xs text-muted">
-        <span>Progress suplai</span>
+        <span>Supply progress</span>
         <span className="font-mono tabular-nums">{pct.toFixed(1)}%</span>
       </div>
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-surface-2">
@@ -87,7 +87,7 @@ export default function MintPassCard({
       </div>
       {myMints > 0 && (
         <p className="mb-3 text-xs font-medium text-profit">
-          ✓ Kamu mencetak {myMints} (simulasi — bukan NFT asli)
+          ✓ You minted {myMints} (simulation — not a real NFT)
         </p>
       )}
 
@@ -100,10 +100,10 @@ export default function MintPassCard({
         className="mt-auto rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {pass.status === 'soldout' || soldOut
-          ? 'Sudah Habis'
+          ? 'Sold Out'
           : pass.status === 'live'
-            ? 'Mint (Simulasi)'
-            : 'Ingatkan Saya'}
+            ? 'Mint (Simulation)'
+            : 'Remind Me'}
       </button>
     </article>
   );

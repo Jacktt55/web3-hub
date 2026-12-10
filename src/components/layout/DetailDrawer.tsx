@@ -19,7 +19,7 @@ export default function DetailDrawer({
   return (
     <div className="anim-fade fixed inset-0 z-50" role="dialog" aria-modal="true">
       <button
-        aria-label="Tutup panel"
+        aria-label="Close panel"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -28,7 +28,7 @@ export default function DetailDrawer({
           <h2 className="truncate text-base font-bold text-white">{title}</h2>
           <button
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />

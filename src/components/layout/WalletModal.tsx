@@ -27,10 +27,10 @@ interface NativeBalance {
 /**
  * Connect Wallet — two ways in, same read-only promise:
  *
- * 1. Dompet asli (wagmi/viem): MetaMask / wallet browser (injected),
+ * 1. Real wallet (wagmi/viem): MetaMask / wallet browser (injected),
  *    WalletConnect bila VITE_WALLETCONNECT_PROJECT_ID di-set. Membaca
  *    alamat, chain, dan saldo native yang terhubung — TIDAK ada signing
- *    dan TIDAK ada yang bisa menggerakkan dana.
+ *    dan TIDAK ada yang bisa move funds.
  * 2. Mode demo: ketik alamat EVM apa pun (tidak ada wallet terpasang
  *    pun bisa) — data dibaca on-chain dari alamat itu.
  */
@@ -106,14 +106,14 @@ export default function WalletModal({
         {
           onError: () => {
             setConnectError(
-              'Tidak ada wallet terdeteksi di browser ini — pasang MetaMask atau pakai mode demo di bawah.',
+              'No wallet detected in this browser — install MetaMask or use demo mode below.',
             );
           },
         },
       );
     } catch {
       setConnectError(
-        'Tidak ada wallet terdeteksi di browser ini — pasang MetaMask atau pakai mode demo di bawah.',
+        'No wallet detected in this browser — install MetaMask or use demo mode below.',
       );
     }
   }
@@ -126,7 +126,7 @@ export default function WalletModal({
       aria-label="Connect wallet"
     >
       <button
-        aria-label="Tutup"
+        aria-label="Close"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -138,7 +138,7 @@ export default function WalletModal({
           </h2>
           <button
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -149,7 +149,7 @@ export default function WalletModal({
           {isConnected && connectedAddress ? (
             <div className="rounded-lg border border-profit/30 bg-profit/10 p-3.5">
               <p className="text-xs font-semibold text-profit">
-                Wallet terhubung (wagmi)
+                Wallet connected (wagmi)
               </p>
               <div className="mt-1">
                 <CopyAddressButton address={connectedAddress} />
@@ -161,7 +161,7 @@ export default function WalletModal({
                 </b>
                 {connectedBalance && (
                   <>
-                    {' · '}Saldo:{' '}
+                    {' · '}Balance:{' '}
                     <span className="font-mono tabular-nums text-white">
                       {mask(
                         formatUnits(
@@ -175,12 +175,11 @@ export default function WalletModal({
                 )}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Hanya membaca — tidak ada signing, tidak ada transaksi dari
-                aplikasi ini.
+                Read-only — no signing, no transactions from this app.
               </p>
               <div className="mt-3">
                 <p className="text-xs font-semibold text-muted">
-                  Ganti network
+                  Switch network
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {(
@@ -208,12 +207,12 @@ export default function WalletModal({
                 </div>
                 {isSwitching && (
                   <p className="mt-1.5 text-xs text-muted">
-                    Meminta wallet ganti network…
+                    Asking wallet to switch network…
                   </p>
                 )}
                 {switchError && (
                   <p className="mt-1.5 text-xs text-loss">
-                    Gagal ganti network — coba dari wallet kamu langsung.
+                    Network switch failed — try from your wallet directly.
                   </p>
                 )}
               </div>
@@ -222,13 +221,13 @@ export default function WalletModal({
                 className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
-                Putuskan wallet
+                Disconnect wallet
               </button>
             </div>
           ) : (
             <div>
               <p className="mb-2 text-xs font-semibold text-muted">
-                Dompet asli
+                Real wallet
               </p>
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <button
@@ -238,8 +237,8 @@ export default function WalletModal({
                 >
                   <Wallet className="h-4 w-4" />
                   {isPending
-                    ? 'Menghubungkan…'
-                    : 'Hubungkan wallet browser'}
+                    ? 'Connecting…'
+                    : 'Connect browser wallet'}
                 </button>
                 {walletConnectEnabled && wcConnector && (
                   <button
@@ -250,7 +249,7 @@ export default function WalletModal({
                         {
                           onError: () =>
                             setConnectError(
-                              'WalletConnect gagal — coba lagi atau pakai mode demo di bawah.',
+                              'WalletConnect failed — try again or use demo mode below.',
                             ),
                         },
                       );
@@ -269,8 +268,7 @@ export default function WalletModal({
               )}
               {!walletConnectEnabled && (
                 <p className="mt-2 text-xs text-muted">
-                  WalletConnect butuh VITE_WALLETCONNECT_PROJECT_ID (lihat
-                  README) — sementara pakai wallet browser atau mode demo.
+                  WalletConnect needs VITE_WALLETCONNECT_PROJECT_ID (see README) — use a browser wallet or demo mode for now.
                 </p>
               )}
             </div>
@@ -278,22 +276,22 @@ export default function WalletModal({
 
           <div className="flex items-center gap-3 text-xs text-muted">
             <span className="h-px flex-1 bg-line" />
-            atau mode demo
+            or demo mode
             <span className="h-px flex-1 bg-line" />
           </div>
 
           <p className="text-sm text-muted">
-            Ketik alamat EVM apa pun — alamat ini hanya dipakai untuk{' '}
-            <b className="text-white">membaca data publik on-chain</b>
-            (approval, saldo native, preview transaksi). Tidak ada koneksi
-            wallet, tidak ada tanda tangan, dan tidak ada yang bisa
-            menggerakkan dana.
+            Type any EVM address — it is only used to{' '}
+            <b className="text-white">read public on-chain data</b>
+            (approvals, native balances, transaction previews). No wallet connection
+            wallet, no signatures, and nothing can
+            move funds.
           </p>
 
           <button
             onClick={() => onApply(DEMO_ADDRESS)}
             disabled={isConnected}
-            title="Lihat portofolio demo dari alamat publik vitalik.eth"
+            title="View the demo portfolio from the public vitalik.eth address"
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FlaskConical className="h-4 w-4" />
@@ -306,7 +304,7 @@ export default function WalletModal({
               htmlFor="wallet-address"
               className="mb-1.5 block text-xs font-semibold text-muted"
             >
-              Alamat wallet (EVM)
+              Wallet address (EVM)
             </label>
             <input
               id="wallet-address"
@@ -320,13 +318,12 @@ export default function WalletModal({
             />
             {input.trim() !== '' && !valid && (
               <p className="mt-1.5 text-xs text-loss">
-                Alamat tidak valid — harus 0x diikuti 40 karakter hex.
+                Invalid address — must be 0x followed by 40 hex characters.
               </p>
             )}
             {isConnected && (
               <p className="mt-1.5 text-xs text-muted">
-                Wallet asli sedang terhubung — putuskan dulu untuk memakai
-                alamat manual.
+                A real wallet is connected — disconnect it first to use a manual address.
               </p>
             )}
           </div>
@@ -334,7 +331,7 @@ export default function WalletModal({
           {current && !isConnected && (
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
-                Wallet aktif saat ini
+                Currently active wallet
               </p>
               <div className="mt-1">
                 <CopyAddressButton address={current} />
@@ -345,18 +342,17 @@ export default function WalletModal({
           {valid && !isConnected && (
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
-                Saldo native alamat ini
+                Native balances of this address
               </p>
               {checking ? (
                 <p className="mt-1.5 text-sm text-muted">
-                  Mengecek saldo on-chain…
+                  Checking on-chain balances…
                 </p>
               ) : balances === null ? (
                 <p className="mt-1.5 text-sm text-muted">—</p>
               ) : balances.length === 0 ? (
                 <p className="mt-1.5 text-sm text-muted">
-                  Tidak terbaca (RPC tidak menjawab) — alamat tetap bisa
-                  dipakai.
+                  Unreadable (RPC not responding) — the address can still be used.
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1 text-sm text-slate-200">
@@ -391,7 +387,7 @@ export default function WalletModal({
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Check className="h-4 w-4" />
-              Gunakan alamat ini
+              Use this address
             </button>
             {current && !isConnected && (
               <button
@@ -399,14 +395,13 @@ export default function WalletModal({
                 className="flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
-                Putuskan
+                Disconnect
               </button>
             )}
           </div>
 
           <p className="text-center text-xs text-muted">
-            Alamat disimpan di browser ini saja (localStorage) — setiap
-            pengunjung memakai alamatnya sendiri.
+            The address is stored in this browser only (localStorage) — every visitor uses their own address.
           </p>
           {current && (
             <p className="text-center font-mono text-xs text-muted">

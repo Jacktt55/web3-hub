@@ -32,12 +32,12 @@ export default function NftLookup() {
     const c = contract.trim();
     const t = tokenId.trim();
     if (!isAddress(c)) {
-      setError('Alamat kontrak tidak valid — harus 0x diikuti 40 karakter hex.');
+      setError('Invalid contract address — must be 0x followed by 40 hex characters.');
       setResult(null);
       return;
     }
     if (!/^\d+$/.test(t)) {
-      setError('Token ID harus angka.');
+      setError('Token ID must be a number.');
       setResult(null);
       return;
     }
@@ -47,14 +47,14 @@ export default function NftLookup() {
       const meta = await fetchNftMetadata(chain, c, t);
       if (!meta) {
         setError(
-          'Metadata tidak ditemukan — pastikan kontrak ini ERC-721 dan token ID-nya ada.',
+          'Metadata not found — make sure this contract is ERC-721 and the token ID exists.',
         );
         setResult(null);
         return;
       }
       setResult({ meta, contract: c, tokenId: t, chain });
     } catch {
-      setError('Gagal membaca metadata — RPC / IPFS tidak menjawab.');
+      setError('Failed to read metadata — RPC / IPFS not responding.');
       setResult(null);
     } finally {
       setLoading(false);
@@ -65,11 +65,10 @@ export default function NftLookup() {
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <Search className="h-5 w-5 text-accent-2" />
-        <h2 className="text-lg font-bold text-white">Cek NFT</h2>
+        <h2 className="text-lg font-bold text-white">Check NFT</h2>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Tempel alamat kontrak ERC-721 dan token ID — metadata dibaca
-        on-chain (tokenURI) lalu ditampilkan di bawah.
+        Paste an ERC-721 contract address and token ID — metadata is read on-chain (tokenURI) and shown below.
       </p>
 
       <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -95,8 +94,8 @@ export default function NftLookup() {
           }}
           type="text"
           spellCheck={false}
-          placeholder="Alamat kontrak 0x…"
-          aria-label="Alamat kontrak"
+          placeholder="Contract address 0x…"
+          aria-label="Contract address"
           className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <input
@@ -116,7 +115,7 @@ export default function NftLookup() {
           disabled={loading}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
-          {loading ? 'Membaca…' : 'Lihat NFT'}
+          {loading ? 'Reading…' : 'View NFT'}
         </button>
       </div>
       {error !== '' && <p className="mt-2 text-sm text-loss">{error}</p>}
@@ -166,7 +165,7 @@ export default function NftLookup() {
                 onClick={() => setDrawerOpen(true)}
                 className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white"
               >
-                Lihat detail
+                View details
               </button>
             </div>
           </div>
@@ -181,7 +180,7 @@ export default function NftLookup() {
         {result && (
           <div className="space-y-4 text-sm">
             <p className="leading-relaxed text-slate-300">
-              Metadata dibaca on-chain via tokenURI — bukan data contoh.
+              Metadata read on-chain via tokenURI — not demo data.
             </p>
             <dl className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">

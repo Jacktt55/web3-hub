@@ -81,7 +81,7 @@ type ScanOutcome =
  * Live: bytecode + Sourcify verification (RPC) + owner() call, plus
  * GoPlus token_security (honeypot, buy/sell tax, DEX presence,
  * locked-holder share). A pill that cannot be verified shows
- * "Tidak diketahui" — never a guessed green/red.
+ * "Unknown" — never a guessed green/red.
  */
 export default function ContractScanner() {
   const [input, setInput] = useState('');
@@ -94,7 +94,7 @@ export default function ContractScanner() {
     const address = (addressInput ?? input).trim();
     const targetChain = chainInput ?? chain;
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
-      setError('Alamat tidak valid — harus 0x diikuti 40 karakter hex.');
+      setError('Invalid address — must be 0x followed by 40 hex characters.');
       setOutcome(null);
       return;
     }
@@ -106,7 +106,7 @@ export default function ContractScanner() {
         result.hasCode ? { kind: 'risk', result } : { kind: 'none' },
       );
     } catch {
-      setError('Pemeriksaan live gagal — RPC / API tidak menjawab.');
+      setError('Live check failed — RPC / API not responding.');
       setOutcome(null);
     } finally {
       setScanning(false);
@@ -127,9 +127,7 @@ export default function ContractScanner() {
         <h2 className="text-lg font-bold text-white">Contract Risk Checker</h2>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Tempel alamat kontrak untuk memeriksa risiko honeypot, pajak
-        beli/jual, likuiditas, dan ownership — live via RPC, Sourcify,
-        dan GoPlus.
+        Paste a contract address to check honeypot risk, buy/sell tax, liquidity, and ownership — live via RPC, Sourcify, and GoPlus.
       </p>
 
       <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -156,7 +154,7 @@ export default function ContractScanner() {
           type="text"
           spellCheck={false}
           placeholder="0x…"
-          aria-label="Alamat kontrak"
+          aria-label="Contract address"
           className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <button
@@ -164,12 +162,12 @@ export default function ContractScanner() {
           disabled={scanning}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
-          {scanning ? 'Memindai…' : 'Pindai'}
+          {scanning ? 'Scanning…' : 'Scan'}
         </button>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">Contoh:</span>
+        <span className="text-xs text-muted">Examples:</span>
         {SAMPLES.map((s) => (
           <button
             key={s.label}
@@ -201,8 +199,8 @@ export default function ContractScanner() {
             </p>
             <Badge variant={result.verified ? 'green' : 'amber'}>
               {result.verified
-                ? 'Source terverifikasi · Sourcify'
-                : 'Source tidak terverifikasi'}
+                ? 'Source verified · Sourcify'
+                : 'Source not verified'}
             </Badge>
           </div>
 
@@ -211,10 +209,10 @@ export default function ContractScanner() {
               label="Honeypot"
               value={
                 gp?.isHoneypot === true
-                  ? 'Honeypot terdeteksi'
+                  ? 'Honeypot detected'
                   : gp?.isHoneypot === false
-                    ? 'Bukan honeypot'
-                    : 'Tidak diketahui'
+                    ? 'Not a honeypot'
+                    : 'Unknown'
               }
               tone={
                 gp?.isHoneypot === true
@@ -225,9 +223,9 @@ export default function ContractScanner() {
               }
               hint={
                 gp?.cannotBuy === true
-                  ? 'Token ini tidak bisa dibeli.'
+                  ? 'This token cannot be bought.'
                   : gp?.cannotSellAll === true
-                    ? 'Tidak semua token bisa dijual.'
+                    ? 'Not all tokens can be sold.'
                     : 'Data: GoPlus'
               }
             />
@@ -236,31 +234,31 @@ export default function ContractScanner() {
               value={
                 gp?.buyTax !== null && gp?.buyTax !== undefined
                   ? `${gp.buyTax}%`
-                  : 'Tidak diketahui'
+                  : 'Unknown'
               }
               tone={taxTone(gp?.buyTax ?? null)}
-              hint="Pajak saat membeli token."
+              hint="Tax when buying the token."
             />
             <RiskPill
               label="Sell Tax"
               value={
                 gp?.sellTax !== null && gp?.sellTax !== undefined
                   ? `${gp.sellTax}%`
-                  : 'Tidak diketahui'
+                  : 'Unknown'
               }
               tone={taxTone(gp?.sellTax ?? null)}
-              hint="Pajak saat menjual token."
+              hint="Tax when selling the token."
             />
             <RiskPill
               label="Likuiditas"
               value={
                 gp === null
-                  ? 'Tidak diketahui'
+                  ? 'Unknown'
                   : gp.lockedLpPercent !== null && gp.lockedLpPercent > 0
-                    ? `Terkunci ${gp.lockedLpPercent.toFixed(1)}%`
+                    ? `Locked ${gp.lockedLpPercent.toFixed(1)}%`
                     : gp.isInDex === true
-                      ? 'Di DEX, kunci belum terverifikasi'
-                      : 'Tidak ada di DEX'
+                      ? 'On a DEX, lock not verified'
+                      : 'Not on a DEX'
               }
               tone={
                 gp === null
@@ -271,7 +269,7 @@ export default function ContractScanner() {
                       ? 'amber'
                       : 'red'
               }
-              hint="Bagian holder teratas yang terkunci (GoPlus)."
+              hint="Share of top holders that is locked (GoPlus)."
             />
             <RiskPill
               label="Ownership"
@@ -279,10 +277,10 @@ export default function ContractScanner() {
                 ownerRenounced
                   ? 'Renounced'
                   : gp?.canTakeBackOwnership === true
-                    ? 'Owner bisa ambil alih'
+                    ? 'Owner can take back control'
                     : owner !== null
-                      ? `Owner aktif`
-                      : 'Tidak diketahui'
+                      ? `Owner active`
+                      : 'Unknown'
               }
               tone={
                 ownerRenounced
@@ -295,30 +293,27 @@ export default function ContractScanner() {
               }
               hint={
                 ownerRenounced
-                  ? 'Owner = 0x000…000, tidak bisa diubah lagi.'
+                  ? 'Owner = 0x000…000, cannot be changed again.'
                   : owner !== null
                     ? `Owner: ${shortenAddress(owner)}`
-                    : 'owner() tidak menjawab (bukan Ownable?).'
+                    : 'owner() did not respond (not Ownable?).'
               }
             />
             <RiskPill
               label="Source Code"
               value={
                 result.verified
-                  ? 'Terverifikasi'
-                  : 'Tidak terverifikasi'
+                  ? 'Verified'
+                  : 'Not verified'
               }
               tone={result.verified ? 'green' : 'red'}
-              hint="Verifikasi source di Sourcify v2."
+              hint="Source verification on Sourcify v2."
             />
           </div>
 
           {gp === null && (
             <p className="rounded-lg border border-line bg-bg p-3 text-xs leading-relaxed text-muted">
-              GoPlus tidak menjawab saat ini — pill honeypot, pajak, dan
-              likuiditas menampilkan "Tidak diketahui". Pemeriksaan
-              bytecode, verifikasi, dan owner() di atas tetap live dari
-              RPC.
+              GoPlus is not responding right now — the honeypot, tax, and liquidity pills show "Unknown". The bytecode, verification, and owner() checks above are still live from RPC.
             </p>
           )}
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
@@ -327,17 +322,14 @@ export default function ContractScanner() {
             ) : (
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-loss" />
             )}
-            Skor risiko dihitung dari bytecode + verifikasi; honeypot
-            tidak bisa dibuktikan 100% dari data statis — selalu cek
-            sendiri sebelum berinteraksi dengan token baru.
+            The risk score is computed from bytecode + verification; a honeypot cannot be proven 100% from static data — always check for yourself before interacting with a new token.
           </p>
         </div>
       )}
 
       {outcome?.kind === 'none' && (
         <div className="mt-5 rounded-lg border border-amber/30 bg-amber/10 p-4 text-sm text-amber">
-          Alamat ini bukan kontrak (EOA atau belum deploy) — tidak ada
-          bytecode di alamat tersebut.
+          This address is not a contract (EOA or not deployed yet) — there is no bytecode at this address.
         </div>
       )}
     </section>

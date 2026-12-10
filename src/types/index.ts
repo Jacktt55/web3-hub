@@ -83,7 +83,7 @@ export interface MintPass {
  * Demo NFT for the public "My Collection" grid. These are NOT real
  * on-chain assets — they are clearly labelled demo items with
  * generative SVG artwork, so the grid never shows a broken image.
- * Visitors check their own real NFTs via "Cek NFT".
+ * Visitors check their own real NFTs via "Check NFT".
  */
 export interface DemoNft {
   id: string;

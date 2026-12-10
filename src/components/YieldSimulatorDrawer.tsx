@@ -75,7 +75,7 @@ export default function YieldSimulatorDrawer({
       }
     >
       {!pool ? (
-        <p className="text-sm text-muted">Pilih pool untuk disimulasi.</p>
+        <p className="text-sm text-muted">Choose a pool to simulate.</p>
       ) : (
         <div className="space-y-5 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -190,19 +190,15 @@ export default function YieldSimulatorDrawer({
             </div>
             {isStable ? (
               <p className="mt-2 rounded-lg border border-profit/30 bg-profit/10 px-3 py-2 text-xs text-profit">
-                Stablecoin Pair — Minimal IL: kedua sisi pair dipatok ke $1,
-                jadi harga tidak bergerak dan impermanent loss ≈ 0.
+                Stablecoin Pair — Minimal IL: both sides of the pair are pegged to $1, so prices do not move and impermanent loss ≈ 0.
               </p>
             ) : !isLp ? (
               <p className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-                Pool single-asset ({pool.category}) — tidak ada AMM
-                impermanent loss. Perubahan harga menggerakkan posisi dan
-                HODL sama besar; selisihnya hanya dari yield.
+                Single-asset pool ({pool.category}) — no AMM impermanent loss. Price moves affect the position and HODL equally; the only difference is the yield.
               </p>
             ) : (
               <p className="mt-2 text-xs text-muted">
-                Model AMM 50/50: perubahan harga relatif token pertama vs
-                token kedua dalam pair.
+                50/50 AMM model: relative price change of the first token vs the second token in the pair.
               </p>
             )}
           </div>
@@ -279,22 +275,20 @@ export default function YieldSimulatorDrawer({
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
                   {deltaPositive
-                    ? 'Yield menutupi impermanent loss — posisi LP unggul atas HODL pada skenario ini.'
-                    : 'Impermanent loss lebih besar dari yield — HODL lebih untung pada skenario ini.'}
+                    ? 'Yield covers the impermanent loss — the LP position beats HODL in this scenario.'
+                    : 'Impermanent loss is larger than the yield — HODL wins in this scenario.'}
                 </p>
               </div>
             </div>
           ) : (
             <p className="text-xs text-muted">
-              Masukkan deposit yang valid untuk melihat simulasi.
+              Enter a valid deposit to see the simulation.
             </p>
           )}
 
           <p className="flex items-start gap-2 text-xs leading-relaxed text-faint">
             <Calculator className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Simulasi saja, bukan saran finansial. APY berubah sewaktu-waktu,
-            dan IL dihitung dengan rumus constant-product standar — pool
-            nyata bisa memakai kurva berbeda.
+            Simulation only, not financial advice. APY changes over time, and IL is computed with the standard constant-product formula — real pools may use different curves.
           </p>
         </div>
       )}

@@ -44,7 +44,8 @@ import CalldataDecoder from './components/CalldataDecoder';
 import ActivityLog from './features/activity/ActivityLog';
 import { useLiveData } from './hooks/useLiveData';
 import { useAggregatedData } from './hooks/useAggregatedData';
-import { CHAINS, DEMO_NFTS, MINT_PASSES, bestApy, chainInfo } from './data';
+import { CHAINS, DEMO_NFTS, MINT_PASSES, bestVerifiedApy, chainInfo } from './data';
+import { tokenColor } from './lib/tokenColors';
 import {
   formatCompact,
   formatPct,
@@ -86,7 +87,7 @@ const COIN_NAMES: Record<string, string> = {
 };
 
 const APY_INFO =
-  'APY (Annual Percentage Yield) = perkiraan hasil setahun kalau dana disimpan di pool, sudah termasuk bunga berbunga. Bukan jaminan — APY bisa berubah sewaktu-waktu.';
+  'APY (Annual Percentage Yield) = estimated yearly return if funds stay in the pool, including compounding. Not a guarantee — APY can change at any time.';
 
 interface KpiCardProps {
   label: string;
@@ -287,8 +288,8 @@ export default function App() {
       const msg =
         revokeWriteError.message.includes('User rejected') ||
         revokeWriteError.message.includes('denied')
-          ? 'Transaksi dibatalkan di wallet.'
-          : 'Gagal mengirim transaksi — periksa chain dan saldo gas.';
+          ? 'Transaction cancelled in wallet.'
+          : 'Failed to send transaction — check the chain and gas balance.';
       setRevokeSend({ status: 'error', error: msg });
       showToast(msg);
     }
@@ -521,13 +522,19 @@ export default function App() {
       total,
       changePct: denom > 0 ? weighted / denom : undefined,
       changeUsd: weighted / 100,
-      assetCount: portfolioRows.length,
       chainCount: new Set(portfolioRows.map((r) => r.chain)).size,
       hasPrice: portfolioRows.some((r) => r.priceUsd !== undefined),
     };
   }, [portfolioRows]);
 
-  const bestPool = useMemo(() => bestApy(live.yields), [live.yields]);
+  /**
+   * Overview APY card — verified, high-TVL pools only, so the card never
+   * showcases an extreme outlier APY from a thin or risky pool.
+   */
+  const bestPool = useMemo(
+    () => bestVerifiedApy(live.yields),
+    [live.yields],
+  );
 
   /**
    * Top-5 asset allocation by USD value, for the privacy-safe share
@@ -549,7 +556,9 @@ export default function App() {
         bySymbol.set(row.symbol, {
           label: row.symbol,
           value,
-          color: chainInfo(row.chain).color,
+          // Token brand color (shared map) — the allocation bar and the
+          // Holdings dots read the same color, so they cannot drift.
+          color: tokenColor(row.symbol, chainInfo(row.chain).color),
         });
       }
     }
@@ -580,6 +589,31 @@ export default function App() {
         .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
         .slice(0, 8),
     [portfolioRows],
+  );
+
+  /**
+   * Exactly the rows the hero Holdings list renders (top-8, minus dust
+   * when the toggle is on). The summary counter below derives from
+   * THIS array — never from portfolioRows — so the "X assets · Y
+   * chains" count and the rendered rows can never disagree again.
+   * (Root cause of the old 7-vs-8 mismatch: the counter counted all
+   * portfolioRows while Holdings dropped the unpriced Polygon/POL row —
+   * DefiLlama no longer serves a price for the legacy
+   * coingecko:matic-network id, so the row had no priceUsd. The POL
+   * price source is fixed in src/lib/live.ts; the counter derivation
+   * is the structural guard.)
+   */
+  const displayedHoldings = useMemo(
+    () => topHoldings.filter((r) => !hideDust || (r.value ?? 0) >= 10),
+    [topHoldings, hideDust],
+  );
+
+  const holdingCounts = useMemo(
+    () => ({
+      assets: displayedHoldings.length,
+      chains: new Set(displayedHoldings.map((r) => r.chain)).size,
+    }),
+    [displayedHoldings],
   );
 
   /**
@@ -620,7 +654,7 @@ export default function App() {
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
     showToast(
-      `Wallet aktif: ${address.slice(0, 6)}…${address.slice(-4)}.`,
+      `Active wallet: ${address.slice(0, 6)}…${address.slice(-4)}.`,
       'success',
     );
   }
@@ -631,7 +665,7 @@ export default function App() {
     window.localStorage.removeItem('web3hub-wallet');
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
-    showToast('Wallet diputuskan.');
+    showToast('Wallet disconnected.');
   }
 
   /** One-click demo portfolio (vitalik.eth, public address). */
@@ -643,12 +677,12 @@ export default function App() {
     approval: TokenApproval,
   ): Promise<void> {
     if (!activeWallet) {
-      showToast('Masukkan alamat wallet dulu.');
+      showToast('Enter a wallet address first.');
       return;
     }
     const watch = findWatch(approval.token, approval.spender);
     if (!watch) {
-      showToast('Approval ini tidak ada di watchlist live.');
+      showToast('This approval is not in the live watchlist.');
       return;
     }
     try {
@@ -668,10 +702,10 @@ export default function App() {
       setRevokeSend({ status: 'idle' });
       setPendingTx(tx);
       showToast(
-        `Preview revoke ${approval.token} → ${approval.spender} disiapkan — cek modal untuk detail.`,
+        `Revoke preview ${approval.token} → ${approval.spender} ready — check the modal for details.`,
       );
     } catch {
-      showToast('Gagal menyiapkan preview revoke — RPC tidak menjawab.');
+      showToast('Failed to prepare the revoke preview — RPC not responding.');
     }
   }
 
@@ -681,7 +715,7 @@ export default function App() {
     const neededChain = CHAIN_ID_NUMBERS[revokeTarget.chain];
     if (wagmiChainId !== neededChain) {
       showToast(
-        `Ganti network wallet ke ${chainInfo(revokeTarget.chain).name} dulu (saat ini ${chainIdToName(wagmiChainId) ?? 'unknown'}).`,
+        `Switch your wallet network to ${chainInfo(revokeTarget.chain).name} first (currently ${chainIdToName(wagmiChainId) ?? 'unknown'}).`,
       );
       return;
     }
@@ -697,7 +731,7 @@ export default function App() {
 
   function handleMintPreview(pass: MintPass): void {
     showToast(
-      `“${pass.title}” adalah pass contoh (demo) — belum ada kontrak live untuk mint ini.`,
+      `“${pass.title}” is a demo pass — there is no live contract for this mint yet.`,
     );
   }
 
@@ -725,6 +759,7 @@ export default function App() {
           view={view}
           gasFees={live.gas}
           gasLive={live.gasLive}
+          gasCached={live.gasCached}
           watchlist={{
             entries: watchlist.entries,
             selection: watchlist.selection,
@@ -751,8 +786,8 @@ export default function App() {
             {live.live
               ? `Live · updated ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
               : live.pricesCached || live.gasCached
-                ? 'Cache · stored data in use (rate-limit / offline)'
-                : 'Snapshot — waiting for first live data…'}
+                ? 'Cached · stored data in use (rate-limit / offline)'
+                : 'Waiting for first live data…'}
           </p>
 
           <div key={view} className="anim-view">
@@ -788,8 +823,8 @@ export default function App() {
                         <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                           <span>
                             {activeWallet === null
-                              ? 'Masukkan wallet untuk melihat nilai'
-                              : `${portfolioStats.assetCount} aset · ${portfolioStats.chainCount} chain`}
+                              ? 'Enter a wallet to see its value'
+                              : `${holdingCounts.assets} assets · ${holdingCounts.chains} chains`}
                           </span>
                           {portfolioStats.changePct !== undefined && (
                             <span
@@ -818,21 +853,19 @@ export default function App() {
                 {shareAllocation.length > 0 && (
                   <div className="mt-6">
                     <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2">
-                      {shareAllocation.map((a, i) => (
+                      {shareAllocation.map((a) => (
                         <span
                           key={a.label}
                           className="h-full"
                           style={{
                             width: `${a.pct}%`,
-                            backgroundColor: `rgba(56, 189, 248, ${
-                              [1, 0.65, 0.45, 0.3, 0.2][i] ?? 0.15
-                            })`,
+                            backgroundColor: a.color,
                           }}
                         />
                       ))}
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                      {shareAllocation.map((a, i) => (
+                      {shareAllocation.map((a) => (
                         <span
                           key={a.label}
                           className="flex items-center gap-1.5 text-xs text-muted"
@@ -840,9 +873,7 @@ export default function App() {
                           <i
                             className="h-2 w-2 rounded-full"
                             style={{
-                              backgroundColor: `rgba(56, 189, 248, ${
-                                [1, 0.65, 0.45, 0.3, 0.2][i] ?? 0.15
-                              })`,
+                              backgroundColor: a.color,
                             }}
                           />
                           {a.label}{' '}
@@ -873,21 +904,24 @@ export default function App() {
                     </label>
                   </div>
                   <ul className="divide-y divide-line">
-                    {topHoldings
-                      .filter((r) => !hideDust || (r.value ?? 0) >= 10)
-                      .map((r) => {
-                        const chain = chainInfo(r.chain);
-                        return (
-                          <li key={r.id}>
-                            <button
-                              onClick={() => openTokenDrawer(r)}
-                              className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
-                            >
-                              <span className="flex min-w-0 items-center gap-2.5">
-                                <i
-                                  className="h-2 w-2 shrink-0 rounded-full"
-                                  style={{ backgroundColor: chain.color }}
-                                />
+                    {displayedHoldings.map((r) => {
+                      const chain = chainInfo(r.chain);
+                      return (
+                        <li key={r.id}>
+                          <button
+                            onClick={() => openTokenDrawer(r)}
+                            className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <i
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor: tokenColor(
+                                    r.symbol,
+                                    chain.color,
+                                  ),
+                                }}
+                              />
                                 <span className="truncate text-sm font-semibold text-white">
                                   {r.symbol}
                                 </span>
@@ -928,8 +962,8 @@ export default function App() {
                   }
                   sub={
                     portfolioStats.changePct !== undefined
-                      ? `≈ ${mask(formatUsd(portfolioStats.changeUsd))} dalam 24j`
-                      : 'Masukkan wallet untuk melihat perubahan'
+                      ? `≈ ${mask(formatUsd(portfolioStats.changeUsd))} in 24h`
+                      : 'Enter a wallet to see the change'
                   }
                   icon={TrendingUp}
                   loading={kpiLoading}
@@ -939,8 +973,8 @@ export default function App() {
                   value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '—'}
                   sub={
                     bestPool
-                      ? `Pool terbaik · ${bestPool.protocol} · ${bestPool.pair}`
-                      : 'Tidak ada pool'
+                      ? `Top pool · ${bestPool.protocol} · ${bestPool.pair} · TVL $${formatCompact(bestPool.tvlUsd)} · ${bestPool.risk} risk`
+                      : 'No pools'
                   }
                   icon={Percent}
                   info={APY_INFO}
@@ -952,12 +986,12 @@ export default function App() {
                   }
                   sub={
                     securityScore === null
-                      ? 'Masukkan wallet untuk skor'
+                      ? 'Enter a wallet to see your score'
                       : securityScore >= 80
-                        ? 'Baik — approval terpantau bersih'
+                        ? 'Healthy — approvals verified clean'
                         : securityScore >= 50
-                          ? 'Cukup — ada approval berisiko'
-                          : 'Perlu perhatian — banyak approval berisiko'
+                          ? 'Fair — some risky approvals'
+                          : 'Needs attention — many risky approvals'
                   }
                   icon={ShieldCheck}
                 />
@@ -972,16 +1006,16 @@ export default function App() {
                 <section className="rounded-xl border border-line bg-surface p-6">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
-                      Harga Live
+                      Live Prices
                     </h2>
                     {live.prices ? (
                       live.pricesCached ? (
-                        <Badge variant="amber">Cache · DefiLlama</Badge>
+                        <Badge variant="amber">Cached · DefiLlama</Badge>
                       ) : (
                         <Badge variant="green">DefiLlama</Badge>
                       )
                     ) : (
-                      <Badge variant="blue">Menunggu…</Badge>
+                      <Badge variant="blue">Waiting…</Badge>
                     )}
                   </div>
                   {live.prices ? (
@@ -1017,7 +1051,7 @@ export default function App() {
                                   }`}
                                 >
                                   {change !== undefined
-                                    ? `24j ${mask(formatPct(change))}`
+                                    ? `24h ${mask(formatPct(change))}`
                                     : '—'}
                                 </span>
                               </span>
@@ -1109,12 +1143,12 @@ export default function App() {
                       </h2>
                       {live.alchemyNfts !== null ? (
                         <Badge variant="green">
-                          NFT asli · Alchemy (
+                          Real NFTs · Alchemy (
                           {chainIdToName(wagmiChainId) ?? 'Ethereum'})
                         </Badge>
                       ) : (
                         <Badge variant="blue">
-                          Koleksi contoh (demo) — bukan NFT asli
+                          Demo collection — not real NFTs
                         </Badge>
                       )}
                     </div>
@@ -1124,12 +1158,11 @@ export default function App() {
                       live.alchemyNfts.length === 0 ? (
                         <div className="rounded-lg border border-line bg-surface p-6 text-center">
                           <p className="text-sm font-semibold text-white">
-                            Tidak ada NFT di wallet ini (
+                            No NFTs in this wallet (
                             {chainIdToName(wagmiChainId) ?? 'chain ini'}).
                           </p>
                           <p className="mt-1 text-xs text-muted">
-                            NFT di chain lain tidak terbaca dari chain yang
-                            aktif — ganti network di Connect Wallet.
+                            NFTs on other chains are not read from the active chain — switch networks in Connect Wallet.
                           </p>
                         </div>
                       ) : (
@@ -1154,8 +1187,8 @@ export default function App() {
                     )}
                     <p className="mt-3 text-xs text-muted">
                       {live.alchemyNfts !== null
-                        ? 'NFT asli wallet yang terhubung (Alchemy, chain aktif). Klik kartu untuk detail.'
-                        : 'Koleksi demo — artwork SVG generatif. Klik kartu untuk detail.'}
+                        ? 'Real NFTs from the connected wallet (Alchemy, active chain). Click a card for details.'
+                        : 'Demo collection — generative SVG artwork. Click a card for details.'}
                     </p>
                   </section>
                   <NftLookup />
@@ -1167,7 +1200,7 @@ export default function App() {
                       Event &amp; Utility Mint
                     </h2>
                     <Badge variant="blue">
-                      Simulasi — bukan mint asli
+                      Simulation — not a real mint
                     </Badge>
                   </div>
                   <div className="grid gap-4 md:grid-cols-2">
@@ -1178,7 +1211,7 @@ export default function App() {
                         onPreview={handleMintPreview}
                         onMinted={(pass) =>
                           showToast(
-                            `Simulasi mint berhasil — 1 “${pass.title}” dicetak (demo, bukan NFT asli).`,
+                            `Mint simulation succeeded — 1 “${pass.title}” minted (demo, not a real NFT).`,
                             'success',
                           )
                         }
@@ -1186,7 +1219,7 @@ export default function App() {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-muted">
-                    Simulasi — tidak ada kontrak, tidak ada transaksi.
+                    Simulation — no contract, no transaction.
                   </p>
                 </section>
               )}
@@ -1226,7 +1259,7 @@ export default function App() {
                   <DemoEmptyState
                     onTryDemo={handleTryDemo}
                     onConnect={() => setWalletModalOpen(true)}
-                    title="Approval Checker — jelajahi tanpa wallet"
+                    title="Approval Checker — explore without a wallet"
                   />
                 ))}
 
@@ -1239,10 +1272,10 @@ export default function App() {
               <ActivityLog />
               <section className="rounded-xl border border-line bg-surface p-6">
               <h2 className="mb-1 text-base font-semibold text-white">
-                Riwayat di Explorer
+                History in Explorer
               </h2>
               <p className="mb-2 text-sm text-muted">
-                Riwayat lengkap alamat ini ada di explorer tiap chain.
+                The full history of this address lives in each chain's explorer.
               </p>
               {activeWallet ? (
                 <ul className="divide-y divide-line">
@@ -1268,7 +1301,7 @@ export default function App() {
                         rel="noreferrer"
                         className="text-xs font-semibold text-accent hover:underline"
                       >
-                        Lihat di {new URL(c.explorer).hostname} ↗
+                        View on {new URL(c.explorer).hostname} ↗
                       </a>
                     </li>
                   ))}
@@ -1277,7 +1310,7 @@ export default function App() {
                 <DemoEmptyState
                   onTryDemo={handleTryDemo}
                   onConnect={() => setWalletModalOpen(true)}
-                  title="Riwayat di Explorer — jelajahi tanpa wallet"
+                  title="History in Explorer — explore without a wallet"
                 />
               )}
             </section>
@@ -1337,7 +1370,7 @@ export default function App() {
         }}
         onCopied={() =>
           showToast(
-            'Ringkasan disalin — eksekusi dari wallet kamu sendiri.',
+            'Summary copied — execute from your own wallet.',
             'success',
           )
         }
@@ -1353,7 +1386,7 @@ export default function App() {
               ? `${drawer.pool.protocol} — ${drawer.pool.pair}`
               : drawer?.kind === 'nft'
                 ? drawer.nft.source === 'alchemy'
-                  ? `${drawer.nft.title} (NFT asli)`
+                  ? `${drawer.nft.title} (Real NFT)`
                   : `${drawer.nft.title} (Demo)`
                 : 'Detail'
         }
@@ -1374,7 +1407,7 @@ export default function App() {
                     <CopyAddressButton address={drawer.row.contract} />
                   ) : (
                     <span className="text-slate-300">
-                      Native token — tidak ada alamat kontrak
+                      Native token — no contract address
                     </span>
                   )}
                 </dd>
@@ -1391,7 +1424,7 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Harga</dt>
+                <dt className="text-muted">Price</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
                     ? mask(formatUsd(drawer.row.priceUsd))
@@ -1418,7 +1451,7 @@ export default function App() {
                 rel="noreferrer"
                 className="block text-center text-xs font-semibold text-accent hover:underline"
               >
-                Lihat kontrak di explorer ↗
+                View contract in explorer ↗
               </a>
             )}
             <div className="rounded-lg border border-line bg-bg p-3.5">
@@ -1426,7 +1459,7 @@ export default function App() {
                 htmlFor="drawer-swap-amount"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
               >
-                Simulasi swap (bukan transaksi)
+                Swap simulation (not a transaction)
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -1482,13 +1515,13 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Risiko</dt>
+                <dt className="text-muted">Risk</dt>
                 <dd className="font-medium capitalize text-white">
                   {drawer.pool.risk}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Kategori</dt>
+                <dt className="text-muted">Category</dt>
                 <dd className="font-medium capitalize text-white">
                   {drawer.pool.category}
                 </dd>
@@ -1503,17 +1536,14 @@ export default function App() {
               </div>
             </dl>
             <p className="leading-relaxed text-slate-300">
-              Ringkasan audit: badge di atas adalah gabungan daftar protokol
-              utama beraudit + skor risiko turunan APY — bukan laporan audit
-              lengkap. APY tinggi biasanya berarti risiko lebih tinggi.
-              Selalu cek audit resmi protokol sebelum deposit.
+              Audit summary: the badge above combines a list of major audited protocols + an APY-derived risk score — not a full audit report. High APY usually means higher risk. Always check the protocol's official audit before depositing.
             </p>
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <label
                 htmlFor="drawer-deposit-amount"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
               >
-                Simulasi stake (bukan transaksi)
+                Stake simulation (not a transaction)
               </label>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm text-muted">$</span>
@@ -1524,7 +1554,7 @@ export default function App() {
                     setPoolSimAmount(e.target.value.replace(/[^0-9.]/g, ''))
                   }
                   inputMode="decimal"
-                  aria-label="Jumlah deposit dalam USD"
+                  aria-label="Deposit amount in USD"
                   className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                 />
                 <select
@@ -1532,17 +1562,17 @@ export default function App() {
                   onChange={(e) =>
                     setPoolSimMonths(Number.parseInt(e.target.value, 10))
                   }
-                  aria-label="Durasi simulasi"
+                  aria-label="Simulation duration"
                   className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
-                  <option value={1}>1 bulan</option>
-                  <option value={3}>3 bulan</option>
-                  <option value={6}>6 bulan</option>
-                  <option value={12}>1 tahun</option>
+                  <option value={1}>1 month</option>
+                  <option value={3}>3 months</option>
+                  <option value={6}>6 months</option>
+                  <option value={12}>1 year</option>
                 </select>
               </div>
               <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
-                Estimasi hasil:{' '}
+                Estimated return:{' '}
                 {Number.parseFloat(poolSimAmount) > 0 ? (
                   <b className="text-profit">
                     $
@@ -1556,7 +1586,7 @@ export default function App() {
                 ) : (
                   '—'
                 )}{' '}
-                · APY bisa berubah
+                · APY may change
               </p>
             </div>
           </div>
@@ -1573,12 +1603,12 @@ export default function App() {
             </div>
             <p className="leading-relaxed text-slate-300">
               {drawer.nft.source === 'alchemy'
-                ? 'NFT asli dari wallet yang terhubung, dibaca lewat Alchemy. Floor price tidak tersedia dari API ini.'
-                : 'Item demo — artwork SVG generatif, bukan NFT asli. NFT asli bisa dicek lewat "Cek NFT" di tab My Collection.'}
+                ? 'Real NFT from the connected wallet, read via Alchemy. Floor price is not available from this API.'
+                : 'Demo item — generative SVG artwork, not a real NFT. Real NFTs can be checked via "Check NFT" in the My Collection tab.'}
             </p>
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Koleksi</dt>
+                <dt className="text-muted">Collection</dt>
                 <dd className="font-medium text-white">
                   {drawer.nft.collection}
                 </dd>

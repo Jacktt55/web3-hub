@@ -58,7 +58,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
 
       <nav
         className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
-        aria-label="Navigasi utama"
+        aria-label="Main navigation"
       >
         {VIEWS.map((v) => {
           const Icon = VIEW_ICONS[v.id];
@@ -104,7 +104,7 @@ export function MobileTabBar({
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-5 border-t border-line bg-bg/80 backdrop-blur-xl lg:hidden"
-      aria-label="Navigasi utama"
+      aria-label="Main navigation"
     >
       {VIEWS.map((v) => {
         const Icon = VIEW_ICONS[v.id];

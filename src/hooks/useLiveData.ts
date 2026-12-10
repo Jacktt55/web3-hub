@@ -190,7 +190,10 @@ export function useLiveData(
             const byChain = new Map(cached.map((f) => [f.chain, f]));
             return prev.map((f) => byChain.get(f.chain) ?? f);
           });
-          setGasLive(true);
+          // Cached rows are NOT live — gasLive stays strictly-live so
+          // the Topbar pill and the Gas Tracker badge never claim
+          // "live" for a fallback snapshot.
+          setGasLive(false);
           setGasCached(true);
           setLastUpdated(new Date());
         }

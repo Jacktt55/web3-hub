@@ -4,16 +4,16 @@ import type { DemoNft, MintPass } from '../types';
  * Mint & event pass previews — TWO demo passes.
  * Design demos of the pass-preview feature, clearly labelled "Demo"
  * in the UI: no live contract, no real mint, no personal data.
- * The "Mint (Simulasi)" button only increments a local counter.
- * Public visitors check any real NFT via "Cek NFT" (contract + token ID).
+ * The "Mint (Simulation)" button only increments a local counter.
+ * Public visitors check any real NFT via "Check NFT" (contract + token ID).
  */
 export const MINT_PASSES: readonly MintPass[] = [
   {
     id: 'web3hub-genesis-demo',
     title: 'TrashGod Vault Genesis Pass (Demo)',
-    event: 'Contoh tampilan mint pass — early access + event pass',
-    date: 'Contoh — belum ada jadwal live',
-    price: 'Contoh',
+    event: 'Demo mint pass preview — early access + event pass',
+    date: 'Demo — no live date yet',
+    price: 'Demo',
     supply: 1000,
     minted: 342,
     status: 'live',
@@ -21,9 +21,9 @@ export const MINT_PASSES: readonly MintPass[] = [
   {
     id: 'nexus-summit-2026-demo',
     title: 'Nexus Summit 2026 — VIP Ticket (Demo)',
-    event: 'Contoh tiket event — akses VIP + merchandise',
-    date: 'Contoh — belum ada jadwal live',
-    price: 'Contoh',
+    event: 'Demo event ticket — VIP access + merchandise',
+    date: 'Demo — no live date yet',
+    price: 'Demo',
     supply: 500,
     minted: 128,
     status: 'live',
@@ -34,7 +34,7 @@ export const MINT_PASSES: readonly MintPass[] = [
  * Demo collection for the public "My Collection" grid.
  * Invented collections with generative SVG artwork — NOT real
  * on-chain assets, NOT anyone's personal NFTs. Floor prices are
- * demo figures. Visitors check their own real NFTs via "Cek NFT".
+ * demo figures. Visitors check their own real NFTs via "Check NFT".
  */
 export const DEMO_NFTS: readonly DemoNft[] = [
   {

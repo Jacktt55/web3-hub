@@ -97,7 +97,7 @@ export default function YieldGrid({
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           DeFi Yield
-          <Tooltip text="TVL (Total Value Locked) = total dana yang disimpan semua orang di pool ini. TVL besar biasanya berarti pool lebih ramai dan likuid.">
+          <Tooltip text="TVL (Total Value Locked) = the total funds everyone has deposited in this pool. A larger TVL usually means a busier, more liquid pool.">
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
               ?
             </span>
@@ -106,13 +106,13 @@ export default function YieldGrid({
         {live ? (
           <Badge variant="green">Live · DefiLlama</Badge>
         ) : (
-          <Badge variant="blue">Seed Nov 2026</Badge>
+          <Badge variant="blue">Seed data</Badge>
         )}
       </div>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
-          Tidak ada pool yang cocok dengan “{query}”.
+          No pool matches “{query}”.
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -190,8 +190,7 @@ export default function YieldGrid({
         </div>
       )}
       <p className="mt-4 text-xs text-muted">
-        Badge audit = protokol beraudit + skor risiko turunan APY — bukan
-        laporan audit lengkap.
+        Audit badge = audited protocol + APY-derived risk score — not a full audit report.
       </p>
     </section>
   );

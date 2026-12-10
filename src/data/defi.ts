@@ -92,3 +92,30 @@ export function bestApy(
 ): YieldPool | undefined {
   return [...pools].sort((a, b) => b.apy - a.apy)[0];
 }
+
+/**
+ * Verified, high-TVL pools only — the Overview KPI card must never
+ * showcase an extreme outlier APY from a thin or risky pool.
+ * A pool qualifies when its TVL is >= $10M, its APY is <= 200%, and
+ * its APY-derived risk is not high. When no pool qualifies (e.g. all
+ * seed data is thin), fall back to the best non-high-risk pool so the
+ * card still shows something honest instead of an outlier.
+ */
+const VERIFIED_TVL_MIN_USD = 10_000_000;
+const VERIFIED_APY_MAX_PCT = 200;
+
+export function bestVerifiedApy(
+  pools: readonly YieldPool[],
+): YieldPool | undefined {
+  const verified = pools.filter(
+    (p) =>
+      p.tvlUsd >= VERIFIED_TVL_MIN_USD &&
+      p.apy <= VERIFIED_APY_MAX_PCT &&
+      p.risk !== 'high',
+  );
+  const list =
+    verified.length > 0
+      ? verified
+      : pools.filter((p) => p.risk !== 'high');
+  return [...list].sort((a, b) => b.apy - a.apy)[0];
+}

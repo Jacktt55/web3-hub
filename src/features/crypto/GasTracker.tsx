@@ -35,18 +35,18 @@ export default function GasTracker({
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           Gas Tracker
-          <Tooltip text="Gas fee = biaya untuk menjalankan transaksi di blockchain. Makin ramai jaringan, makin mahal. Biaya ini dibayar ke validator, bukan ke TrashGod Vault.">
+          <Tooltip text="Gas fee = the cost of running a transaction on the blockchain. The busier the network, the higher the fee. Fees go to validators, not to TrashGod Vault.">
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
               ?
             </span>
           </Tooltip>
         </h2>
         {cached ? (
-          <Badge variant="amber">Cache · RPC rate-limit</Badge>
+          <Badge variant="amber">Cached RPC · Live Fallback</Badge>
         ) : live ? (
-          <Badge variant="green">Live · RPC 15 dtk</Badge>
+          <Badge variant="green">Live · RPC 15s</Badge>
         ) : (
-          <Badge variant="blue">Snapshot 19 Nov 2026</Badge>
+          <Badge variant="blue">Seed data · Live Fallback</Badge>
         )}
       </div>
       <div>
@@ -67,7 +67,7 @@ export default function GasTracker({
                 <span className="truncate">{chain.name}</span>
                 {isCheapest && (
                   <Badge variant="green" className="max-sm:hidden">
-                    Termurah
+                    Cheapest
                   </Badge>
                 )}
               </span>
@@ -94,7 +94,7 @@ export default function GasTracker({
         })}
         {shown.length === 0 && (
           <p className="py-8 text-center text-sm text-muted">
-            Tidak ada chain yang cocok dengan “{query}”.
+            No chain matches “{query}”.
           </p>
         )}
       </div>

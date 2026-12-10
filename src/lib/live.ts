@@ -33,6 +33,14 @@ import {
  * broadcasts a transaction.
  */
 
+/**
+ * CoinGecko ids for the price + 24h-change fetch. Polygon's native token
+ * migrated from MATIC to POL: the legacy 'matic-network' id no longer
+ * returns a price from DefiLlama (verified 2026-12-10 — the coin is
+ * absent from the response), so 'polygon-ecosystem-token' is listed
+ * AFTER it and wins the symbol mapping when present. The legacy id is
+ * kept as a fallback in case the new id ever disappears.
+ */
 const COINGECKO_IDS = [
   'bitcoin',
   'ethereum',
@@ -40,6 +48,7 @@ const COINGECKO_IDS = [
   'solana',
   'tether',
   'matic-network',
+  'polygon-ecosystem-token',
   'arbitrum',
 ] as const;
 
@@ -50,6 +59,7 @@ const COINGECKO_SYMBOL: Record<string, string> = {
   solana: 'SOL',
   tether: 'USDT',
   'matic-network': 'POL',
+  'polygon-ecosystem-token': 'POL',
   arbitrum: 'ARB',
 };
 
@@ -67,6 +77,7 @@ const LLAMA_COINS = [
   'coingecko:solana',
   'coingecko:tether',
   'coingecko:matic-network',
+  'coingecko:polygon-ecosystem-token',
   'coingecko:arbitrum',
 ] as const;
 
@@ -77,6 +88,7 @@ const LLAMA_SYMBOL: Record<string, string> = {
   'coingecko:solana': 'SOL',
   'coingecko:tether': 'USDT',
   'coingecko:matic-network': 'POL',
+  'coingecko:polygon-ecosystem-token': 'POL',
   'coingecko:arbitrum': 'ARB',
 };
 
@@ -534,7 +546,7 @@ export async function scanContractLive(
       hasCode: false,
       score: 0,
       risk: 'low',
-      flags: ['Alamat ini bukan kontrak (EOA atau belum deploy)'],
+      flags: ['This address is not a contract (EOA or not deployed yet)'],
     };
   }
   if (verified) {
@@ -552,8 +564,8 @@ export async function scanContractLive(
     score: 55,
     risk: 'medium',
     flags: [
-      'Source tidak terverifikasi di Sourcify',
-      'Periksa bytecode & owner sebelum berinteraksi',
+      'Source not verified on Sourcify',
+      'Check bytecode & owner before interacting',
     ],
   };
 }

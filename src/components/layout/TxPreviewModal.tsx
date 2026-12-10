@@ -65,7 +65,7 @@ export default function TxPreviewModal({
       aria-label={`Preview ${tx.title}`}
     >
       <button
-        aria-label="Tutup preview"
+        aria-label="Close preview"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -74,7 +74,7 @@ export default function TxPreviewModal({
           <h2 className="text-base font-bold text-white">{tx.title}</h2>
           <button
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -87,16 +87,11 @@ export default function TxPreviewModal({
             <p>
               {canSend ? (
                 <>
-                  Periksa detail di bawah, lalu kirim dari wallet kamu —
-                  wallet akan meminta tanda tangan terakhir. Biaya gas
-                  ditanggung wallet kamu.
+                  Check the details below, then send from your wallet — your wallet will ask for the final signature. Your wallet pays the gas.
                 </>
               ) : (
                 <>
-                  Ini <b className="text-white">preview saja</b> — tidak ada
-                  transaksi yang dikirim dari aplikasi ini. Hubungkan wallet
-                  untuk mengirim revoke ini, atau eksekusi dari wallet kamu
-                  sendiri setelah memeriksa ulang detailnya.
+                  This is <b className="text-white">a preview only</b> — no transaction is sent from this app. Connect a wallet to send this revoke, or execute it from your own wallet after double-checking the details.
                 </>
               )}
             </p>
@@ -127,13 +122,13 @@ export default function TxPreviewModal({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">To (kontrak)</dt>
+              <dt className="text-muted">To (contract)</dt>
               <dd>
                 <CopyAddressButton address={tx.to} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Fungsi</dt>
+              <dt className="text-muted">Function</dt>
               <dd className="font-mono text-white">{tx.functionName}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -143,11 +138,11 @@ export default function TxPreviewModal({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Estimasi gas</dt>
+              <dt className="text-muted">Estimated gas</dt>
               <dd className="font-mono text-white">
                 {tx.gasEstimate !== null
                   ? tx.gasEstimate.toString()
-                  : '— (belum diestimasi)'}
+                  : '— (not estimated yet)'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -176,10 +171,10 @@ export default function TxPreviewModal({
               >
                 <Send className="h-4 w-4" />
                 {sendState.status === 'pending'
-                  ? 'Menunggu tanda tangan…'
+                  ? 'Waiting for signature…'
                   : sendState.status === 'confirming'
-                    ? 'Menunggu konfirmasi…'
-                    : 'Kirim revoke dari wallet'}
+                    ? 'Waiting for confirmation…'
+                    : 'Send revoke from wallet'}
               </button>
             )}
             <button
@@ -191,18 +186,18 @@ export default function TxPreviewModal({
               ) : (
                 <Copy className="h-4 w-4" />
               )}
-              {copied ? 'Disalin!' : 'Salin ringkasan'}
+              {copied ? 'Copied!' : 'Copy summary'}
             </button>
             <button
               onClick={onClose}
               className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
             >
-              Tutup
+              Close
             </button>
           </div>
           {sendState.status === 'success' && sendState.hash && (
             <p className="rounded-lg border border-profit/30 bg-profit/10 p-3 text-center text-sm text-profit">
-              Revoke terkirim —{' '}
+              Revoke sent —{' '}
               <a
                 href={`${chain.explorer}/tx/${sendState.hash}`}
                 target="_blank"
@@ -215,12 +210,11 @@ export default function TxPreviewModal({
           )}
           {sendState.status === 'error' && (
             <p className="rounded-lg border border-loss/30 bg-loss/10 p-3 text-center text-sm text-loss">
-              {sendState.error ?? 'Transaksi gagal atau dibatalkan.'}
+              {sendState.error ?? 'Transaction failed or cancelled.'}
             </p>
           )}
           <p className="text-center text-xs text-muted">
-            Salin ringkasan dan eksekusi dari wallet kamu — selalu periksa
-            chain, alamat & calldata sebelum menandatangani.
+            Copy the summary and execute from your wallet — always check the chain, addresses & calldata before signing.
           </p>
         </div>
       </div>

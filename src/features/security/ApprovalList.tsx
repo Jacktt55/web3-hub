@@ -60,21 +60,19 @@ export default function ApprovalList({
           {approvalsLive ? (
             <Badge variant="green">Live · on-chain</Badge>
           ) : (
-            <Badge variant="blue">Menunggu data live</Badge>
+            <Badge variant="blue">Waiting for live data</Badge>
           )}
           <Badge
             variant={
               approvals === null || approvals.length > 0 ? 'amber' : 'green'
             }
           >
-            {approvals === null ? '…' : `${approvals.length} aktif`}
+            {approvals === null ? '…' : `${approvals.length} active`}
           </Badge>
         </span>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Approval token ke spender, dibaca langsung dari chain (watchlist
-        token × spender). Cabut yang tidak lagi dipakai untuk mengurangi
-        permukaan serangan wallet.
+        Token approvals to spenders, read directly from the chain (watchlist token × spender). Revoke ones you no longer use to reduce your wallet's attack surface.
       </p>
 
       {approvals === null ? (
@@ -88,19 +86,19 @@ export default function ApprovalList({
           {approvalsLive ? (
             <>
               <p className="text-sm font-semibold text-profit">
-                Tidak ada approval aktif — wallet bersih.
+                No active approvals — wallet is clean.
               </p>
               <p className="mt-1 text-xs text-muted">
-                Dibaca on-chain dari watchlist token × spender.
+                Read on-chain from watchlist token × spender.
               </p>
             </>
           ) : (
             <>
               <p className="text-sm font-semibold text-amber">
-                Pembacaan on-chain belum berhasil.
+                On-chain read has not succeeded yet.
               </p>
               <p className="mt-1 text-xs text-muted">
-                RPC tidak menjawab — coba segarkan halaman.
+                RPC not responding — try refreshing the page.
               </p>
             </>
           )}
@@ -123,10 +121,10 @@ export default function ApprovalList({
                 connectedAddress.toLowerCase();
             const canRevoke = isConnected && ownsApproval;
             const revokeHint = !isConnected
-              ? 'Connect owner wallet to revoke — mode baca-saja tidak bisa mengirim transaksi.'
+              ? 'Connect the owner wallet to revoke — read-only mode cannot send transactions.'
               : !ownsApproval
-                ? `Approval ini milik ${a.walletLabel ?? 'wallet lain'} — hubungkan wallet itu untuk revoke.`
-                : 'Kirim approve(spender, 0) dari wallet yang terhubung';
+                ? `This approval belongs to ${a.walletLabel ?? 'wallet lain'} — connect that wallet to revoke.`
+                : 'Send approve(spender, 0) from the connected wallet';
             return (
               <li
                 key={a.id}
@@ -154,16 +152,16 @@ export default function ApprovalList({
                       <span>Allowance: {mask(a.allowance)}</span>
                       <span>·</span>
                       <span>
-                        Terakhir dipakai{' '}
+                        Last used{' '}
                         {a.lastUsed === ''
-                          ? 'tidak tercatat'
+                          ? 'not recorded'
                           : formatDateTime(a.lastUsed)}
                       </span>
                     </p>
                     {/* Inline GoPlus / Sourcify risk badges for the token. */}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {risk === null ? (
-                        <Badge variant="muted">Risiko token: memeriksa…</Badge>
+                        <Badge variant="muted">Token risk: checking…</Badge>
                       ) : (
                         <>
                           <Badge
@@ -178,15 +176,15 @@ export default function ApprovalList({
                             {honeypot === true
                               ? 'Honeypot'
                               : honeypot === false
-                                ? 'Bukan honeypot · GoPlus'
-                                : 'Honeypot: tidak diketahui'}
+                                ? 'Not a honeypot · GoPlus'
+                                : 'Honeypot: unknown'}
                           </Badge>
                           <Badge
                             variant={risk.verified ? 'green' : 'amber'}
                           >
                             {risk.verified
-                              ? 'Source terverifikasi · Sourcify'
-                              : 'Source tidak terverifikasi'}
+                              ? 'Source verified · Sourcify'
+                              : 'Source not verified'}
                           </Badge>
                           {risk.goplus?.buyTax !== null &&
                             risk.goplus?.buyTax !== undefined && (
@@ -209,7 +207,7 @@ export default function ApprovalList({
                         title={revokeHint}
                         className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20"
                       >
-                        Cabut
+                        Revoke
                       </button>
                     ) : (
                       <Tooltip text={revokeHint}>
@@ -219,7 +217,7 @@ export default function ApprovalList({
                             aria-label={revokeHint}
                             className="cursor-not-allowed rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted opacity-70"
                           >
-                            Cabut
+                            Revoke
                           </button>
                         </span>
                       </Tooltip>

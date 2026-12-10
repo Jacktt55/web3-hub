@@ -96,7 +96,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'approve(address,uint256)',
     abi: 'function approve(address spender, uint256 amount)',
     category: 'approval',
-    description: 'ERC-20 approval — izinkan spender memakai token ini.',
+    description: 'ERC-20 approval — allow the spender to use this token.',
   },
   {
     key: 'increaseAllowance',
@@ -104,7 +104,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'increaseAllowance(address,uint256)',
     abi: 'function increaseAllowance(address spender, uint256 addedValue)',
     category: 'approval',
-    description: 'Tambah allowance ERC-20 untuk spender.',
+    description: 'Increase the ERC-20 allowance for the spender.',
   },
   {
     key: 'setApprovalForAll',
@@ -112,7 +112,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'setApprovalForAll(address,bool)',
     abi: 'function setApprovalForAll(address operator, bool approved)',
     category: 'approval',
-    description: 'Approval koleksi NFT penuh (ERC-721 / ERC-1155).',
+    description: 'Full NFT collection approval (ERC-721 / ERC-1155).',
   },
   {
     key: 'permit',
@@ -120,7 +120,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'permit(address,address,uint256,uint256,uint8,bytes32,bytes32)',
     abi: 'function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)',
     category: 'approval',
-    description: 'EIP-2612 permit — approval via signature, tanpa transaksi approve terpisah.',
+    description: 'EIP-2612 permit — approval via signature, no separate approve transaction.',
   },
   {
     key: 'permit2Approve',
@@ -128,7 +128,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'approve(address,address,uint160,uint48)',
     abi: 'function approve(address token, address spender, uint160 amount, uint48 expiration)',
     category: 'approval',
-    description: 'Uniswap Permit2 approval — allowance via kontrak Permit2.',
+    description: 'Uniswap Permit2 approval — allowance via the Permit2 contract.',
   },
   {
     key: 'transfer',
@@ -136,7 +136,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'transfer(address,uint256)',
     abi: 'function transfer(address to, uint256 amount)',
     category: 'transfer',
-    description: 'Kirim token ERC-20 ke alamat lain.',
+    description: 'Send ERC-20 tokens to another address.',
   },
   {
     key: 'transferFrom',
@@ -144,7 +144,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'transferFrom(address,address,uint256)',
     abi: 'function transferFrom(address from, address to, uint256 amount)',
     category: 'transfer',
-    description: 'Pindahkan token dari satu alamat ke alamat lain (butuh allowance).',
+    description: 'Move tokens from one address to another (requires allowance).',
   },
   {
     key: 'multicall',
@@ -152,7 +152,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'multicall(bytes[])',
     abi: 'function multicall(bytes[] data)',
     category: 'batch',
-    description: 'Batch beberapa panggilan dalam satu transaksi.',
+    description: 'Batch several calls in one transaction.',
   },
   {
     key: 'swapExactTokensForTokens',
@@ -160,7 +160,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'swapExactTokensForTokens(uint256,uint256,address[],address,uint256)',
     abi: 'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
     category: 'swap',
-    description: 'Swap token via router (Uniswap-style).',
+    description: 'Swap tokens via a router (Uniswap-style).',
   },
   {
     key: 'execute',
@@ -168,7 +168,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'execute(bytes,bytes[],uint256)',
     abi: 'function execute(bytes commands, bytes[] inputs, uint256 deadline)',
     category: 'other',
-    description: 'Uniswap Universal Router execute — perintah di dalam tidak di-decode di sini.',
+    description: 'Uniswap Universal Router execute — inner commands are not decoded here.',
   },
 ];
 
@@ -224,7 +224,7 @@ function formatDecodedArg(
     return { name, type, display: value ? 'true' : 'false' };
   }
   if (Array.isArray(value)) {
-    if (value.length === 0) return { name, type, display: '[] (kosong)' };
+    if (value.length === 0) return { name, type, display: '[] (empty)' };
     const items = value.map((v) =>
       typeof v === 'string' && ADDRESS_RE.test(v)
         ? shortenAddress(v)
@@ -253,7 +253,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'info',
-          text: 'Native transfer — tidak ada calldata, tidak ada pemanggilan fungsi.',
+          text: 'Native transfer — no calldata, no function call.',
         },
       ],
     };
@@ -269,7 +269,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'warning',
-          text: 'Calldata bukan hex yang valid (harus 0x + karakter hex genap).',
+          text: 'Calldata is not valid hex (must be 0x + an even number of hex characters).',
         },
       ],
     };
@@ -287,7 +287,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'warning',
-          text: `Selector ${selector} tidak ada di kamus lokal — coba lookup 4byte directory.`,
+          text: `Selector ${selector} is not in the local dictionary — try a 4byte directory lookup.`,
         },
       ],
     };
@@ -323,7 +323,7 @@ function decodeWithEntry(
       findings: [
         {
           severity: 'warning',
-          text: `Selector cocok dengan ${entry.name}, tapi argumen gagal di-decode (panjang / data tidak sesuai ABI).`,
+          text: `Selector matches ${entry.name}, but the arguments failed to decode (length / data does not match the ABI).`,
         },
       ],
     };
@@ -352,20 +352,20 @@ function decodeWithEntry(
       if (amount?.unlimited) {
         findings.push({
           severity: 'critical',
-          text: 'Unlimited approval — spender bisa memindahkan SEMUA token ini dari wallet kamu, selamanya (sampai di-revoke).',
+          text: 'Unlimited approval — the spender can move ALL of this token from your wallet, forever (until revoked).',
         });
         if (args[1]) {
           args[1].dangerous = true;
-          args[1].note = 'Jumlah tidak terbatas';
+          args[1].note = 'Unlimited amount';
         }
       } else if (amount) {
         findings.push({
           severity: 'info',
-          text: `Approval terbatas ${amount.display} token — spender hanya bisa memakai sampai jumlah itu.`,
+          text: `Limited approval of ${amount.display} tokens — the spender can only use up to that amount.`,
         });
       }
       if (spender && args[0]) {
-        args[0].note = 'Alamat yang diberi izin memakai token kamu';
+        args[0].note = 'Address allowed to use your tokens';
       }
       return { ...base, args, findings, spender, amount };
     }
@@ -375,17 +375,17 @@ function decodeWithEntry(
       if (approved) {
         findings.push({
           severity: 'critical',
-          text: 'Full NFT collection approval — operator bisa memindahkan SEMUA NFT di koleksi ini dari wallet kamu.',
+          text: 'Full NFT collection approval — the operator can move ALL NFTs in this collection from your wallet.',
         });
         if (args[0]) {
           args[0].dangerous = true;
-          args[0].note = 'Operator yang diberi kuasa penuh atas koleksi';
+          args[0].note = 'Operator with full control over the collection';
         }
         if (args[1]) args[1].dangerous = true;
       } else {
         findings.push({
           severity: 'info',
-          text: 'Mencabut approval koleksi — operator tidak lagi bisa memindahkan NFT ini.',
+          text: 'Revoking the collection approval — the operator can no longer move these NFTs.',
         });
       }
       return { ...base, args, findings, operator, approved };
@@ -401,17 +401,17 @@ function decodeWithEntry(
       if (amount?.unlimited) {
         findings.push({
           severity: 'critical',
-          text: 'Unlimited approval via signature — spender bisa memindahkan SEMUA token ini tanpa transaksi approve terpisah.',
+          text: 'Unlimited approval via signature — the spender can move ALL of this token without a separate approve transaction.',
         });
         const amountIdx = 2;
         if (args[amountIdx]) {
           args[amountIdx].dangerous = true;
-          args[amountIdx].note = 'Jumlah tidak terbatas';
+          args[amountIdx].note = 'Unlimited amount';
         }
       } else {
         findings.push({
           severity: 'warning',
-          text: 'Approval via signature (permit) — periksa spender dan jumlah sebelum menandatangani, karena tidak ada transaksi approve yang bisa dibatalkan dulu.',
+          text: 'Approval via signature (permit) — check the spender and amount before signing, because there is no approve transaction to cancel first.',
         });
       }
       return { ...base, args, findings, spender, token, amount };
@@ -420,7 +420,7 @@ function decodeWithEntry(
     case 'transferFrom': {
       findings.push({
         severity: 'info',
-        text: 'Transfer token biasa — penerima hanya mendapat jumlah yang tertera.',
+        text: 'Plain token transfer — the recipient only gets the stated amount.',
       });
       return { ...base, args, findings };
     }
@@ -462,17 +462,17 @@ function decodeWithEntry(
       if (innerUnlimited) {
         findings.push({
           severity: 'critical',
-          text: 'Multicall ini berisi approval dengan jumlah TIDAK TERBATAS di dalamnya — periksa tiap panggilan sebelum sign.',
+          text: 'This multicall contains an UNLIMITED approval inside — check every call before signing.',
         });
       } else if (riskyCount > 0) {
         findings.push({
           severity: 'warning',
-          text: `Multicall berisi ${inner.length} panggilan, termasuk ${riskyCount} approval — periksa tiap panggilan di dalamnya.`,
+          text: `Multicall contains ${inner.length} calls, including ${riskyCount} approvals — check every call inside it.`,
         });
       } else {
         findings.push({
           severity: 'info',
-          text: `Batch ${inner.length} panggilan — tidak ada approval di dalamnya.`,
+          text: `Batch ${inner.length} calls — no approvals inside.`,
         });
       }
       return { ...base, args, findings, innerCalls, innerUnlimited };
@@ -480,14 +480,14 @@ function decodeWithEntry(
     case 'swapExactTokensForTokens': {
       findings.push({
         severity: 'info',
-        text: 'Swap via router — token masuk/keluar mengikuti path; slippage dibatasi amountOutMin.',
+        text: 'Swap via router — input/output tokens follow the path; slippage is capped by amountOutMin.',
       });
       return { ...base, args, findings };
     }
     case 'execute': {
       findings.push({
         severity: 'warning',
-        text: 'Universal Router execute — perintah di dalam (commands/inputs) tidak di-decode di sini; periksa manual sebelum sign.',
+        text: 'Universal Router execute — inner commands (commands/inputs) are not decoded here; check manually before signing.',
       });
       return { ...base, args, findings };
     }
@@ -567,7 +567,7 @@ export function decodeWithSignature(
       findings: [
         {
           severity: 'info',
-          text: `Fungsi ditemukan di 4byte directory (${name}) — argumen di-decode dari signature publik, bukan kamus lokal.`,
+          text: `Function found in the 4byte directory (${name}) — arguments decoded from the public signature, not the local dictionary.`,
         },
       ],
     };
@@ -608,11 +608,11 @@ export function computeVerdict(
   if (decoded.functionName === '(native transfer)') {
     if (target && !target.hasCode) {
       reasons.push(
-        'Native transfer ke EOA — tidak ada kode kontrak di alamat tujuan.',
+        'Native transfer to an EOA — no contract code at the destination address.',
       );
     } else {
       reasons.push(
-        'Transfer native biasa tanpa calldata — tidak ada fungsi yang dipanggil.',
+        'Plain native transfer without calldata — no function is called.',
       );
     }
     return { verdict: 'safe', title: 'SAFE TO PROCEED', reasons };
@@ -622,37 +622,37 @@ export function computeVerdict(
     if (!target.hasCode) {
       caution = true;
       reasons.push(
-        'Alamat tujuan bukan kontrak (EOA) tapi ada calldata — panggilan ini tidak akan mengeksekusi kode apa pun.',
+        'Destination address is not a contract (EOA) but has calldata — this call will not execute any code.',
       );
     } else {
       if (target.honeypot === true) {
         critical = true;
-        reasons.push('Target terdeteksi honeypot oleh GoPlus.');
+        reasons.push('Target flagged as a honeypot by GoPlus.');
       }
       if (target.cannotSellAll === true) {
         critical = true;
         reasons.push(
-          'Token target tidak bisa dijual semua oleh holder (cannotSellAll).',
+          'Target token cannot be fully sold by holders (cannotSellAll).',
         );
       }
       if (!target.verified) {
         caution = true;
         reasons.push(
-          'Source code target tidak terverifikasi di Sourcify.',
+          'Target source code is not verified on Sourcify.',
         );
       }
     }
   } else {
     caution = true;
     reasons.push(
-      'Reputasi target tidak bisa diperiksa (API / RPC tidak menjawab).',
+      'Target reputation could not be checked (API / RPC not responding).',
     );
   }
 
   if (decoded.approved === true) {
     critical = true;
     reasons.push(
-      'setApprovalForAll(true) — operator bisa memindahkan SEMUA NFT di koleksi ini.',
+      'setApprovalForAll(true) — the operator can move ALL NFTs in this collection.',
     );
   }
 
@@ -661,12 +661,12 @@ export function computeVerdict(
     if (spenderUnverified) {
       critical = true;
       reasons.push(
-        'Unlimited approval ke spender yang tidak terverifikasi.',
+        'Unlimited approval to an unverified spender.',
       );
     } else {
       caution = true;
       reasons.push(
-        'Unlimited approval — jumlah tidak terbatas, meski spender terverifikasi.',
+        'Unlimited approval — amount is unlimited, even though the spender is verified.',
       );
     }
   }
@@ -674,45 +674,45 @@ export function computeVerdict(
   if (decoded.innerUnlimited) {
     critical = true;
     reasons.push(
-      'Multicall berisi approval tidak terbatas di dalamnya.',
+      'Multicall contains an unlimited approval inside.',
     );
   } else if ((decoded.innerCalls?.filter((c) => c.risky).length ?? 0) > 0) {
     caution = true;
-    reasons.push('Multicall berisi panggilan approval di dalamnya.');
+    reasons.push('Multicall contains approval calls inside.');
   }
 
   if (spender) {
     if (spender.honeypot === true) {
       critical = true;
-      reasons.push('Spender terdeteksi honeypot oleh GoPlus.');
+      reasons.push('Spender flagged as a honeypot by GoPlus.');
     }
     if (!spender.hasCode) {
       caution = true;
       reasons.push(
-        'Spender adalah EOA (wallet), bukan kontrak — ia bisa memindahkan token yang di-approve secara langsung.',
+        'Spender is an EOA (wallet), not a contract — it can move the approved tokens directly.',
       );
     } else if (!spender.verified) {
       caution = true;
-      reasons.push('Source code spender tidak terverifikasi di Sourcify.');
+      reasons.push('Spender source code is not verified on Sourcify.');
     }
   }
 
   if (!decoded.known) {
     caution = true;
     reasons.push(
-      'Selector tidak dikenal — fungsi tidak ada di kamus lokal maupun 4byte directory.',
+      'Unknown selector — the function is in neither the local dictionary nor the 4byte directory.',
     );
     if (valueWei > 0n) {
       caution = true;
       reasons.push(
-        'Transaksi membawa native value ke fungsi yang tidak dikenal.',
+        'Transaction carries native value to an unknown function.',
       );
     }
   }
 
   if (decoded.findings.some((f) => f.text.includes('Universal Router'))) {
     caution = true;
-    reasons.push('Universal Router execute — perintah di dalamnya tidak di-decode.');
+    reasons.push('Universal Router execute — inner commands are not decoded.');
   }
 
   if (critical) {
@@ -730,7 +730,7 @@ export function computeVerdict(
     };
   }
   reasons.push(
-    'Fungsi dikenal, target terverifikasi, dan tidak ada approval tidak terbatas.',
+    'Known function, verified target, and no unlimited approval.',
   );
   return { verdict: 'safe', title: 'SAFE TO PROCEED', reasons };
 }

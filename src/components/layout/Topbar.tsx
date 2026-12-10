@@ -19,6 +19,8 @@ interface TopbarProps {
   gasFees?: readonly GasFee[];
   /** True when at least one gas row comes from a live RPC read. */
   gasLive?: boolean;
+  /** True when gas rows come from the localStorage cache (rate-limit). */
+  gasCached?: boolean;
   /** Multi-wallet watchlist state + actions for the switcher pill. */
   watchlist: WalletSwitcherProps;
   /** Opens the Connect Wallet modal. */
@@ -30,9 +32,9 @@ interface TopbarProps {
 type GasLevel = 'low' | 'medium' | 'high';
 
 const GAS_LEVEL: Record<GasLevel, { dot: string; label: string }> = {
-  low: { dot: 'bg-profit', label: 'Rendah' },
-  medium: { dot: 'bg-amber', label: 'Sedang' },
-  high: { dot: 'bg-loss', label: 'Tinggi' },
+  low: { dot: 'bg-profit', label: 'Low' },
+  medium: { dot: 'bg-amber', label: 'Medium' },
+  high: { dot: 'bg-loss', label: 'High' },
 };
 
 /** Ethereum gwei → low / medium / high congestion. */
@@ -53,6 +55,7 @@ export default function Topbar({
   view,
   gasFees = GAS_FEES,
   gasLive = false,
+  gasCached = false,
   watchlist,
   onWalletClick,
   onOpenPalette,
@@ -61,6 +64,12 @@ export default function Topbar({
   const { privateMode, togglePrivacy } = usePrivacy();
   const ethGas = gasFees.find((g) => g.chain === 'ethereum');
   const level = ethGas ? gasLevel(ethGas.gasPriceGwei) : null;
+  /** Three-way gas freshness, aligned with the Gas Tracker badge. */
+  const gasState: 'live' | 'cached' | 'seed' = gasLive
+    ? 'live'
+    : gasCached
+      ? 'cached'
+      : 'seed';
 
   /** Local gas threshold alert — watches the live ETH gas feed. */
   const gasAlert = useGasAlert(
@@ -95,7 +104,7 @@ export default function Topbar({
               onClick={() => setGasPopoverOpen((o) => !o)}
               aria-expanded={gasPopoverOpen}
               aria-label="Gas alert settings"
-              title={`Gas Ethereum ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label}${gasLive ? ' (live)' : ' (snapshot)'} — klik untuk atur alert gas`}
+              title={`Ethereum gas ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label} (${gasState}) — click to set a gas alert`}
               className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
                 gasAlert.alertActive
                   ? 'border-profit/60 bg-profit/10 text-ink'
@@ -104,7 +113,9 @@ export default function Topbar({
             >
               <span
                 className={`h-2 w-2 rounded-full ${GAS_LEVEL[level].dot} ${
-                  gasLive || gasAlert.alertActive ? 'animate-pulse' : ''
+                  gasState === 'live' || gasAlert.alertActive
+                    ? 'animate-pulse'
+                    : ''
                 }`}
               />
               <b className="font-semibold tabular-nums text-ink">
@@ -126,14 +137,14 @@ export default function Topbar({
             {gasPopoverOpen && (
               <>
                 <button
-                  aria-label="Tutup popover gas"
+                  aria-label="Close gas popover"
                   onClick={() => setGasPopoverOpen(false)}
                   className="fixed inset-0 z-40 cursor-default"
                 />
                 <div className="anim-fade absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-4">
                   <p className="text-sm font-bold text-white">Gas Alert</p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Beri tahu saya saat gas ETH turun ke target.
+                    Notify me when ETH gas drops to target.
                   </p>
 
                   <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5">
@@ -150,7 +161,7 @@ export default function Topbar({
                           }
                         }}
                         inputMode="numeric"
-                        aria-label="Target gas alert dalam gwei"
+                        aria-label="Gas alert target in gwei"
                         className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-center font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                       />
                       <span className="font-mono text-xs text-muted">
@@ -159,9 +170,8 @@ export default function Topbar({
                     </span>
                   </div>
                   <p className="mt-1.5 text-[11px] text-faint">
-                    Rentang {GAS_ALERT_MIN}–{GAS_ALERT_MAX} gwei · gas saat
-                    ini {ethGas.gasPriceGwei} gwei
-                    {gasLive ? ' (live)' : ' (snapshot)'}
+                    Range {GAS_ALERT_MIN}–{GAS_ALERT_MAX} gwei · current gas{' '}
+                    {ethGas.gasPriceGwei} gwei ({gasState})
                   </p>
 
                   <button
@@ -177,8 +187,8 @@ export default function Topbar({
                   >
                     <span>
                       {gasAlert.settings.enabled
-                        ? 'Alert aktif'
-                        : 'Alert mati'}
+                        ? 'Alert on'
+                        : 'Alert off'}
                     </span>
                     <span
                       className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
@@ -200,21 +210,17 @@ export default function Topbar({
                   {gasAlert.settings.enabled &&
                     gasAlert.permission === 'denied' && (
                       <p className="mt-2 rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
-                        Notifikasi diblokir di browser — izinkan notifikasi
-                        untuk situs ini di pengaturan browser agar alert
-                        muncul.
+                        Notifications are blocked in this browser — allow notifications for this site in browser settings so alerts can appear.
                       </p>
                     )}
                   {gasAlert.settings.enabled &&
                     gasAlert.permission === 'unsupported' && (
                       <p className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-                        Browser ini tidak mendukung Web Notifications — alert
-                        hanya tampil sebagai pulse di pill gas.
+                        This browser does not support Web Notifications — the alert only shows as a pulse on the gas pill.
                       </p>
                     )}
                   <p className="mt-2 text-[11px] leading-relaxed text-faint">
-                    Notifikasi maksimal 1× per 30 menit per penurunan di
-                    bawah target. Pengaturan tersimpan di browser ini saja.
+                    At most 1 notification per 30 minutes per drop below target. Settings are stored in this browser only.
                   </p>
                 </div>
               </>
@@ -225,12 +231,12 @@ export default function Topbar({
         {/* Command palette trigger. */}
         <button
           onClick={onOpenPalette}
-          title="Perintah cepat (Ctrl+K / Cmd+K)"
+          title="Quick commands (Ctrl+K / Cmd+K)"
           aria-label="Buka perintah cepat"
           className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/15 hover:bg-surface-2 hover:text-white"
         >
           <Command className="h-4 w-4 text-accent" />
-          <span className="hidden lg:inline">Perintah</span>
+          <span className="hidden lg:inline">Command</span>
           <kbd className="hidden rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted lg:inline">
             Ctrl K
           </kbd>
@@ -241,11 +247,11 @@ export default function Topbar({
           onClick={togglePrivacy}
           title={
             privateMode
-              ? 'Mode privasi aktif — klik untuk menampilkan saldo'
-              : 'Mode privasi — klik untuk menyembunyikan saldo'
+              ? 'Privacy mode on — click to show balances'
+              : 'Privacy mode — click to hide balances'
           }
           aria-label={
-            privateMode ? 'Matikan mode privasi' : 'Nyalakan mode privasi'
+            privateMode ? 'Turn off privacy mode' : 'Toggle privacy mode'
           }
           aria-pressed={privateMode}
           className={`rounded-lg border p-2 transition-colors duration-150 ${

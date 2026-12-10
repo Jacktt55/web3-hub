@@ -53,33 +53,33 @@ function ReputationCard({
   const gp = risk?.goplus ?? null;
   const rows: { label: string; value: string; tone: 'green' | 'red' | 'amber' | 'grey' }[] = [
     {
-      label: 'Kode',
+      label: 'Code',
       value:
         risk === null
-          ? 'Tidak diketahui'
+          ? 'Unknown'
           : risk.hasCode
-            ? 'Kontrak (ada bytecode)'
-            : 'EOA — bukan kontrak',
+            ? 'Contract (has bytecode)'
+            : 'EOA — not a contract',
       tone: risk === null ? 'grey' : risk.hasCode ? 'green' : 'amber',
     },
     {
       label: 'Source',
       value:
         risk === null
-          ? 'Tidak diketahui'
+          ? 'Unknown'
           : risk.verified
-            ? 'Terverifikasi · Sourcify'
-            : 'Tidak terverifikasi',
+            ? 'Verified · Sourcify'
+            : 'Not verified',
       tone: risk === null ? 'grey' : risk.verified ? 'green' : 'red',
     },
     {
       label: 'Honeypot',
       value:
         gp?.isHoneypot === true
-          ? 'Honeypot terdeteksi'
+          ? 'Honeypot detected'
           : gp?.isHoneypot === false
-            ? 'Bukan honeypot'
-            : 'Tidak diketahui',
+            ? 'Not a honeypot'
+            : 'Unknown',
       tone:
         gp?.isHoneypot === true
           ? 'red'
@@ -92,7 +92,7 @@ function ReputationCard({
       value:
         gp !== null && gp.buyTax !== null && gp.buyTax !== undefined
           ? `${gp.buyTax}% / ${gp.sellTax ?? '?'}%`
-          : 'Tidak diketahui',
+          : 'Unknown',
       tone:
         gp !== null && gp.buyTax !== null && gp.buyTax <= 5
           ? 'green'
@@ -107,7 +107,7 @@ function ReputationCard({
           ? shortenAddress(risk.owner, 6)
           : gp?.ownerAddress
             ? shortenAddress(gp.ownerAddress, 6)
-            : 'Tidak diketahui',
+            : 'Unknown',
       tone: 'grey',
     },
   ];
@@ -135,8 +135,7 @@ function ReputationCard({
       </dl>
       {risk === null && (
         <p className="mt-2 text-xs text-muted">
-          Pemeriksaan reputasi tidak menjawab (RPC / GoPlus / Sourcify) —
-          verdict memakai data yang tersedia saja.
+          Reputation check did not respond (RPC / GoPlus / Sourcify) — the verdict uses only the data available.
         </p>
       )}
     </div>
@@ -222,12 +221,12 @@ export default function CalldataDecoder() {
   async function runDecode(): Promise<void> {
     const target = to.trim();
     if (!isAddress(target)) {
-      setError('Alamat target tidak valid — harus 0x diikuti 40 karakter hex.');
+      setError('Invalid target address — must be 0x followed by 40 hex characters.');
       return;
     }
     const calldata = data.trim() === '' ? '0x' : data.trim();
     if (!/^0x[0-9a-fA-F]*$/.test(calldata) || calldata.length % 2 !== 0) {
-      setError('Calldata bukan hex yang valid (harus 0x + karakter hex genap).');
+      setError('Calldata is not valid hex (must be 0x + an even number of hex characters).');
       return;
     }
     let valueWei = 0n;
@@ -237,7 +236,7 @@ export default function CalldataDecoder() {
           ? 0n
           : parseEther(valueEth.trim() as `${number}`);
     } catch {
-      setError('Nilai native tidak valid — pakai angka desimal, mis. 0.01.');
+      setError('Invalid native value — use a decimal number, e.g. 0.01.');
       return;
     }
     setError('');
@@ -305,11 +304,7 @@ export default function CalldataDecoder() {
         </h2>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Tempel alamat target + calldata mentah sebelum kamu sign — aplikasi
-        men-decode fungsinya, menandai parameter berbahaya (unlimited
-        approval, setApprovalForAll), dan memeriksa reputasi target serta
-        spender via Sourcify + GoPlus. Semua decoding lokal; tidak ada yang
-        di-sign dari sini.
+        Paste the target address + raw calldata before you sign — the app decodes the function, flags dangerous parameters (unlimited approval, setApprovalForAll), and checks the reputation of the target and spender via Sourcify + GoPlus. All decoding is local; nothing is signed from here.
       </p>
 
       <div className="grid gap-2.5 md:grid-cols-[180px_1fr]">
@@ -331,7 +326,7 @@ export default function CalldataDecoder() {
           type="text"
           spellCheck={false}
           placeholder="Target contract (to): 0x…"
-          aria-label="Alamat kontrak target"
+          aria-label="Target contract address"
           className="min-w-0 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
@@ -345,7 +340,7 @@ export default function CalldataDecoder() {
           type="text"
           inputMode="decimal"
           placeholder="Value (ETH): 0"
-          aria-label="Nilai native dalam ETH"
+          aria-label="Native value in ETH"
           className="rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm tabular-nums text-ink placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <textarea
@@ -353,8 +348,8 @@ export default function CalldataDecoder() {
           onChange={(e) => setData(e.target.value)}
           rows={3}
           spellCheck={false}
-          placeholder="Raw calldata (data): 0x… — kosongkan untuk native transfer biasa"
-          aria-label="Calldata mentah"
+          placeholder="Raw calldata (data): 0x… — leave empty for a plain native transfer"
+          aria-label="Raw calldata"
           className="min-w-0 resize-y rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm break-all text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
@@ -365,9 +360,9 @@ export default function CalldataDecoder() {
           disabled={status === 'checking'}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
-          {status === 'checking' ? 'Memeriksa…' : 'Decode & Periksa'}
+          {status === 'checking' ? 'Checking…' : 'Decode & Check'}
         </button>
-        <span className="text-xs text-muted">Contoh:</span>
+        <span className="text-xs text-muted">Examples:</span>
         <button
           onClick={sampleApprove}
           disabled={status === 'checking'}
@@ -426,7 +421,7 @@ export default function CalldataDecoder() {
           <div className="rounded-lg border border-line bg-bg p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-sm font-bold text-white">
-                {decoded.functionName ?? 'Fungsi tidak dikenal'}
+                {decoded.functionName ?? 'Unknown function'}
               </p>
               <span className="flex gap-1.5">
                 <Badge
@@ -439,10 +434,10 @@ export default function CalldataDecoder() {
                   }
                 >
                   {decoded.source === 'builtin'
-                    ? 'Kamus lokal'
+                    ? 'Local dictionary'
                     : decoded.source === 'openchain'
                       ? '4byte directory'
-                      : 'Tidak dikenal'}
+                      : 'Unknown'}
                 </Badge>
                 <Badge variant="muted">{decoded.selector || '—'}</Badge>
               </span>
@@ -454,11 +449,11 @@ export default function CalldataDecoder() {
             )}
             {decoded.openchainNames && decoded.openchainNames.length > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Kandidat dari 4byte directory:{' '}
+                Candidates from the 4byte directory:{' '}
                 <span className="font-mono text-slate-300">
                   {decoded.openchainNames.join(' · ')}
                 </span>{' '}
-                — tidak ada yang cocok dengan calldata ini.
+                — none match this calldata.
               </p>
             )}
 
@@ -498,7 +493,7 @@ export default function CalldataDecoder() {
             {decoded.innerCalls && decoded.innerCalls.length > 0 && (
               <div className="mt-3">
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Panggilan di dalam multicall
+                  Calls inside the multicall
                 </p>
                 <ul className="space-y-1">
                   {decoded.innerCalls.map((c) => (
@@ -507,7 +502,7 @@ export default function CalldataDecoder() {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 font-mono text-xs"
                     >
                       <span className="text-white">
-                        {c.name ?? 'tidak dikenal'}{' '}
+                        {c.name ?? 'unknown'}{' '}
                         <span className="text-muted">{c.selector}</span>
                       </span>
                       <span className="flex gap-1.5">
@@ -562,8 +557,7 @@ export default function CalldataDecoder() {
                   Spender / Operator
                 </p>
                 <p className="mt-2 text-sm text-muted">
-                  Fungsi ini tidak mengekstrak alamat spender / operator —
-                  tidak ada pemeriksaan reputasi tambahan.
+                  This function does not extract a spender / operator address — no extra reputation check.
                 </p>
               </div>
             )}
@@ -571,9 +565,7 @@ export default function CalldataDecoder() {
 
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber" />
-            Decoder ini membaca dan menjelaskan — tidak menandatangani apa
-            pun. Honeypot tidak bisa dibuktikan 100% dari data statis; selalu
-            cek sendiri sebelum berinteraksi dengan kontrak baru.
+            This decoder only reads and explains — it signs nothing. A honeypot cannot be proven 100% from static data; always check for yourself before interacting with a new contract.
           </p>
         </div>
       )}

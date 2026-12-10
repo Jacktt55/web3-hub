@@ -207,7 +207,7 @@ export function useWatchlist(): UseWatchlist {
       if (!viemIsAddress(trimmed)) {
         return {
           ok: false,
-          error: 'Alamat tidak valid — harus 0x diikuti 40 karakter hex.',
+          error: 'Invalid address — must be 0x followed by 40 hex characters.',
         };
       }
       const normalized = trimmed as Address;
@@ -217,12 +217,12 @@ export function useWatchlist(): UseWatchlist {
           (e) => e.address.toLowerCase() === normalized.toLowerCase(),
         )
       ) {
-        return { ok: false, error: 'Alamat ini sudah ada di watchlist.' };
+        return { ok: false, error: 'This address is already in the watchlist.' };
       }
       if (prev.entries.length >= MAX_WATCHLIST_ENTRIES) {
         return {
           ok: false,
-          error: `Watchlist penuh — maksimal ${MAX_WATCHLIST_ENTRIES} alamat.`,
+          error: `Watchlist is full — max ${MAX_WATCHLIST_ENTRIES} alamat.`,
         };
       }
       const cleanLabel =

@@ -86,9 +86,9 @@ export default function ShareCardModal({
     if (!canvas) return;
     try {
       await downloadShareCard(canvas);
-      onNotify('Flex card diunduh sebagai PNG.', 'success');
+      onNotify('Flex card downloaded as PNG.', 'success');
     } catch {
-      onNotify('Gagal mengunduh PNG — coba lagi.');
+      onNotify('PNG download failed — try again.');
     }
   }
 
@@ -97,13 +97,13 @@ export default function ShareCardModal({
     if (!canvas) return;
     const result = await copyShareCardToClipboard(canvas);
     if (result === 'ok') {
-      onNotify('Gambar flex card disalin ke clipboard.', 'success');
+      onNotify('Flex card image copied to clipboard.', 'success');
     } else if (result === 'unsupported') {
       onNotify(
-        'Browser ini tidak mendukung salin gambar — pakai Download PNG.',
+        'This browser does not support copying images — use Download PNG.',
       );
     } else {
-      onNotify('Gagal menyalin gambar — pakai Download PNG.');
+      onNotify('Failed to copy the image — use Download PNG.');
     }
   }
 
@@ -116,7 +116,7 @@ export default function ShareCardModal({
       aria-label="Export flex card"
     >
       <button
-        aria-label="Tutup"
+        aria-label="Close"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -128,7 +128,7 @@ export default function ShareCardModal({
           </h2>
           <button
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -137,9 +137,7 @@ export default function ShareCardModal({
 
         <div className="space-y-4 p-5">
           <p className="text-sm text-muted">
-            Kartu 1200×630 siap dibagikan — hanya persentase alokasi, skor
-            keamanan, dan jumlah chain. Nilai USD disembunyikan secara
-            default.
+            1200×630 card ready to share — only allocation percentages, security score, and chain count. USD values are hidden by default.
           </p>
 
           <div className="overflow-hidden rounded-lg border border-line">
@@ -158,15 +156,15 @@ export default function ShareCardModal({
               checked={effectiveShowUsd}
               disabled={privateMode}
               onChange={(e) => setShowUsd(e.target.checked)}
-              aria-label="Tampilkan nilai USD persis"
+              aria-label="Show exact USD values"
               className="h-4 w-4 accent-accent disabled:opacity-40"
             />
             <span className="text-slate-300">
-              Tampilkan nilai USD persis di kartu
+              Show exact USD values on the card
             </span>
             {privateMode && (
               <span className="ml-auto text-xs text-muted">
-                Privacy mode aktif — nilai tetap disembunyikan
+                Privacy mode on — values stay hidden
               </span>
             )}
           </label>

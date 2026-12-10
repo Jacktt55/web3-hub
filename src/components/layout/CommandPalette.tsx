@@ -106,10 +106,10 @@ export default function CommandPalette({
       className="anim-fade fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Perintah cepat"
+      aria-label="Quick commands"
     >
       <button
-        aria-label="Tutup"
+        aria-label="Close"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -141,8 +141,8 @@ export default function CommandPalette({
             }}
             type="text"
             spellCheck={false}
-            placeholder="Pindah halaman atau tempel alamat 0x…"
-            aria-label="Perintah cepat"
+            placeholder="Go to a page or paste a 0x address…"
+            aria-label="Quick commands"
             className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
           />
           <kbd className="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
@@ -154,12 +154,11 @@ export default function CommandPalette({
           ref={listRef}
           className="max-h-[50vh] overflow-y-auto p-2"
           role="listbox"
-          aria-label="Hasil"
+          aria-label="Results"
         >
           {items.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted">
-              Tidak ada yang cocok — ketik nama halaman atau tempel alamat
-              0x (40 karakter hex).
+              No matches — type a page name or paste a 0x address (40 hex characters).
             </p>
           )}
           {items.map((item, i) => {
@@ -183,7 +182,7 @@ export default function CommandPalette({
                       Inspect {shortenAddress(item.address, 6)}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      Buka portofolio alamat ini di Overview
+                      Open this address's portfolio in Overview
                     </span>
                   </span>
                   <span className="ml-auto shrink-0 font-mono text-xs text-muted">
@@ -227,19 +226,19 @@ export default function CommandPalette({
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               ↓
             </kbd>{' '}
-            pilih
+            select
           </span>
           <span>
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               Enter
             </kbd>{' '}
-            buka
+            open
           </span>
           <span>
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               Esc
             </kbd>{' '}
-            tutup
+            close
           </span>
         </div>
       </div>
