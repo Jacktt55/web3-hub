@@ -15,6 +15,8 @@ import {
 import { erc20Abi } from 'viem';
 import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
+import Backdrop from './components/layout/Backdrop';
+import ScrollProgress from './components/layout/ScrollProgress';
 import DetailDrawer from './components/layout/DetailDrawer';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
@@ -128,7 +130,7 @@ function KpiCard({
         </>
       ) : (
         <>
-          <p className="mt-2.5 truncate font-mono text-2xl font-semibold tabular-nums text-white">
+          <p className="mt-2.5 truncate num text-2xl font-semibold text-white">
             {value}
           </p>
           <p className="mt-1 truncate text-xs text-muted">{sub}</p>
@@ -751,10 +753,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen">
+      <Backdrop />
+      <ScrollProgress />
       <Sidebar view={view} onNavigate={setView} />
 
-      <div className="lg:pl-56">
+      <div className="relative z-10 lg:pl-56">
         <Topbar
           view={view}
           gasFees={live.gas}
@@ -804,7 +808,10 @@ export default function App() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted">
-                      Total Net Worth
+                      Total Net{' '}
+                      <em className="font-serif normal-case italic tracking-normal text-ink">
+                        Worth
+                      </em>
                     </p>
                     {kpiLoading ? (
                       <>
@@ -813,7 +820,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <p className="mt-2 truncate font-mono text-4xl font-semibold tabular-nums tracking-tight text-white sm:text-5xl">
+                        <p className="mt-2 truncate num text-4xl font-semibold tracking-tight text-white sm:text-5xl">
                           {activeWallet === null
                             ? '—'
                             : portfolioStats.hasPrice

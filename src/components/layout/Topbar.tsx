@@ -232,7 +232,7 @@ export default function Topbar({
         <button
           onClick={onOpenPalette}
           title="Quick commands (Ctrl+K / Cmd+K)"
-          aria-label="Buka perintah cepat"
+          aria-label="Open quick commands"
           className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/15 hover:bg-surface-2 hover:text-white"
         >
           <Command className="h-4 w-4 text-accent" />

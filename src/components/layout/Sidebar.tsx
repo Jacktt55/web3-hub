@@ -51,7 +51,10 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
             </svg>
           </span>
           <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-white">
-            TrashGod <span className="text-accent">Vault</span>
+            TrashGod{' '}
+            <em className="font-serif normal-case italic tracking-normal text-accent">
+              Vault
+            </em>
           </span>
         </button>
       </div>
