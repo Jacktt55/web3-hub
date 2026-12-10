@@ -1,0 +1,544 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
+import DetailDrawer from './DetailDrawer';
+import SegmentedControl from '../ui/SegmentedControl';
+import {
+  CURRENCIES,
+  isAddress,
+  shortenAddress,
+  type BaseCurrency,
+} from '../../lib/format';
+import {
+  useSettings,
+  type DustThreshold,
+  type RefreshIntervalSec,
+} from '../../lib/settings';
+import type { UseWatchlist, WatchlistEntry } from '../../lib/watchlist';
+
+interface SettingsDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  /** The same watchlist state the header switcher reads/writes. */
+  watchlist: UseWatchlist;
+}
+
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-b border-line pb-5 last:border-0">
+      <h3 className="text-sm font-bold text-white">{title}</h3>
+      {hint && (
+        <p className="mt-1 text-xs leading-relaxed text-muted">{hint}</p>
+      )}
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+function FieldLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-xs font-semibold text-slate-300">{children}</p>
+  );
+}
+
+/** One watchlist row: editable label, copy + remove. */
+function WatchlistRow({
+  entry,
+  onRename,
+  onRemove,
+  copied,
+  onCopy,
+}: {
+  entry: WatchlistEntry;
+  onRename: (id: string, label: string) => void;
+  onRemove: (id: string) => void;
+  copied: boolean;
+  onCopy: (address: string, id: string) => void;
+}) {
+  const [draft, setDraft] = useState(entry.label);
+  // No sync effect here: the parent keys each row by `${id}:${label}`,
+  // so an external rename remounts the row with a fresh draft.
+
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-bg px-2.5 py-2">
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft.trim() !== '' && draft !== entry.label) {
+            onRename(entry.id, draft);
+          } else {
+            setDraft(entry.label);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        }}
+        aria-label={`Label for ${entry.address}`}
+        className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-sm font-medium text-white focus:bg-surface focus:outline-none"
+      />
+      <span className="shrink-0 font-mono text-xs text-muted">
+        {shortenAddress(entry.address, 6)}
+      </span>
+      <button
+        onClick={() => void onCopy(entry.address, entry.id)}
+        title={copied ? 'Copied!' : `Copy ${entry.address}`}
+        aria-label={copied ? 'Copied!' : `Copy ${entry.label}`}
+        className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-white"
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-profit" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" />
+        )}
+      </button>
+      <button
+        onClick={() => onRemove(entry.id)}
+        title={`Remove "${entry.label}" from watchlist`}
+        aria-label={`Remove ${entry.label}`}
+        className="rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Settings slide-over — right side, max-w-md, backdrop blur, Esc /
+ * backdrop click to close. Every control writes straight into the
+ * centralized settings context (localStorage), so preferences apply
+ * instantly and survive reloads. All labels are English.
+ */
+export default function SettingsDrawer({
+  open,
+  onClose,
+  watchlist,
+}: SettingsDrawerProps) {
+  const {
+    settings,
+    setBaseCurrency,
+    setDustThreshold,
+    setRefreshInterval,
+    applyCustomRpc,
+    resetSettings,
+    fxRates,
+    fxSource,
+    fxUpdatedAt,
+    rpcStatus,
+    rpcChainId,
+    rpcError,
+  } = useSettings();
+
+  const [rpcInput, setRpcInput] = useState('');
+  const [rpcBusy, setRpcBusy] = useState(false);
+  const [rpcMessage, setRpcMessage] = useState<{
+    kind: 'ok' | 'error' | 'info';
+    text: string;
+  } | null>(null);
+  const [newAddress, setNewAddress] = useState('');
+  const [newLabel, setNewLabel] = useState('');
+  const [addError, setAddError] = useState('');
+  const [addOk, setAddOk] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [resetArmed, setResetArmed] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+
+  // Sync the RPC input with the stored URL whenever the drawer opens.
+  useEffect(() => {
+    if (open) {
+      setRpcInput(settings.customRpcUrl ?? '');
+      setRpcMessage(null);
+      setResetArmed(false);
+      setResetDone(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open ]);
+
+  // Esc closes the drawer (DetailDrawer already handles backdrop click).
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent): void {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  // Reset confirmation auto-disarms after 5s.
+  useEffect(() => {
+    if (!resetArmed) return;
+    const t = window.setTimeout(() => setResetArmed(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [resetArmed]);
+
+  async function handleSaveRpc(): Promise<void> {
+    if (rpcBusy) return;
+    setRpcBusy(true);
+    setRpcMessage(null);
+    const res = await applyCustomRpc(rpcInput.trim() === '' ? null : rpcInput);
+    setRpcBusy(false);
+    if (res.ok) {
+      setRpcMessage({
+        kind: 'ok',
+        text:
+          rpcInput.trim() === ''
+            ? 'Using default public endpoints.'
+            : `Connected — Ethereum chain ${res.chainId ?? '?'}.`,
+      });
+    } else {
+      setRpcMessage({
+        kind: 'error',
+        text: res.error ?? 'Could not reach this endpoint.',
+      });
+    }
+  }
+
+  async function handleResetRpc(): Promise<void> {
+    if (rpcBusy) return;
+    setRpcBusy(true);
+    await applyCustomRpc(null);
+    setRpcBusy(false);
+    setRpcInput('');
+    setRpcMessage({ kind: 'info', text: 'Using default public endpoints.' });
+  }
+
+  function handleAddWatchlist(): void {
+    if (!isAddress(newAddress.trim())) {
+      setAddError('Invalid address — must be 0x followed by 40 hex characters.');
+      setAddOk('');
+      return;
+    }
+    const res = watchlist.addEntry(newAddress, newLabel);
+    if (!res.ok) {
+      setAddError(res.error);
+      setAddOk('');
+      return;
+    }
+    setAddError('');
+    setAddOk(`"${res.entry.label}" added to watchlist.`);
+    setNewAddress('');
+    setNewLabel('');
+  }
+
+  async function handleCopy(address: string, id: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000);
+    } catch {
+      // Clipboard unavailable — the address is still shown in full
+      // on hover via the title attribute.
+    }
+  }
+
+  function handleResetAll(): void {
+    if (!resetArmed) {
+      setResetArmed(true);
+      return;
+    }
+    resetSettings();
+    setResetArmed(false);
+    setResetDone(true);
+    setRpcInput('');
+    setRpcMessage(null);
+  }
+
+  const dustValue =
+    settings.dustThreshold === 0 ? 'off' : String(settings.dustThreshold);
+  const refreshValue =
+    settings.refreshInterval === 0
+      ? 'manual'
+      : String(settings.refreshInterval);
+
+  return (
+    <DetailDrawer open={open} onClose={onClose} title="Settings">
+      <div className="space-y-5 text-sm">
+        <Section
+          title="Display & Portfolio"
+          hint="How values are shown across Net Worth, Holdings, and Live Prices."
+        >
+          <div>
+            <FieldLabel>Base Currency</FieldLabel>
+            <div className="mt-1.5">
+              <SegmentedControl
+                options={CURRENCIES.map((c) => ({
+                  id: c.id,
+                  label: c.label,
+                }))}
+                value={settings.baseCurrency}
+                onChange={(c: BaseCurrency) => setBaseCurrency(c)}
+                ariaLabel="Base currency"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">
+              Converted from USD prices · Rates:{' '}
+              {fxSource === 'live' ? (
+                <>
+                  live
+                  {fxUpdatedAt !== null &&
+                    ` · updated ${new Date(fxUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+                  {` · €1 = $${(1 / fxRates.EUR).toFixed(2)} · Rp1 = $${(1 / fxRates.IDR).toFixed(6)}`}
+                </>
+              ) : (
+                'fallback (static) — live fetch unavailable'
+              )}
+            </p>
+          </div>
+
+          <div>
+            <FieldLabel>Global Dust Threshold</FieldLabel>
+            <div className="mt-1.5">
+              <SegmentedControl
+                options={[
+                  { id: 'off', label: 'Off' },
+                  { id: '1', label: '<$1' },
+                  { id: '10', label: '<$10' },
+                  { id: '50', label: '<$50' },
+                ]}
+                value={dustValue}
+                onChange={(v) =>
+                  setDustThreshold(
+                    v === 'off' ? 0 : (Number.parseInt(v, 10) as DustThreshold),
+                  )
+                }
+                ariaLabel="Global dust threshold"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">
+              Hides low-value rows in Holdings and Token Portfolio. Applies
+              to USD value · synced with the “Hide dust” toggle.
+            </p>
+          </div>
+        </Section>
+
+        <Section
+          title="Network & Data Refresh"
+          hint="How the app fetches live data."
+        >
+          <div>
+            <FieldLabel>Auto-Refresh Interval</FieldLabel>
+            <div className="mt-1.5">
+              <SegmentedControl
+                options={[
+                  { id: '15', label: '15s' },
+                  { id: '30', label: '30s' },
+                  { id: '60', label: '60s' },
+                  { id: 'manual', label: 'Manual only' },
+                ]}
+                value={refreshValue}
+                onChange={(v) =>
+                  setRefreshInterval(
+                    v === 'manual'
+                      ? 0
+                      : (Number.parseInt(v, 10) as RefreshIntervalSec),
+                  )
+                }
+                ariaLabel="Auto-refresh interval"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">
+              Controls the background polling shown in the “Live · updated”
+              status bar. Manual only stops background polling — use the
+              refresh button instead.
+            </p>
+          </div>
+
+          <div>
+            <FieldLabel>Custom Ethereum RPC URL (Optional)</FieldLabel>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                value={rpcInput}
+                onChange={(e) => {
+                  setRpcInput(e.target.value);
+                  setRpcMessage(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSaveRpc();
+                }}
+                type="url"
+                spellCheck={false}
+                placeholder="https://eth-mainnet.g.alchemy.com/v2/…"
+                aria-label="Custom Ethereum RPC URL"
+                className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+              />
+              <button
+                onClick={() => void handleSaveRpc()}
+                disabled={rpcBusy}
+                className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-60"
+              >
+                {rpcBusy ? 'Testing…' : 'Save & Test'}
+              </button>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => void handleResetRpc()}
+                disabled={rpcBusy || settings.customRpcUrl === null}
+                className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-white/15 hover:text-white disabled:opacity-50"
+              >
+                Reset to Default
+              </button>
+              {rpcStatus === 'ok' && (
+                <span className="text-xs font-medium text-profit">
+                  Connected — chain {rpcChainId ?? '?'}
+                </span>
+              )}
+              {rpcStatus === 'testing' && (
+                <span className="text-xs text-muted">Testing…</span>
+              )}
+              {rpcStatus === 'error' && (
+                <span className="text-xs font-medium text-loss">
+                  Unreachable — using default endpoints
+                  {rpcError ? ` · ${rpcError}` : ''}
+                </span>
+              )}
+              {rpcStatus === 'default' && (
+                <span className="text-xs text-muted">
+                  Using default public endpoints
+                </span>
+              )}
+            </div>
+            {rpcMessage !== null && (
+              <p
+                className={`mt-1.5 text-xs ${
+                  rpcMessage.kind === 'error'
+                    ? 'text-loss'
+                    : rpcMessage.kind === 'ok'
+                      ? 'text-profit'
+                      : 'text-muted'
+                }`}
+              >
+                {rpcMessage.text}
+              </p>
+            )}
+            <p className="mt-1.5 text-xs text-muted">
+              Your own Alchemy, Infura, or public endpoint for Ethereum
+              reads. The URL is validated and probed before it is applied;
+              if it is unreachable, the app falls back to the defaults.
+            </p>
+          </div>
+        </Section>
+
+        <Section
+          title="Wallet & Watchlist Manager"
+          hint="Saved addresses — synced with the header Wallet Switcher. Click a label to rename it."
+        >
+          {watchlist.entries.length === 0 ? (
+            <p className="rounded-lg border border-line bg-bg px-3 py-2.5 text-xs text-muted">
+              No saved addresses yet — add one below.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {watchlist.entries.map((e) => (
+                <WatchlistRow
+                  key={`${e.id}:${e.label}`}
+                  entry={e}
+                  onRename={watchlist.renameEntry}
+                  onRemove={watchlist.removeEntry}
+                  copied={copiedId === e.id}
+                  onCopy={handleCopy}
+                />
+              ))}
+            </div>
+          )}
+
+          <div>
+            <FieldLabel>Add Watchlist Address</FieldLabel>
+            <div className="mt-1.5 space-y-2">
+              <input
+                value={newAddress}
+                onChange={(e) => {
+                  setNewAddress(e.target.value);
+                  setAddError('');
+                  setAddOk('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddWatchlist();
+                }}
+                type="text"
+                spellCheck={false}
+                placeholder="0x… EVM address"
+                aria-label="New watchlist address"
+                className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+              />
+              <div className="flex gap-2">
+                <input
+                  value={newLabel}
+                  onChange={(e) => {
+                    setNewLabel(e.target.value);
+                    setAddError('');
+                    setAddOk('');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAddWatchlist();
+                  }}
+                  type="text"
+                  spellCheck={false}
+                  placeholder="Label, e.g. Main Vault"
+                  aria-label="Address label"
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                />
+                <button
+                  onClick={handleAddWatchlist}
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </button>
+              </div>
+              {addError !== '' && (
+                <p className="text-xs text-loss">{addError}</p>
+              )}
+              {addOk !== '' && <p className="text-xs text-profit">{addOk}</p>}
+            </div>
+          </div>
+        </Section>
+
+        <section className="rounded-xl border border-loss/30 bg-loss/5 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+            <AlertTriangle className="h-4 w-4 text-loss" />
+            Danger Zone
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Reset clears only your preferences: base currency, dust
+            threshold, refresh interval, and custom RPC URL. Your
+            watchlist, privacy mode, and gas alert settings are kept.
+          </p>
+          <button
+            onClick={handleResetAll}
+            className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+              resetArmed
+                ? 'border-loss bg-loss text-white hover:brightness-110'
+                : 'border-loss/50 bg-transparent text-loss hover:bg-loss/10'
+            }`}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {resetArmed
+              ? 'Click again to confirm reset'
+              : 'Reset All Preferences to Default'}
+          </button>
+          {resetDone && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-profit">
+              <Check className="h-3.5 w-3.5" />
+              Preferences reset to defaults.
+            </p>
+          )}
+        </section>
+      </div>
+    </DetailDrawer>
+  );
+}

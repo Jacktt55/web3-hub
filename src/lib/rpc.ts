@@ -63,6 +63,78 @@ const RPC_ENDPOINTS: Partial<Record<ChainId, readonly string[]>> = {
 
 const REQUEST_TIMEOUT_MS = 8000;
 
+/**
+ * Optional user-supplied Ethereum RPC endpoint (Settings drawer).
+ * When set, it is tried FIRST for ethereum reads, with the public
+ * endpoints as fallback — a bad custom endpoint can never blank the
+ * app, it just costs one failed attempt per read.
+ */
+let customEthereumRpc: string | null = null;
+
+export function setCustomEthereumRpc(url: string | null): void {
+  customEthereumRpc = url;
+}
+
+export function getCustomEthereumRpc(): string | null {
+  return customEthereumRpc;
+}
+
+export type TestRpcResult =
+  | { ok: true; chainId: number }
+  | { ok: false; error: string };
+
+/**
+ * Validate + probe a candidate RPC URL (eth_chainId, 8s timeout).
+ * Pure fetch — no viem client needed, so the drawer can test an
+ * endpoint before applying it.
+ */
+export async function testRpcUrl(url: string): Promise<TestRpcResult> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, error: 'Invalid URL.' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: 'URL must start with http:// or https://.' };
+  }
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'eth_chainId',
+        params: [],
+        id: 1,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status} — endpoint rejected the request.` };
+    const json = (await res.json()) as JsonRpcResponse;
+    if (json.error) {
+      return { ok: false, error: json.error.message ?? 'RPC error.' };
+    }
+    if (typeof json.result !== 'string') {
+      return { ok: false, error: 'Endpoint did not return a chain ID.' };
+    }
+    const chainId = Number.parseInt(json.result, 16);
+    if (!Number.isFinite(chainId)) {
+      return { ok: false, error: 'Endpoint returned an invalid chain ID.' };
+    }
+    return { ok: true, chainId };
+  } catch {
+    return {
+      ok: false,
+      error: 'Unreachable — check the URL and your connection.',
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function postJson(url: string, body: unknown): Promise<unknown> {
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
@@ -93,7 +165,12 @@ export async function rpcRequest(
   method: string,
   params: unknown[],
 ): Promise<unknown> {
-  const endpoints = RPC_ENDPOINTS[chain] ?? [];
+  // A user-supplied Ethereum endpoint (Settings) goes first, with
+  // the public list as fallback — never the only option.
+  const endpoints =
+    chain === 'ethereum' && customEthereumRpc
+      ? [customEthereumRpc, ...(RPC_ENDPOINTS[chain] ?? [])]
+      : (RPC_ENDPOINTS[chain] ?? []);
   let lastError: unknown = new Error(`No RPC endpoint for ${chain}`);
   for (const url of endpoints) {
     try {

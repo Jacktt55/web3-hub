@@ -1,6 +1,6 @@
 import { Calculator } from 'lucide-react';
 import { chainInfo } from '../../data';
-import { formatCompact } from '../../lib/format';
+import { useSettings } from '../../lib/settings';
 import type { YieldPool } from '../../types';
 import Badge from '../../components/ui/Badge';
 import Tooltip from '../../components/ui/Tooltip';
@@ -84,6 +84,7 @@ export default function YieldGrid({
   onSelect,
   onSimulate,
 }: YieldGridProps) {
+  const { formatMoneyCompact } = useSettings();
   const q = query.trim().toLowerCase();
   const shown = pools.filter(
     (p) =>
@@ -163,7 +164,7 @@ export default function YieldGrid({
                       {p.apy.toFixed(1)}%
                     </td>
                     <td className="py-3.5 pr-2 text-right font-mono tabular-nums text-white">
-                      ${formatCompact(p.tvlUsd)}
+                      {formatMoneyCompact(p.tvlUsd)}
                     </td>
                     <td className="py-3.5 pr-2">
                       <Badge variant={RISK_BADGE[p.risk]}>{p.risk}</Badge>

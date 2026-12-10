@@ -29,6 +29,92 @@ export function roundToCents(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/* ---------------- Base currency (Settings) ---------------- */
+
+/** Display currencies for portfolio values. All on-chain values are
+ * natively USD; EUR/IDR are converted from live FX rates. */
+export type BaseCurrency = 'USD' | 'EUR' | 'IDR';
+
+/** FX rates: units of the currency per 1 USD. */
+export interface FxRates {
+  EUR: number;
+  IDR: number;
+}
+
+/** Static fallback rates (used when the live FX fetch fails — the
+ * app must keep working and never show NaN). Refreshed in code only
+ * when the fallback itself is clearly stale. */
+export const FALLBACK_FX_RATES: FxRates = { EUR: 0.92, IDR: 16200 };
+
+export const CURRENCIES: { id: BaseCurrency; label: string }[] = [
+  { id: 'USD', label: 'USD ($)' },
+  { id: 'EUR', label: 'EUR (€)' },
+  { id: 'IDR', label: 'IDR (Rp)' },
+];
+
+/** Convert a USD value to the display currency. Falls back to the
+ * raw USD value when the rate is missing/invalid — never NaN. */
+export function convertUsd(
+  valueUsd: number,
+  currency: BaseCurrency,
+  rates: FxRates,
+): number {
+  if (!Number.isFinite(valueUsd)) return 0;
+  if (currency === 'USD') return valueUsd;
+  const rate = rates[currency];
+  if (!Number.isFinite(rate) || rate <= 0) return valueUsd;
+  return valueUsd * rate;
+}
+
+function currencySymbol(currency: BaseCurrency): string {
+  return currency === 'EUR' ? '€' : currency === 'IDR' ? 'Rp' : '$';
+}
+
+/**
+ * Format a USD-denominated value in the chosen display currency.
+ * Mirrors formatUsd's precision rules (2 decimals, 4 below $0.01,
+ * 6 below $0.0001); IDR always uses whole rupiah (no cents).
+ */
+export function formatMoney(
+  valueUsd: number,
+  currency: BaseCurrency = 'USD',
+  rates: FxRates = FALLBACK_FX_RATES,
+): string {
+  if (!Number.isFinite(valueUsd)) return `${currencySymbol(currency)}—`;
+  const converted = convertUsd(valueUsd, currency, rates);
+  const wholeRupiah = currency === 'IDR';
+  const fractionDigits =
+    wholeRupiah || Math.abs(converted) >= 0.01
+      ? wholeRupiah
+        ? 0
+        : 2
+      : Math.abs(converted) < 0.0001
+        ? 6
+        : 4;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(converted);
+}
+
+/** Compact currency for TVL / large totals (e.g. €869.7M, Rp15.3T). */
+export function formatMoneyCompact(
+  valueUsd: number,
+  currency: BaseCurrency = 'USD',
+  rates: FxRates = FALLBACK_FX_RATES,
+): string {
+  if (!Number.isFinite(valueUsd)) return '—';
+  const converted = convertUsd(valueUsd, currency, rates);
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(converted);
+}
+
 /** $33,643.12 — amounts >= $0.01 use 2 decimals, smaller use 4 or 6. */
 export function formatUsd(n: number): string {
   if (!Number.isFinite(n)) return '$—';

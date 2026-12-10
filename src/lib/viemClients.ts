@@ -13,10 +13,40 @@ import type { ChainId } from '../types';
  * transport per chain is the one named in the spec
  * (eth.llamarpc.com / mainnet.base.org / arb1.arbitrum.io).
  *
+ * The Ethereum client is rebuildable: a user-supplied RPC URL
+ * (Settings drawer) is prepended to the fallback list, so the
+ * custom endpoint is tried first and the public endpoints still
+ * catch any failure. Other chains have no custom-URL setting.
+ *
  * Each entry keeps its own chain-specific client type (Base has
  * deposit transactions, so the clients are not interchangeable) —
  * the map is a union, not a single narrowed type.
  */
+const DEFAULT_ETHEREUM_TRANSPORTS = [
+  http('https://eth.llamarpc.com'),
+  http('https://ethereum-rpc.publicnode.com'),
+  http('https://cloudflare-eth.com'),
+];
+
+function buildEthereumClient(customUrl: string | null) {
+  return createPublicClient({
+    chain: mainnet,
+    transport: fallback(
+      customUrl
+        ? [http(customUrl), ...DEFAULT_ETHEREUM_TRANSPORTS]
+        : DEFAULT_ETHEREUM_TRANSPORTS,
+    ),
+  });
+}
+
+/** Current Ethereum client — rebuilt when the custom RPC changes. */
+let ethereumClient = buildEthereumClient(null);
+
+/** Swap the Ethereum client to (or back from) a custom RPC URL. */
+export function setCustomEthereumRpcClient(url: string | null): void {
+  ethereumClient = buildEthereumClient(url);
+}
+
 const CLIENTS = {
   ethereum: createPublicClient({
     chain: mainnet,
@@ -64,7 +94,10 @@ const CLIENTS = {
 
 /** Native gas price (wei) for an EVM chain via viem getGasPrice(). */
 export async function getGasPriceWei(chain: ChainId): Promise<bigint> {
-  const client = CLIENTS[chain];
+  // Ethereum reads the rebuildable client (custom RPC aware); other
+  // chains read the static map.
+  const client =
+    chain === 'ethereum' ? ethereumClient : CLIENTS[chain];
   if (!client) throw new Error(`No viem client for ${chain}`);
   return client.getGasPrice();
 }

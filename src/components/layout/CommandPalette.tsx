@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Search,
+  Settings,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
@@ -28,22 +29,27 @@ interface CommandPaletteProps {
   onNavigate: (view: View) => void;
   /** Inspect an address (sets the watch address, goes to Overview). */
   onInspect: (address: Address) => void;
+  /** Open the Settings slide-over drawer. */
+  onOpenSettings: () => void;
 }
 
 type Item =
   | { kind: 'view'; view: View; label: string; hint: string }
-  | { kind: 'address'; address: Address };
+  | { kind: 'address'; address: Address }
+  | { kind: 'action'; id: 'settings'; label: string; hint: string };
 
 /**
  * Quick command palette — Ctrl+K / Cmd+K or the Topbar trigger.
- * Type to filter the 5 views, or paste any 0x EVM address to inspect
- * it immediately. Arrow keys + Enter to pick, Esc to close.
+ * Type to filter the 5 views and the Open Settings action, or paste
+ * any 0x EVM address to inspect it immediately. Arrow keys + Enter
+ * to pick, Esc to close.
  */
 export default function CommandPalette({
   open,
   onClose,
   onNavigate,
   onInspect,
+  onOpenSettings,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -79,6 +85,20 @@ export default function CommandPalette({
         });
       }
     }
+    // Settings action — matches "settings" / "preferences" / empty query.
+    if (
+      q === '' ||
+      'settings'.includes(q) ||
+      'preferences'.includes(q) ||
+      'options'.includes(q)
+    ) {
+      out.push({
+        kind: 'action',
+        id: 'settings',
+        label: 'Open Settings',
+        hint: 'Preferences — currency, refresh, RPC, watchlist',
+      });
+    }
     return out;
   }, [query]);
 
@@ -95,6 +115,8 @@ export default function CommandPalette({
   function pick(item: Item): void {
     if (item.kind === 'view') {
       onNavigate(item.view);
+    } else if (item.kind === 'action') {
+      onOpenSettings();
     } else {
       onInspect(item.address);
     }
@@ -191,10 +213,11 @@ export default function CommandPalette({
                 </button>
               );
             }
-            const Icon = VIEW_ICONS[item.view];
+            const Icon =
+              item.kind === 'action' ? Settings : VIEW_ICONS[item.view];
             return (
               <button
-                key={item.view}
+                key={item.kind === 'action' ? 'settings' : item.view}
                 data-index={i}
                 role="option"
                 aria-selected={active}

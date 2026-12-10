@@ -1,4 +1,4 @@
-import { Command, Eye, EyeOff } from 'lucide-react';
+import { Command, Eye, EyeOff, Settings } from 'lucide-react';
 import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
 import type { GasFee, View } from '../../types';
@@ -21,6 +21,8 @@ interface TopbarProps {
   onWalletClick: () => void;
   /** Opens the quick command palette (Ctrl+K / Cmd+K). */
   onOpenPalette: () => void;
+  /** Opens the Settings slide-over drawer. */
+  onOpenSettings: () => void;
 }
 
 /**
@@ -28,11 +30,12 @@ interface TopbarProps {
  * title on the left, compact controls on the right.
  *
  * Mobile ergonomics (<640px): only the page title, Privacy Mode
- * toggle, and Wallet Switcher stay in the bar — every touch target
- * is at least 40×40px. The gas pill moves to the Live status row
- * below (see App.tsx), and the Command trigger hides (Ctrl+K is a
- * keyboard feature; navigation on mobile lives in the bottom tab
- * bar). On sm+ the gas pill and Command trigger return to the bar.
+ * toggle, Settings gear, and Wallet Switcher stay in the bar — every
+ * touch target is at least 40×40px. The gas pill moves to the Live
+ * status row below (see App.tsx), and the Command trigger hides
+ * (Ctrl+K is a keyboard feature; navigation on mobile lives in the
+ * bottom tab bar). On sm+ the gas pill and Command trigger return
+ * to the bar.
  */
 export default function Topbar({
   view,
@@ -42,6 +45,7 @@ export default function Topbar({
   watchlist,
   onWalletClick,
   onOpenPalette,
+  onOpenSettings,
 }: TopbarProps) {
   const meta = getViewMeta(view);
   const { privateMode, togglePrivacy } = usePrivacy();
@@ -97,6 +101,16 @@ export default function Topbar({
           ) : (
             <Eye className="h-4 w-4" />
           )}
+        </button>
+
+        {/* Settings gear — next to the Privacy toggle, on mobile too. */}
+        <button
+          onClick={onOpenSettings}
+          title="Settings"
+          aria-label="Open settings"
+          className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
+        >
+          <Settings className="h-4 w-4" />
         </button>
 
         {/* Multi-wallet switcher — connected / watchlist / aggregated. */}

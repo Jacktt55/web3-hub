@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { chainInfo } from '../../data';
-import { formatPct, formatUsd, roundToCents, shortenAddress } from '../../lib/format';
+import { formatPct, roundToCents, shortenAddress } from '../../lib/format';
+import { useSettings } from '../../lib/settings';
 import { tokenColor } from '../../lib/tokenColors';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
@@ -61,7 +61,12 @@ export default function PortfolioTable({
   onConnect,
   onTryDemo,
 }: PortfolioTableProps) {
-  const [hideSmall, setHideSmall] = useState(false);
+  /**
+   * Dust filter — the SAME threshold state as the Overview "Hide
+   * dust" toggle and the Settings drawer (one source of truth).
+   * The checkbox below turns the filter on at $10 / off.
+   */
+  const { settings, setDustThreshold, formatMoney } = useSettings();
   const { mask } = usePrivacy();
 
   if (!wallet) {
@@ -100,7 +105,11 @@ export default function PortfolioTable({
     ) {
       return false;
     }
-    if (hideSmall && (r.value ?? 0) < 10) return false;
+    if (
+      settings.dustThreshold > 0 &&
+      (r.value ?? 0) < settings.dustThreshold
+    )
+      return false;
     return true;
   });
   const total = roundToCents(
@@ -130,17 +139,19 @@ export default function PortfolioTable({
               Total Value
             </span>
             <span className="font-mono text-xl font-bold tabular-nums text-white">
-              {hasPrice ? mask(formatUsd(total)) : '—'}
+              {hasPrice ? mask(formatMoney(total)) : '—'}
             </span>
           </p>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
             <input
               type="checkbox"
-              checked={hideSmall}
-              onChange={(e) => setHideSmall(e.target.checked)}
+              checked={settings.dustThreshold > 0}
+              onChange={(e) =>
+                setDustThreshold(e.target.checked ? 10 : 0)
+              }
               className="h-4 w-4 accent-[#38BDF8]"
             />
-            Hide small balances (&lt;$10)
+            Hide small balances (&lt;${settings.dustThreshold || 10})
           </label>
         </div>
       </div>
@@ -238,7 +249,7 @@ export default function PortfolioTable({
                   </td>
                   <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
                     {r.priceUsd !== undefined
-                      ? mask(formatUsd(r.priceUsd))
+                      ? mask(formatMoney(r.priceUsd))
                       : '—'}
                   </td>
                   <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
@@ -250,7 +261,7 @@ export default function PortfolioTable({
                   </td>
                   <td className="py-3.5 pr-2 text-right">
                     <span className="block font-mono font-semibold tabular-nums text-white">
-                      {r.value !== undefined ? mask(formatUsd(r.value)) : '—'}
+                      {r.value !== undefined ? mask(formatMoney(r.value)) : '—'}
                     </span>
                     {r.value !== undefined && total > 0 && (
                       <span className="mt-1 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-surface-2">

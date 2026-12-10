@@ -31,6 +31,7 @@ import SegmentedControl from './components/ui/SegmentedControl';
 import TxPreviewModal from './components/layout/TxPreviewModal';
 import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
+import SettingsDrawer from './components/layout/SettingsDrawer';
 import DemoEmptyState from './components/layout/DemoEmptyState';
 import Badge from './components/ui/Badge';
 import CopyAddressButton from './components/ui/CopyAddressButton';
@@ -56,14 +57,13 @@ import { useAggregatedData } from './hooks/useAggregatedData';
 import { CHAINS, DEMO_NFTS, MINT_PASSES, bestVerifiedApy, chainInfo } from './data';
 import { tokenColor } from './lib/tokenColors';
 import {
-  formatCompact,
   formatPct,
   formatUnits,
-  formatUsd,
   isAddress,
   roundToCents,
   shortenAddress,
 } from './lib/format';
+import { useSettings } from './lib/settings';
 import { findWatch, prepareRevokeTx } from './lib/live';
 import { DEMO_ADDRESS } from './lib/demo';
 import { usePrivacy } from './lib/privacy';
@@ -175,7 +175,17 @@ export default function App() {
   });
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { mask } = usePrivacy();
+  /**
+   * Centralized preferences (Settings drawer): base currency,
+   * dust threshold, refresh interval, custom RPC. The dust
+   * threshold is the single source of truth for both the Overview
+   * "Hide dust" toggle and the PortfolioTable filter — there is no
+   * separate boolean dust state anymore.
+   */
+  const { settings, setDustThreshold, formatMoney, formatMoneyCompact } =
+    useSettings();
   const [cryptoTab, setCryptoTab] = useState<'portfolio' | 'yields'>(
     'portfolio',
   );
@@ -185,8 +195,6 @@ export default function App() {
   const [securityTab, setSecurityTab] = useState<
     'scan' | 'allowances' | 'decoder'
   >('scan');
-  /** Hide <$10 dust rows in the Overview holdings list. */
-  const [hideDust, setHideDust] = useState(false);
   const [tabLoading, setTabLoading] = useState(false);
   /** Shimmer on the two wallet KPI cards until the first balance read lands (max 12s). */
   const [kpiLoading, setKpiLoading] = useState(false);
@@ -257,6 +265,7 @@ export default function App() {
   const live = useLiveData(activeWallet, {
     connected: isConnected,
     chainId: wagmiChainId,
+    refreshIntervalSec: settings.refreshInterval,
   });
   const lastConnectedRef = useRef<string | null>(null);
 
@@ -619,9 +628,11 @@ export default function App() {
 
   /**
    * Exactly the rows the hero Holdings list renders (top-8, minus dust
-   * when the toggle is on). The summary counter below derives from
+   * when the threshold is on). The summary counter below derives from
    * THIS array — never from portfolioRows — so the "X assets · Y
    * chains" count and the rendered rows can never disagree again.
+   * The dust threshold comes from Settings (shared with the
+   * PortfolioTable filter); 0 = Off.
    * (Root cause of the old 7-vs-8 mismatch: the counter counted all
    * portfolioRows while Holdings dropped the unpriced Polygon/POL row —
    * DefiLlama no longer serves a price for the legacy
@@ -630,8 +641,13 @@ export default function App() {
    * is the structural guard.)
    */
   const displayedHoldings = useMemo(
-    () => topHoldings.filter((r) => !hideDust || (r.value ?? 0) >= 10),
-    [topHoldings, hideDust],
+    () =>
+      topHoldings.filter(
+        (r) =>
+          settings.dustThreshold === 0 ||
+          (r.value ?? 0) >= settings.dustThreshold,
+      ),
+    [topHoldings, settings.dustThreshold],
   );
 
   const holdingCounts = useMemo(
@@ -850,6 +866,7 @@ export default function App() {
           }}
           onWalletClick={() => setWalletModalOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
 
         <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
@@ -866,6 +883,12 @@ export default function App() {
                   ? 'Cached · stored data in use (rate-limit / offline)'
                   : 'Waiting for first live data…'}
             </span>
+            {/* Manual-only mode: background polling is off. */}
+            {settings.refreshInterval === 0 && live.live && (
+              <span className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-muted">
+                Manual refresh
+              </span>
+            )}
             {/* Manual sync — spins and re-runs every live refresh. */}
             <button
               onClick={handleManualSync}
@@ -924,7 +947,7 @@ export default function App() {
                           {activeWallet === null
                             ? '—'
                             : portfolioStats.hasPrice
-                              ? mask(formatUsd(portfolioStats.total))
+                              ? mask(formatMoney(portfolioStats.total))
                               : '—'}
                         </p>
                         <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -1014,11 +1037,13 @@ export default function App() {
                     <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
                       <input
                         type="checkbox"
-                        checked={hideDust}
-                        onChange={(e) => setHideDust(e.target.checked)}
+                        checked={settings.dustThreshold > 0}
+                        onChange={(e) =>
+                          setDustThreshold(e.target.checked ? 10 : 0)
+                        }
                         className="h-4 w-4 accent-[#38BDF8]"
                       />
-                      Hide dust (&lt;$10)
+                      Hide dust (&lt;${settings.dustThreshold || 10})
                     </label>
                   </div>
                   <ul className="divide-y divide-line">
@@ -1060,7 +1085,7 @@ export default function App() {
                                 <span className="text-right">
                                   <span className="block font-mono text-sm tabular-nums text-white">
                                     {r.value !== undefined
-                                      ? mask(formatUsd(r.value))
+                                      ? mask(formatMoney(r.value))
                                       : '—'}
                                   </span>
                                   <span className="block font-mono text-xs tabular-nums text-muted">
@@ -1095,7 +1120,7 @@ export default function App() {
                   }
                   sub={
                     portfolioStats.changePct !== undefined
-                      ? `≈ ${mask(formatUsd(portfolioStats.changeUsd))} in 24h`
+                      ? `≈ ${mask(formatMoney(portfolioStats.changeUsd))} in 24h`
                       : 'Enter a wallet to see the change'
                   }
                   icon={TrendingUp}
@@ -1106,7 +1131,7 @@ export default function App() {
                   value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '—'}
                   sub={
                     bestPool
-                      ? `Top pool · ${bestPool.protocol} · ${bestPool.pair} · TVL $${formatCompact(bestPool.tvlUsd)} · ${bestPool.risk} risk`
+                      ? `Top pool · ${bestPool.protocol} · ${bestPool.pair} · TVL ${formatMoneyCompact(bestPool.tvlUsd)} · ${bestPool.risk} risk`
                       : live.yields.length === 0
                         ? 'Pool data unavailable — check connection'
                         : 'No verified pools available'
@@ -1125,7 +1150,7 @@ export default function App() {
                         ? 'Checking approvals…'
                         : 'Enter a wallet to see your score'
                       : approvalExposure !== null
-                        ? `${approvalExposure.count} active approval${approvalExposure.count === 1 ? '' : 's'} · ${mask(formatUsd(approvalExposure.atRisk))} at risk`
+                        ? `${approvalExposure.count} active approval${approvalExposure.count === 1 ? '' : 's'} · ${mask(formatMoney(approvalExposure.atRisk))} at risk`
                         : securityScore >= 80
                           ? 'Healthy — approvals verified clean'
                           : securityScore >= 50
@@ -1192,7 +1217,7 @@ export default function App() {
                               </span>
                               <span className="text-right">
                                 <span className="block font-mono font-semibold tabular-nums text-white">
-                                  {mask(formatUsd(live.prices?.[s] ?? 0))}
+                                  {mask(formatMoney(live.prices?.[s] ?? 0))}
                                 </span>
                                 <span
                                   className={`block font-mono text-xs tabular-nums ${
@@ -1496,6 +1521,13 @@ export default function App() {
           handleApplyWallet(address);
           setView('overview');
         }}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        watchlist={watchlist}
       />
 
       <YieldSimulatorDrawer
@@ -1585,7 +1617,7 @@ export default function App() {
                 <dt className="text-muted">Price</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
-                    ? mask(formatUsd(drawer.row.priceUsd))
+                    ? mask(formatMoney(drawer.row.priceUsd))
                     : '—'}
                 </dd>
               </div>
@@ -1594,7 +1626,7 @@ export default function App() {
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
                     ? mask(
-                        formatUsd(
+                        formatMoney(
                           drawer.row.balance * drawer.row.priceUsd,
                         ),
                       )
@@ -1639,13 +1671,12 @@ export default function App() {
                 {drawer.row.priceUsd !== undefined &&
                 Number.parseFloat(tokenSimAmount) > 0
                   ? mask(
-                      formatUsd(
+                      formatMoney(
                         Number.parseFloat(tokenSimAmount) *
                           drawer.row.priceUsd,
                       ),
                     )
-                  : '—'}{' '}
-                USD
+                  : '—'}
               </p>
             </div>
           </div>
@@ -1669,7 +1700,7 @@ export default function App() {
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">TVL</dt>
                 <dd className="font-mono tabular-nums text-white">
-                  ${formatCompact(drawer.pool.tvlUsd)}
+                  {formatMoneyCompact(drawer.pool.tvlUsd)}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">

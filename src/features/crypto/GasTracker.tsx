@@ -1,5 +1,5 @@
 import { chainInfo, cheapestGas } from '../../data';
-import { formatUsd } from '../../lib/format';
+import { useSettings } from '../../lib/settings';
 import { usePrivacy } from '../../lib/privacy';
 import type { GasFee } from '../../types';
 import Badge from '../../components/ui/Badge';
@@ -29,6 +29,17 @@ export default function GasTracker({
   const cheapest = cheapestGas(shown.length > 0 ? shown : fees);
   const maxCost = Math.max(...fees.map((f) => f.transferUsd), 0.0001);
   const { mask } = usePrivacy();
+  /**
+   * Live badge names the REAL polling cadence (Settings →
+   * Auto-Refresh Interval) instead of a hardcoded "15s" — the gas
+   * loop follows that interval, so the badge must too. Manual-only
+   * mode shows "Manual" because nothing polls in the background.
+   */
+  const { settings, formatMoney } = useSettings();
+  const liveBadge =
+    settings.refreshInterval === 0
+      ? 'Live · Manual'
+      : `Live · RPC ${settings.refreshInterval}s`;
 
   return (
     <section className="bento-card rounded-xl border border-line bg-surface p-6">
@@ -44,7 +55,7 @@ export default function GasTracker({
         {cached ? (
           <Badge variant="amber">Cached RPC · Live Fallback</Badge>
         ) : live ? (
-          <Badge variant="green">Live · RPC 15s</Badge>
+          <Badge variant="green">{liveBadge}</Badge>
         ) : (
           <Badge variant="blue">Seed data · Live Fallback</Badge>
         )}
@@ -81,7 +92,7 @@ export default function GasTracker({
               </span>
               <span className="text-right font-mono text-xs tabular-nums">
                 <span className="block font-semibold text-white">
-                  {mask(formatUsd(f.transferUsd))}
+                  {mask(formatMoney(f.transferUsd))}
                 </span>
                 <span className="block text-muted">
                   {f.gasPriceGwei > 0

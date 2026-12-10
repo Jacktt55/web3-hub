@@ -6,6 +6,7 @@ import './index.css'
 import App from './App.tsx'
 import { wagmiConfig } from './lib/wagmi'
 import { PrivacyProvider } from './lib/privacy'
+import { SettingsProvider } from './lib/settings'
 
 const queryClient = new QueryClient()
 
@@ -14,7 +15,9 @@ createRoot(document.getElementById('root')!).render(
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <PrivacyProvider>
-          <App />
+          <SettingsProvider>
+            <App />
+          </SettingsProvider>
         </PrivacyProvider>
       </QueryClientProvider>
     </WagmiProvider>

@@ -77,8 +77,9 @@ export interface LiveData {
 }
 
 /**
- * Polls every live source on its own cadence:
- * prices 30s · gas 15s · yields 5m · approvals 60s · balances 60s.
+ * Polls every live source on its own cadence: prices + gas follow
+ * the Auto-Refresh Interval setting (15s / 30s / 60s / Manual only,
+ * default 30s) · yields 5m · approvals 60s · balances 60s.
  * Wallet-scoped reads (approvals, balances) only run when a visitor
  * has entered a wallet address. Any failure keeps the previous value,
  * falls back to the localStorage cache (15m prices / 10m gas), and
@@ -89,10 +90,22 @@ export interface LiveData {
  */
 export function useLiveData(
   wallet: Address | null,
-  opts?: { connected?: boolean; chainId?: number },
+  opts?: {
+    connected?: boolean;
+    chainId?: number;
+    /**
+     * Background polling cadence in seconds for the fast loops
+     * (prices + gas); 0 = Manual only (one initial load, then only
+     * the manual refresh button). Yields (5m), approvals (60s) and
+     * balances (60s) keep their slower cadences. Driven by the
+     * Auto-Refresh Interval setting.
+     */
+    refreshIntervalSec?: number;
+  },
 ): LiveData {
   const connected = opts?.connected ?? false;
   const chainId = opts?.chainId;
+  const refreshIntervalSec = opts?.refreshIntervalSec ?? 30;
   const [prices, setPrices] = useState<Record<string, number> | null>(null);
   const [changes, setChanges] = useState<Record<string, number> | null>(
     null,
@@ -136,9 +149,14 @@ export function useLiveData(
   useEffect(() => {
     let cancelled = false;
     const timers: number[] = [];
+    /**
+     * Run once immediately, then repeat on an interval — unless the
+     * interval is 0 (Manual only), in which case it runs once and
+     * never repeats; the manual refresh button is the only trigger.
+     */
     const every = (fn: () => void, ms: number) => {
       void fn();
-      timers.push(window.setInterval(fn, ms));
+      if (ms > 0) timers.push(window.setInterval(fn, ms));
     };
 
     // A new wallet means new on-chain reads — drop the old ones.
@@ -326,8 +344,10 @@ export function useLiveData(
       }
     }
 
-    every(refreshPrices, 30000);
-    every(refreshGas, 15000);
+    // Fast loops follow the Auto-Refresh Interval setting (15s /
+    // 30s / 60s / Manual only). Slow loops keep their own cadences.
+    every(refreshPrices, refreshIntervalSec * 1000);
+    every(refreshGas, refreshIntervalSec * 1000);
     every(refreshYields, 300000);
     every(refreshApprovals, 60000);
     every(refreshBalances, 60000);
@@ -339,7 +359,7 @@ export function useLiveData(
       cancelled = true;
       timers.forEach((t) => window.clearInterval(t));
     };
-  }, [wallet, connected, chainId]);
+  }, [wallet, connected, chainId, refreshIntervalSec]);
 
   // Token risk for the approval watchlist — fetched once per mount
   // (GoPlus + Sourcify per token contract; independent of wallet).
