@@ -46,7 +46,7 @@ export default function MintPassCard({
   }
 
   return (
-    <article className="flex flex-col rounded-2xl border border-line bg-surface p-5">
+    <article className="flex flex-col rounded-xl border border-line bg-surface p-5">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-white">{pass.title}</h3>
@@ -81,7 +81,7 @@ export default function MintPassCard({
       </div>
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-surface-2">
         <span
-          className="block h-full rounded-full bg-gradient-to-r from-accent to-accent-2 transition-all duration-500"
+          className="block h-full rounded-full bg-accent transition-all duration-150"
           style={{ width: `${Math.max(pct, 2)}%` }}
         />
       </div>
@@ -97,7 +97,7 @@ export default function MintPassCard({
           else onPreview?.(pass);
         }}
         disabled={pass.status === 'soldout' || soldOut}
-        className="mt-auto rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-auto rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {pass.status === 'soldout' || soldOut
           ? 'Sudah Habis'

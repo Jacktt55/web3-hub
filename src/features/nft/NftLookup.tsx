@@ -62,7 +62,7 @@ export default function NftLookup() {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <Search className="h-5 w-5 text-accent-2" />
         <h2 className="text-lg font-bold text-white">Cek NFT</h2>
@@ -77,7 +77,7 @@ export default function NftLookup() {
           value={chain}
           onChange={(e) => setChain(e.target.value as ChainId)}
           aria-label="Chain"
-          className="rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
           {CHAINS.filter((c) =>
             ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(c.id),
@@ -97,7 +97,7 @@ export default function NftLookup() {
           spellCheck={false}
           placeholder="Alamat kontrak 0x…"
           aria-label="Alamat kontrak"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <input
           value={tokenId}
@@ -109,12 +109,12 @@ export default function NftLookup() {
           inputMode="numeric"
           placeholder="Token ID"
           aria-label="Token ID"
-          className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:w-32"
+          className="w-full rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:w-32"
         />
         <button
           onClick={() => void lookup()}
           disabled={loading}
-          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {loading ? 'Membaca…' : 'Lihat NFT'}
         </button>
@@ -122,8 +122,8 @@ export default function NftLookup() {
       {error !== '' && <p className="mt-2 text-sm text-loss">{error}</p>}
 
       {result && (
-        <div className="mt-5 flex flex-col gap-4 rounded-xl border border-line bg-bg p-4 sm:flex-row">
-          <div className="flex h-40 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-2">
+        <div className="mt-5 flex flex-col gap-4 rounded-lg border border-line bg-bg p-4 sm:flex-row">
+          <div className="flex h-40 w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2">
             {result.meta.image ? (
               <img
                 src={result.meta.image}

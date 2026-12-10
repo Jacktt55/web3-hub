@@ -4,7 +4,6 @@ import {
   Share2,
   ShieldCheck,
   TrendingUp,
-  Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -14,11 +13,12 @@ import {
   useWriteContract,
 } from 'wagmi';
 import { erc20Abi } from 'viem';
-import Sidebar from './components/layout/Sidebar';
+import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 import DetailDrawer from './components/layout/DetailDrawer';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
+import SegmentedControl from './components/ui/SegmentedControl';
 import TxPreviewModal from './components/layout/TxPreviewModal';
 import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
@@ -64,7 +64,6 @@ import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName } from './lib/wagmi';
 import type { TxSendState } from './components/layout/TxPreviewModal';
 import { generativeArt } from './lib/generativeArt';
-import { getViewMeta } from './lib/router';
 import type {
   Address,
   AlchemyTokenBalance,
@@ -96,8 +95,6 @@ interface KpiCardProps {
   icon: LucideIcon;
   /** Plain-language "?" explanation shown next to the label. */
   info?: string;
-  /** Accent-tinted emphasis for the two hero metrics. */
-  highlight?: boolean;
   /** Show layout-matched shimmer bars instead of the value. */
   loading?: boolean;
 }
@@ -108,21 +105,12 @@ function KpiCard({
   sub,
   icon: Icon,
   info,
-  highlight = false,
   loading = false,
 }: KpiCardProps) {
   return (
-    <div
-      className={`rounded-2xl border p-6 transition-colors ${
-        highlight
-          ? 'border-accent/40 bg-gradient-to-b from-accent/10 via-surface to-surface shadow-lg shadow-accent/5 hover:border-accent/60'
-          : 'border-line bg-surface hover:border-line/80'
-      }`}
-    >
+    <div className="rounded-xl border border-line bg-surface p-6 transition-colors duration-150">
       <p className="flex items-center gap-2 text-xs font-medium text-muted">
-        <Icon
-          className={`h-4 w-4 ${highlight ? 'text-accent' : 'text-accent-2'}`}
-        />
+        <Icon className="h-4 w-4 text-muted" />
         {label}
         {info && (
           <Tooltip text={info}>
@@ -139,11 +127,7 @@ function KpiCard({
         </>
       ) : (
         <>
-          <p
-            className={`mt-2.5 truncate font-mono font-bold tabular-nums text-white ${
-              highlight ? 'text-xl sm:text-2xl xl:text-3xl' : 'text-base sm:text-xl xl:text-2xl'
-            }`}
-          >
+          <p className="mt-2.5 truncate font-mono text-2xl font-semibold tabular-nums text-white">
             {value}
           </p>
           <p className="mt-1 truncate text-xs text-muted">{sub}</p>
@@ -161,8 +145,6 @@ type DrawerState =
 
 export default function App() {
   const [view, setView] = useState<View>('overview');
-  const [query, setQuery] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [pendingTx, setPendingTx] = useState<PreparedTx | null>(null);
   /** Revoke target (token contract + spender + chain) for the real send. */
@@ -185,10 +167,14 @@ export default function App() {
   const [nftTab, setNftTab] = useState<'collection' | 'mint'>(
     'collection',
   );
+  const [securityTab, setSecurityTab] = useState<
+    'scan' | 'allowances' | 'decoder'
+  >('scan');
+  /** Hide <$10 dust rows in the Overview holdings list. */
+  const [hideDust, setHideDust] = useState(false);
   const [tabLoading, setTabLoading] = useState(false);
   /** Shimmer on the two wallet KPI cards until the first balance read lands (max 12s). */
   const [kpiLoading, setKpiLoading] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [drawer, setDrawer] = useState<DrawerState>(null);
   /** Pool open in the yield + IL simulator drawer. */
   const [simPool, setSimPool] = useState<YieldPool | null>(null);
@@ -314,12 +300,12 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  /** 800ms skeleton transition when switching tabs or hitting Refresh. */
+  /** 800ms skeleton transition when switching tabs. */
   useEffect(() => {
     setTabLoading(true);
     const t = window.setTimeout(() => setTabLoading(false), 800);
     return () => window.clearTimeout(t);
-  }, [cryptoTab, refreshKey]);
+  }, [cryptoTab]);
 
   /** Ctrl+K / Cmd+K opens the command palette from anywhere. */
   useEffect(() => {
@@ -579,6 +565,24 @@ export default function App() {
   }, [portfolioRows]);
 
   /**
+   * Top holdings by USD value for the Overview hero list — the full
+   * table lives in Crypto & DeFi; this is the quiet top-8 summary.
+   */
+  const topHoldings = useMemo(
+    () =>
+      portfolioRows
+        .map((r) => ({
+          ...r,
+          value:
+            r.priceUsd !== undefined ? r.balance * r.priceUsd : undefined,
+        }))
+        .filter((r) => r.value !== undefined)
+        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+        .slice(0, 8),
+    [portfolioRows],
+  );
+
+  /**
    * Effective approvals: in aggregated mode the union across all
    * watched wallets (each row tagged with its owner); otherwise the
    * single-wallet live read.
@@ -607,15 +611,6 @@ export default function App() {
     }
     return Math.max(0, score);
   }, [activeWallet, effectiveApprovals, effectiveApprovalsLive]);
-
-  const riskyApprovals = useMemo(
-    () =>
-      (effectiveApprovals ?? []).filter(
-        (a) =>
-          a.risk === 'medium' || a.risk === 'high' || a.risk === 'critical',
-      ).length,
-    [effectiveApprovals],
-  );
 
   function handleApplyWallet(address: Address): void {
     setWallet(address);
@@ -721,26 +716,13 @@ export default function App() {
     setDrawer({ kind: 'nft', nft });
   }
 
-  const meta = getViewMeta(view);
-  const q = query.trim();
-
   return (
     <div className="min-h-screen bg-bg">
-      <Sidebar
-        view={view}
-        onNavigate={setView}
-        walletAddress={activeWallet}
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onSecondary={(label) => showToast(`${label} — segera hadir.`)}
-        onWalletClick={() => setWalletModalOpen(true)}
-      />
+      <Sidebar view={view} onNavigate={setView} />
 
-      <div className="lg:pl-60">
+      <div className="lg:pl-56">
         <Topbar
           view={view}
-          query={query}
-          onQueryChange={setQuery}
           gasFees={live.gas}
           gasLive={live.gasLive}
           watchlist={{
@@ -757,75 +739,186 @@ export default function App() {
           }}
           onWalletClick={() => setWalletModalOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
-          onRefresh={() => {
-            setRefreshKey((k) => k + 1);
-            showToast(
-              'Menyegarkan tampilan — data live menyusul otomatis (harga 30 dtk, gas 15 dtk).',
-            );
-          }}
-          onMenuClick={() => setSidebarOpen(true)}
         />
 
-        <main className="mx-auto max-w-[1440px] px-4 pb-14 pt-6 lg:px-8">
-          <header className="mb-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                  {meta.label}
-                </h1>
-                <p className="mt-1 text-sm text-muted">{meta.description}</p>
-              </div>
-              {view === 'overview' && (
-                <button
-                  onClick={() => setShareCardOpen(true)}
-                  className="flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:border-accent hover:bg-accent/20 hover:text-white"
-                >
-                  <Share2 className="h-4 w-4" />
-                  Export Flex Card
-                </button>
-              )}
-            </div>
-            <p className="mt-2 flex items-center gap-2 text-xs font-medium">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  live.live ? 'bg-profit' : 'bg-amber'
-                }`}
-              />
-              {live.live
-                ? `LIVE · terakhir diperbarui ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
-                : live.pricesCached || live.gasCached
-                  ? 'CACHE · data tersimpan dipakai (rate-limit / offline)'
-                  : 'SNAPSHOT — menunggu data live pertama…'}
-            </p>
-          </header>
+        <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
+          <p className="mb-6 flex items-center gap-2 text-xs text-muted">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                live.live ? 'bg-profit' : 'bg-amber'
+              }`}
+            />
+            {live.live
+              ? `Live · updated ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
+              : live.pricesCached || live.gasCached
+                ? 'Cache · stored data in use (rate-limit / offline)'
+                : 'Snapshot — waiting for first live data…'}
+          </p>
 
+          <div key={view} className="anim-view">
           {view === 'overview' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {activeWallet === null && (
                 <DemoEmptyState
                   onTryDemo={handleTryDemo}
                   onConnect={() => setWalletModalOpen(true)}
                 />
               )}
-              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                <KpiCard
-                  label="Total Net Worth"
-                  value={
-                    activeWallet === null
-                      ? '—'
-                      : portfolioStats.hasPrice
-                        ? mask(formatUsd(portfolioStats.total))
-                        : '—'
-                  }
-                  sub={
-                    activeWallet === null
-                      ? 'Masukkan wallet untuk melihat nilai'
-                      : `${portfolioStats.assetCount} aset · ${portfolioStats.chainCount} chain`
-                  }
-                  icon={Wallet}
-                  highlight
-                  loading={kpiLoading}
-                />
+              {/* Serene hero — Net Worth, allocation bar, top holdings. */}
+              <section className="rounded-xl border border-line bg-surface p-6 sm:p-8">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted">
+                      Total Net Worth
+                    </p>
+                    {kpiLoading ? (
+                      <>
+                        <div className="skeleton-shimmer mt-3 h-11 w-64 rounded-lg" />
+                        <div className="skeleton-shimmer mt-3 h-3 w-40 rounded-lg" />
+                      </>
+                    ) : (
+                      <>
+                        <p className="mt-2 truncate font-mono text-4xl font-semibold tabular-nums tracking-tight text-white sm:text-5xl">
+                          {activeWallet === null
+                            ? '—'
+                            : portfolioStats.hasPrice
+                              ? mask(formatUsd(portfolioStats.total))
+                              : '—'}
+                        </p>
+                        <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                          <span>
+                            {activeWallet === null
+                              ? 'Masukkan wallet untuk melihat nilai'
+                              : `${portfolioStats.assetCount} aset · ${portfolioStats.chainCount} chain`}
+                          </span>
+                          {portfolioStats.changePct !== undefined && (
+                            <span
+                              className={`font-mono tabular-nums ${
+                                portfolioStats.changePct >= 0
+                                  ? 'text-profit'
+                                  : 'text-loss'
+                              }`}
+                            >
+                              {mask(formatPct(portfolioStats.changePct))} · 24h
+                            </span>
+                          )}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setShareCardOpen(true)}
+                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+                  >
+                    <Share2 className="h-4 w-4 text-accent" />
+                    Export Flex Card
+                  </button>
+                </div>
+
+                {shareAllocation.length > 0 && (
+                  <div className="mt-6">
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                      {shareAllocation.map((a, i) => (
+                        <span
+                          key={a.label}
+                          className="h-full"
+                          style={{
+                            width: `${a.pct}%`,
+                            backgroundColor: `rgba(56, 189, 248, ${
+                              [1, 0.65, 0.45, 0.3, 0.2][i] ?? 0.15
+                            })`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
+                      {shareAllocation.map((a, i) => (
+                        <span
+                          key={a.label}
+                          className="flex items-center gap-1.5 text-xs text-muted"
+                        >
+                          <i
+                            className="h-2 w-2 rounded-full"
+                            style={{
+                              backgroundColor: `rgba(56, 189, 248, ${
+                                [1, 0.65, 0.45, 0.3, 0.2][i] ?? 0.15
+                              })`,
+                            }}
+                          />
+                          {a.label}{' '}
+                          <span className="font-mono tabular-nums text-slate-300">
+                            {a.pct.toFixed(1)}%
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {activeWallet !== null && topHoldings.length > 0 && (
+                <section className="rounded-xl border border-line bg-surface p-6">
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <h2 className="text-sm font-semibold text-white">
+                      Holdings
+                    </h2>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
+                      <input
+                        type="checkbox"
+                        checked={hideDust}
+                        onChange={(e) => setHideDust(e.target.checked)}
+                        className="h-4 w-4 accent-[#38BDF8]"
+                      />
+                      Hide dust (&lt;$10)
+                    </label>
+                  </div>
+                  <ul className="divide-y divide-line">
+                    {topHoldings
+                      .filter((r) => !hideDust || (r.value ?? 0) >= 10)
+                      .map((r) => {
+                        const chain = chainInfo(r.chain);
+                        return (
+                          <li key={r.id}>
+                            <button
+                              onClick={() => openTokenDrawer(r)}
+                              className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
+                            >
+                              <span className="flex min-w-0 items-center gap-2.5">
+                                <i
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: chain.color }}
+                                />
+                                <span className="truncate text-sm font-semibold text-white">
+                                  {r.symbol}
+                                </span>
+                                <span className="hidden truncate text-xs text-muted sm:inline">
+                                  {r.name}
+                                </span>
+                              </span>
+                              <span className="text-right">
+                                <span className="block font-mono text-sm tabular-nums text-white">
+                                  {r.value !== undefined
+                                    ? mask(formatUsd(r.value))
+                                    : '—'}
+                                </span>
+                                <span className="block font-mono text-xs tabular-nums text-muted">
+                                  {mask(
+                                    r.balance.toLocaleString('en-US', {
+                                      maximumFractionDigits: 4,
+                                    }),
+                                  )}{' '}
+                                  {r.symbol}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </section>
+              )}
+
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
                 <KpiCard
                   label="24h Portfolio Change"
                   value={
@@ -867,18 +960,16 @@ export default function App() {
                           : 'Perlu perhatian — banyak approval berisiko'
                   }
                   icon={ShieldCheck}
-                  highlight
                 />
               </div>
 
-              <div className="grid items-start gap-5 xl:grid-cols-[1.55fr_1fr]">
+              <div className="grid items-start gap-6 xl:grid-cols-[1.55fr_1fr]">
                 <GasTracker
                   fees={live.gas}
                   live={live.gasLive}
                   cached={live.gasCached}
-                  query={q}
                 />
-                <section className="rounded-2xl border border-line bg-surface p-6">
+                <section className="rounded-xl border border-line bg-surface p-6">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
                       Harga Live
@@ -904,7 +995,7 @@ export default function App() {
                           return (
                             <li
                               key={s}
-                              className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 py-3"
+                              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-4 py-3"
                             >
                               <span className="text-sm font-semibold text-white">
                                 {s}{' '}
@@ -943,57 +1034,25 @@ export default function App() {
                   )}
                 </section>
               </div>
-
-              <div className="rounded-2xl border border-line bg-surface p-6">
-                <h2 className="mb-1 text-lg font-bold text-white">
-                  Peringatan Keamanan
-                </h2>
-                <p className="text-sm text-muted">
-                  {activeWallet === null
-                    ? 'Masukkan alamat wallet kamu di Security Scanner untuk memeriksa approval berisiko.'
-                    : riskyApprovals === 0
-                      ? 'Tidak ada approval berisiko dari watchlist token × spender untuk wallet ini.'
-                      : `${riskyApprovals} approval berisiko di wallet ini — periksa di Security Scanner.`}
-                </p>
-              </div>
             </div>
           )}
 
           {view === 'crypto' && (
-            <div className="space-y-5">
-              <div
-                className="flex gap-2"
-                role="tablist"
-                aria-label="Crypto workspace"
-              >
-                <button
-                  role="tab"
-                  aria-selected={cryptoTab === 'portfolio'}
-                  onClick={() => setCryptoTab('portfolio')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    cryptoTab === 'portfolio'
-                      ? 'bg-accent text-white shadow-lg shadow-accent/20'
-                      : 'border border-line bg-surface text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Token Portfolio
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={cryptoTab === 'yields'}
-                  onClick={() => setCryptoTab('yields')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    cryptoTab === 'yields'
-                      ? 'bg-accent text-white shadow-lg shadow-accent/20'
-                      : 'border border-line bg-surface text-slate-300 hover:text-white'
-                  }`}
-                >
-                  DeFi Yield &amp; Risk
-                </button>
-              </div>
+            <div className="space-y-6">
+              <SegmentedControl
+                options={
+                  [
+                    { id: 'portfolio', label: 'Token Portfolio' },
+                    { id: 'yields', label: 'DeFi Yield & Risk' },
+                  ] as const
+                }
+                value={cryptoTab}
+                onChange={setCryptoTab}
+                ariaLabel="Crypto workspace"
+              />
 
               {tabLoading ? (
-                <section className="rounded-2xl border border-line bg-surface p-6">
+                <section className="rounded-xl border border-line bg-surface p-6">
                   <div className="space-y-2.5">
                     <SkeletonRow />
                     <SkeletonRow />
@@ -1004,7 +1063,6 @@ export default function App() {
                 <PortfolioTable
                   wallet={activeWallet}
                   rows={tableRows}
-                  query={q}
                   live={live.prices !== null}
                   risks={live.approvalRisks}
                   onSelect={openTokenDrawer}
@@ -1015,7 +1073,6 @@ export default function App() {
                 <YieldGrid
                   pools={live.yields}
                   live={live.yieldsLive}
-                  query={q}
                   onSelect={openPoolDrawer}
                   onSimulate={(p) => setSimPool(p)}
                 />
@@ -1025,43 +1082,23 @@ export default function App() {
                 fees={live.gas}
                 live={live.gasLive}
                 cached={live.gasCached}
-                query={q}
               />
             </div>
           )}
 
           {view === 'nft' && (
-            <div className="space-y-5">
-              <div
-                className="flex gap-2"
-                role="tablist"
-                aria-label="NFT Hub"
-              >
-                <button
-                  role="tab"
-                  aria-selected={nftTab === 'collection'}
-                  onClick={() => setNftTab('collection')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    nftTab === 'collection'
-                      ? 'bg-accent text-white shadow-lg shadow-accent/20'
-                      : 'border border-line bg-surface text-slate-300 hover:text-white'
-                  }`}
-                >
-                  My Collection
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={nftTab === 'mint'}
-                  onClick={() => setNftTab('mint')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    nftTab === 'mint'
-                      ? 'bg-accent text-white shadow-lg shadow-accent/20'
-                      : 'border border-line bg-surface text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Event &amp; Utility Mint
-                </button>
-              </div>
+            <div className="space-y-6">
+              <SegmentedControl
+                options={
+                  [
+                    { id: 'collection', label: 'My Collection' },
+                    { id: 'mint', label: 'Event & Utility Mint' },
+                  ] as const
+                }
+                value={nftTab}
+                onChange={setNftTab}
+                ariaLabel="NFT Hub"
+              />
 
               {nftTab === 'collection' ? (
                 <>
@@ -1085,7 +1122,7 @@ export default function App() {
                       <NftGridSkeleton />
                     ) : live.alchemyNfts !== null ? (
                       live.alchemyNfts.length === 0 ? (
-                        <div className="rounded-xl border border-line bg-surface p-6 text-center">
+                        <div className="rounded-lg border border-line bg-surface p-6 text-center">
                           <p className="text-sm font-semibold text-white">
                             Tidak ada NFT di wallet ini (
                             {chainIdToName(wagmiChainId) ?? 'chain ini'}).
@@ -1117,8 +1154,8 @@ export default function App() {
                     )}
                     <p className="mt-3 text-xs text-muted">
                       {live.alchemyNfts !== null
-                        ? 'NFT asli wallet yang terhubung, dibaca lewat Alchemy (chain aktif). Klik kartu untuk traits dan token ID.'
-                        : 'Koleksi di atas adalah contoh dengan artwork SVG generatif — klik kartu untuk traits, rarity rank, dan token ID. Hubungkan wallet untuk melihat NFT asli kamu, atau cek lewat "Cek NFT" di bawah.'}
+                        ? 'NFT asli wallet yang terhubung (Alchemy, chain aktif). Klik kartu untuk detail.'
+                        : 'Koleksi demo — artwork SVG generatif. Klik kartu untuk detail.'}
                     </p>
                   </section>
                   <NftLookup />
@@ -1149,8 +1186,7 @@ export default function App() {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-muted">
-                    Tombol "Mint (Simulasi)" hanya menambah penghitung lokal
-                    dan progress bar — tidak ada kontrak, tidak ada transaksi.
+                    Simulasi — tidak ada kontrak, tidak ada transaksi.
                   </p>
                 </section>
               )}
@@ -1158,10 +1194,24 @@ export default function App() {
           )}
 
           {view === 'security' && (
-            <div className="space-y-5">
-              <div className="grid items-start gap-5 xl:grid-cols-2">
-                <ContractScanner />
-                {activeWallet ? (
+            <div className="space-y-6">
+              <SegmentedControl
+                options={
+                  [
+                    { id: 'scan', label: 'Contract Scan' },
+                    { id: 'allowances', label: 'Allowances' },
+                    { id: 'decoder', label: 'Pre-Flight Tx Decoder' },
+                  ] as const
+                }
+                value={securityTab}
+                onChange={setSecurityTab}
+                ariaLabel="Security tools"
+              />
+
+              {securityTab === 'scan' && <ContractScanner />}
+
+              {securityTab === 'allowances' &&
+                (activeWallet ? (
                   <ApprovalList
                     approvals={effectiveApprovals}
                     approvalsLive={effectiveApprovalsLive}
@@ -1178,25 +1228,24 @@ export default function App() {
                     onConnect={() => setWalletModalOpen(true)}
                     title="Approval Checker — jelajahi tanpa wallet"
                   />
-                )}
-              </div>
-              <CalldataDecoder />
+                ))}
+
+              {securityTab === 'decoder' && <CalldataDecoder />}
             </div>
           )}
 
           {view === 'activity' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <ActivityLog />
-              <section className="rounded-2xl border border-line bg-surface p-6">
-              <h2 className="mb-1 text-lg font-bold text-white">
+              <section className="rounded-xl border border-line bg-surface p-6">
+              <h2 className="mb-1 text-base font-semibold text-white">
                 Riwayat di Explorer
               </h2>
-              <p className="mb-4 text-sm text-muted">
-                TrashGod Vault tidak menyimpan riwayat transaksi — riwayat lengkap
-                alamat ini ada di explorer tiap chain.
+              <p className="mb-2 text-sm text-muted">
+                Riwayat lengkap alamat ini ada di explorer tiap chain.
               </p>
               {activeWallet ? (
-                <ul className="space-y-2.5">
+                <ul className="divide-y divide-line">
                   {CHAINS.filter((c) =>
                     ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(
                       c.id,
@@ -1204,7 +1253,7 @@ export default function App() {
                   ).map((c) => (
                     <li
                       key={c.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 py-3"
+                      className="flex items-center justify-between gap-3 py-3.5"
                     >
                       <span className="flex items-center gap-2 text-sm font-medium text-white">
                         <i
@@ -1234,8 +1283,11 @@ export default function App() {
             </section>
             </div>
           )}
+        </div>
         </main>
       </div>
+
+      <MobileTabBar view={view} onNavigate={setView} />
 
       <WalletModal
         open={walletModalOpen}
@@ -1369,7 +1421,7 @@ export default function App() {
                 Lihat kontrak di explorer ↗
               </a>
             )}
-            <div className="rounded-xl border border-line bg-bg p-3.5">
+            <div className="rounded-lg border border-line bg-bg p-3.5">
               <label
                 htmlFor="drawer-swap-amount"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
@@ -1456,7 +1508,7 @@ export default function App() {
               lengkap. APY tinggi biasanya berarti risiko lebih tinggi.
               Selalu cek audit resmi protokol sebelum deposit.
             </p>
-            <div className="rounded-xl border border-line bg-bg p-3.5">
+            <div className="rounded-lg border border-line bg-bg p-3.5">
               <label
                 htmlFor="drawer-deposit-amount"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
@@ -1512,7 +1564,7 @@ export default function App() {
 
         {drawer?.kind === 'nft' && (
           <div className="space-y-4 text-sm">
-            <div className="aspect-square w-full overflow-hidden rounded-xl bg-surface-2">
+            <div className="aspect-square w-full overflow-hidden rounded-lg bg-surface-2">
               <img
                 src={drawer.nft.artwork ?? generativeArt(drawer.nft.id)}
                 alt={drawer.nft.title}

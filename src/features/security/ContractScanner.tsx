@@ -54,7 +54,7 @@ function RiskPill({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-bg p-3.5">
+    <div className="rounded-lg border border-line bg-bg p-3.5">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
         <i className={`h-2 w-2 rounded-full ${TONE_DOT[tone]}`} />
         {label}
@@ -121,7 +121,7 @@ export default function ContractScanner() {
     owner !== null && owner.toLowerCase() === zeroAddress;
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <ScanLine className="h-5 w-5 text-accent-2" />
         <h2 className="text-lg font-bold text-white">Contract Risk Checker</h2>
@@ -137,7 +137,7 @@ export default function ContractScanner() {
           value={chain}
           onChange={(e) => setChain(e.target.value as ChainId)}
           aria-label="Chain"
-          className="rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
           {CHAINS.filter((c) =>
             ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(c.id),
@@ -157,12 +157,12 @@ export default function ContractScanner() {
           spellCheck={false}
           placeholder="0x…"
           aria-label="Alamat kontrak"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <button
           onClick={() => void scan()}
           disabled={scanning}
-          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {scanning ? 'Memindai…' : 'Pindai'}
         </button>
@@ -314,7 +314,7 @@ export default function ContractScanner() {
           </div>
 
           {gp === null && (
-            <p className="rounded-xl border border-line bg-bg p-3 text-xs leading-relaxed text-muted">
+            <p className="rounded-lg border border-line bg-bg p-3 text-xs leading-relaxed text-muted">
               GoPlus tidak menjawab saat ini — pill honeypot, pajak, dan
               likuiditas menampilkan "Tidak diketahui". Pemeriksaan
               bytecode, verifikasi, dan owner() di atas tetap live dari
@@ -335,7 +335,7 @@ export default function ContractScanner() {
       )}
 
       {outcome?.kind === 'none' && (
-        <div className="mt-5 rounded-xl border border-amber/30 bg-amber/10 p-4 text-sm text-amber">
+        <div className="mt-5 rounded-lg border border-amber/30 bg-amber/10 p-4 text-sm text-amber">
           Alamat ini bukan kontrak (EOA atau belum deploy) — tidak ada
           bytecode di alamat tersebut.
         </div>

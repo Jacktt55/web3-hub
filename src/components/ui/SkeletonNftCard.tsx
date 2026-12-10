@@ -6,7 +6,7 @@
 export default function SkeletonNftCard() {
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-line bg-surface"
+      className="overflow-hidden rounded-xl border border-line bg-surface"
       aria-label="Memuat…"
     >
       <div className="skeleton-shimmer aspect-square w-full" />

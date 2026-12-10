@@ -59,7 +59,7 @@ export default function Tooltip({ text, children }: TooltipProps) {
       </span>
       {visible && (
         <span
-          className={`pointer-events-none absolute bottom-full z-50 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface-2 px-3 py-2 text-left text-xs font-normal leading-relaxed text-slate-200 shadow-xl ${
+          className={`pointer-events-none absolute bottom-full z-50 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface-2 px-3 py-2 text-left text-xs font-normal leading-relaxed text-slate-200 ${
             alignRight ? 'right-0' : 'left-0'
           }`}
         >

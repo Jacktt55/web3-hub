@@ -11,7 +11,7 @@ export default function SkeletonCard({
 }: SkeletonCardProps) {
   return (
     <div
-      className={`rounded-2xl border border-line bg-surface p-6 ${className}`}
+      className={`rounded-xl border border-line bg-surface p-6 ${className}`}
       aria-label="Memuat…"
     >
       <div className="skeleton-shimmer mb-4 h-5 w-1/3 rounded-lg" />

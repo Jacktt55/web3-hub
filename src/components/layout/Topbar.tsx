@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  BellRing,
-  Command,
-  Eye,
-  EyeOff,
-  Menu,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { BellRing, Command, Eye, EyeOff } from 'lucide-react';
 import { GAS_FEES } from '../../data';
 import {
   GAS_ALERT_MAX,
@@ -23,10 +15,6 @@ import WalletSwitcher, {
 
 interface TopbarProps {
   view: View;
-  query: string;
-  onQueryChange: (query: string) => void;
-  onRefresh: () => void;
-  onMenuClick: () => void;
   /** Gas rows for the pill — live when the hook has answered. */
   gasFees?: readonly GasFee[];
   /** True when at least one gas row comes from a live RPC read. */
@@ -54,12 +42,15 @@ function gasLevel(gwei: number): GasLevel {
   return 'high';
 }
 
+/**
+ * Minimal top utility bar (h-14, blurred obsidian): the active page
+ * title on the left, four compact controls on the right — wallet
+ * switcher, gas pill, privacy eye, ⌘K. No search field, no refresh
+ * button: discovery lives in the command palette, data refreshes
+ * itself on the live polling loops.
+ */
 export default function Topbar({
   view,
-  query,
-  onQueryChange,
-  onRefresh,
-  onMenuClick,
   gasFees = GAS_FEES,
   gasLive = false,
   watchlist,
@@ -90,41 +81,25 @@ export default function Topbar({
   }, [gasPopoverOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2.5 px-4 lg:px-8">
-        <button
-          onClick={onMenuClick}
-          aria-label="Buka menu"
-          className="rounded-xl border border-line bg-surface p-2.5 text-slate-300 hover:bg-surface-2 lg:hidden"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-
-        <div className="relative min-w-0 max-w-[380px] flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            type="text"
-            placeholder={`Cari di ${meta.label}…`}
-            aria-label="Cari"
-            className="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
-          />
-        </div>
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-white">
+          {meta.label}
+        </h1>
 
         {/* Live gas pill — ETH gwei + congestion dot. Click opens the
             gas alert popover (target threshold, persisted locally). */}
         {ethGas && level && (
-          <div className="relative hidden md:block" ref={gasPopoverRef}>
+          <div className="relative" ref={gasPopoverRef}>
             <button
               onClick={() => setGasPopoverOpen((o) => !o)}
               aria-expanded={gasPopoverOpen}
               aria-label="Gas alert settings"
               title={`Gas Ethereum ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label}${gasLive ? ' (live)' : ' (snapshot)'} — klik untuk atur alert gas`}
-              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-xs transition-colors ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
                 gasAlert.alertActive
                   ? 'border-profit/60 bg-profit/10 text-ink'
-                  : 'border-line bg-surface text-ink hover:border-accent/50'
+                  : 'border-line bg-surface text-ink hover:border-white/15'
               }`}
             >
               <span
@@ -132,16 +107,17 @@ export default function Topbar({
                   gasLive || gasAlert.alertActive ? 'animate-pulse' : ''
                 }`}
               />
-              <span className="text-muted">Gas</span>
               <b className="font-semibold tabular-nums text-ink">
                 {ethGas.gasPriceGwei} gwei
               </b>
-              <span className="text-muted">· {GAS_LEVEL[level].label}</span>
+              <span className="hidden text-muted sm:inline">
+                · {GAS_LEVEL[level].label}
+              </span>
               {gasAlert.alertActive && (
                 <BellRing className="h-3.5 w-3.5 animate-pulse text-profit" />
               )}
               {gasAlert.settings.enabled && !gasAlert.alertActive && (
-                <span className="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                <span className="hidden rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted md:inline">
                   ≤ {gasAlert.settings.thresholdGwei} gwei
                 </span>
               )}
@@ -154,13 +130,13 @@ export default function Topbar({
                   onClick={() => setGasPopoverOpen(false)}
                   className="fixed inset-0 z-40 cursor-default"
                 />
-                <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-line bg-surface p-4 shadow-2xl shadow-black/50">
+                <div className="anim-fade absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-4">
                   <p className="text-sm font-bold text-white">Gas Alert</p>
                   <p className="mt-0.5 text-xs text-muted">
                     Beri tahu saya saat gas ETH turun ke target.
                   </p>
 
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-bg px-3 py-2.5">
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5">
                     <span className="text-sm font-medium text-slate-200">
                       Notify me when ETH gas ≤
                     </span>
@@ -193,10 +169,10 @@ export default function Topbar({
                       void gasAlert.setEnabled(!gasAlert.settings.enabled)
                     }
                     aria-pressed={gasAlert.settings.enabled}
-                    className={`mt-3 flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    className={`mt-3 flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                       gasAlert.settings.enabled
                         ? 'border-profit/50 bg-profit/10 text-profit'
-                        : 'border-line bg-bg text-slate-300 hover:border-accent/50 hover:text-white'
+                        : 'border-line bg-bg text-slate-300 hover:border-white/15 hover:text-white'
                     }`}
                   >
                     <span>
@@ -205,14 +181,14 @@ export default function Topbar({
                         : 'Alert mati'}
                     </span>
                     <span
-                      className={`relative h-5 w-9 rounded-full transition-colors ${
+                      className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
                         gasAlert.settings.enabled
                           ? 'bg-profit'
                           : 'bg-surface-2'
                       }`}
                     >
                       <span
-                        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${
+                        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all duration-150 ${
                           gasAlert.settings.enabled
                             ? 'left-[18px]'
                             : 'left-0.5'
@@ -251,11 +227,11 @@ export default function Topbar({
           onClick={onOpenPalette}
           title="Perintah cepat (Ctrl+K / Cmd+K)"
           aria-label="Buka perintah cepat"
-          className="hidden items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-accent/50 hover:bg-surface-2 hover:text-white sm:flex"
+          className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/15 hover:bg-surface-2 hover:text-white"
         >
-          <Command className="h-4 w-4 text-accent-2" />
+          <Command className="h-4 w-4 text-accent" />
           <span className="hidden lg:inline">Perintah</span>
-          <kbd className="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+          <kbd className="hidden rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted lg:inline">
             Ctrl K
           </kbd>
         </button>
@@ -272,9 +248,9 @@ export default function Topbar({
             privateMode ? 'Matikan mode privasi' : 'Nyalakan mode privasi'
           }
           aria-pressed={privateMode}
-          className={`rounded-xl border p-2.5 transition-colors ${
+          className={`rounded-lg border p-2 transition-colors duration-150 ${
             privateMode
-              ? 'border-accent/50 bg-accent/15 text-accent-2'
+              ? 'border-accent/50 bg-accent/15 text-accent'
               : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
           }`}
         >
@@ -283,14 +259,6 @@ export default function Topbar({
           ) : (
             <Eye className="h-4 w-4" />
           )}
-        </button>
-
-        <button
-          onClick={onRefresh}
-          className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-accent/50 hover:bg-surface-2 hover:text-white"
-        >
-          <RefreshCw className="h-4 w-4 text-accent-2" />
-          <span className="hidden sm:inline">Segarkan</span>
         </button>
 
         {/* Multi-wallet switcher — connected / watchlist / aggregated. */}

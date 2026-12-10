@@ -53,7 +53,7 @@ export default function ApprovalList({
   const { mask } = usePrivacy();
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-white">Approval Checker</h2>
         <span className="flex items-center gap-2">
@@ -84,7 +84,7 @@ export default function ApprovalList({
           <SkeletonRow />
         </div>
       ) : approvals.length === 0 ? (
-        <div className="rounded-xl border border-line bg-bg p-6 text-center">
+        <div className="rounded-lg border border-line bg-bg p-6 text-center">
           {approvalsLive ? (
             <>
               <p className="text-sm font-semibold text-profit">
@@ -130,7 +130,7 @@ export default function ApprovalList({
             return (
               <li
                 key={a.id}
-                className="rounded-xl border border-line bg-bg p-4"
+                className="rounded-lg border border-line bg-bg p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">

@@ -211,7 +211,7 @@ export default function YieldSimulatorDrawer({
           {result && validDeposit ? (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-line bg-bg p-4">
+                <div className="rounded-lg border border-line bg-bg p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                     Yield Earned
                   </p>
@@ -222,7 +222,7 @@ export default function YieldSimulatorDrawer({
                     compounded · simple {formatUsd(result.yieldSimpleUsd)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-line bg-bg p-4">
+                <div className="rounded-lg border border-line bg-bg p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                     Impermanent Loss
                   </p>
@@ -242,7 +242,7 @@ export default function YieldSimulatorDrawer({
               </div>
 
               <div
-                className={`rounded-xl border p-4 ${
+                className={`rounded-lg border p-4 ${
                   deltaPositive
                     ? 'border-profit/40 bg-profit/10'
                     : 'border-loss/40 bg-loss/10'

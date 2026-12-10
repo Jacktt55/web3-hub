@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { chainInfo } from '../../data';
 import { formatCompact } from '../../lib/format';
@@ -60,53 +59,6 @@ const RISK_BADGE = {
   high: 'red',
 } as const;
 
-/** Compact deposit calculator inside a pool card (simulation only). */
-function DepositCalculator({ apy }: { apy: number }) {
-  const [amount, setAmount] = useState('1000');
-  const value = Number.parseFloat(amount);
-  const valid = Number.isFinite(value) && value > 0;
-  const yearly = valid ? (value * apy) / 100 : 0;
-  return (
-    <div
-      className="mt-4 rounded-xl border border-line bg-bg p-3.5"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <label
-        htmlFor={`deposit-${apy}`}
-        className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
-      >
-        Kalkulator deposit (simulasi)
-      </label>
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-sm text-muted">$</span>
-        <input
-          id={`deposit-${apy}`}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-          inputMode="decimal"
-          aria-label="Jumlah deposit dalam USD"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
-        />
-      </div>
-      {valid ? (
-        <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
-          ≈{' '}
-          <b className="text-profit">
-            ${yearly.toLocaleString('en-US', { maximumFractionDigits: 2 })}
-          </b>{' '}
-          / tahun · $
-          {(yearly / 12).toLocaleString('en-US', { maximumFractionDigits: 2 })}{' '}
-          / bulan
-        </p>
-      ) : (
-        <p className="mt-2 text-xs text-muted">
-          Masukkan jumlah deposit untuk melihat estimasi hasil.
-        </p>
-      )}
-    </div>
-  );
-}
-
 interface YieldGridProps {
   pools: readonly YieldPool[];
   live?: boolean;
@@ -118,7 +70,13 @@ interface YieldGridProps {
   onSimulate?: (pool: YieldPool) => void;
 }
 
-/** DeFi yield & risk comparator — 3-column card grid. */
+/**
+ * DeFi yield & risk comparator — clean, airy table. One pool per
+ * row, generous py-3.5 rows, subtle hover highlight. The Simulate
+ * action appears on row hover/focus (always visible on touch).
+ * Deposit simulation moved into the pool detail drawer and the
+ * simulator drawer — the inline per-card calculator is gone.
+ */
 export default function YieldGrid({
   pools,
   live = false,
@@ -135,10 +93,10 @@ export default function YieldGrid({
   );
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          DeFi Yield &amp; Risk Comparator
+    <section className="rounded-xl border border-line bg-surface p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+          DeFi Yield
           <Tooltip text="TVL (Total Value Locked) = total dana yang disimpan semua orang di pool ini. TVL besar biasanya berarti pool lebih ramai dan likuid.">
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
               ?
@@ -151,96 +109,89 @@ export default function YieldGrid({
           <Badge variant="blue">Seed Nov 2026</Badge>
         )}
       </div>
-      <p className="mb-4 text-sm text-muted">
-        Bandingkan APY antar pool — klik kartu untuk detail &amp; simulasi.
-        {live &&
-          ' Risiko & kategori diturunkan dari APY (DefiLlama tidak memberi skor risiko).'}
-      </p>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
           Tidak ada pool yang cocok dengan “{query}”.
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {shown.map((p) => {
-            const chain = chainInfo(p.chain);
-            const badge = poolAuditBadge(p);
-            return (
-              <article
-                key={p.id}
-                className="flex flex-col rounded-2xl border border-line bg-bg p-5 transition-colors hover:border-accent/40"
-              >
-                <button
-                  onClick={() => onSelect(p)}
-                  className="flex flex-1 flex-col text-left"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-bold text-white">
-                        {p.protocol}
-                      </h3>
-                      <p className="mt-0.5 font-mono text-xs text-muted">
-                        {p.pair}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-slate-300">
-                      <i
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: chain.color }}
-                      />
-                      {chain.name}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-end justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        APY
-                      </p>
-                      <p className="font-mono text-2xl font-bold tabular-nums text-profit">
-                        {p.apy.toFixed(1)}%
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        TVL
-                      </p>
-                      <p className="font-mono text-sm font-semibold tabular-nums text-white">
-                        ${formatCompact(p.tvlUsd)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                    <Badge variant={RISK_BADGE[p.risk]}>{p.risk}</Badge>
-                    <span className="text-[11px] capitalize text-muted">
-                      {p.category}
-                    </span>
-                  </div>
-                </button>
-
-                <DepositCalculator apy={p.apy} />
-
-                {onSimulate && (
-                  <button
-                    onClick={() => onSimulate(p)}
-                    className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:border-accent hover:bg-accent/20 hover:text-white"
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
+                <th className="pb-2.5 pr-2 font-semibold">Pool</th>
+                <th className="pb-2.5 pr-2 font-semibold">Chain</th>
+                <th className="pb-2.5 pr-2 text-right font-semibold">APY</th>
+                <th className="pb-2.5 pr-2 text-right font-semibold">TVL</th>
+                <th className="pb-2.5 pr-2 font-semibold">Risk</th>
+                <th className="pb-2.5 text-right font-semibold">
+                  <span className="sr-only">Simulate</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p) => {
+                const chain = chainInfo(p.chain);
+                const badge = poolAuditBadge(p);
+                return (
+                  <tr
+                    key={p.id}
+                    onClick={() => onSelect(p)}
+                    className="group cursor-pointer border-b border-line/70 last:border-0 hover:bg-surface-2/60"
                   >
-                    <Calculator className="h-4 w-4" />
-                    Simulate Yield &amp; IL
-                  </button>
-                )}
-              </article>
-            );
-          })}
+                    <td className="py-3.5 pr-2">
+                      <span className="block font-semibold text-white">
+                        {p.protocol}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs text-muted">
+                          {p.pair}
+                        </span>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
+                        <i
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: chain.color }}
+                        />
+                        {chain.name}
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-2 text-right font-mono text-base font-bold tabular-nums text-profit">
+                      {p.apy.toFixed(1)}%
+                    </td>
+                    <td className="py-3.5 pr-2 text-right font-mono tabular-nums text-white">
+                      ${formatCompact(p.tvlUsd)}
+                    </td>
+                    <td className="py-3.5 pr-2">
+                      <Badge variant={RISK_BADGE[p.risk]}>{p.risk}</Badge>
+                    </td>
+                    <td className="py-3.5 text-right">
+                      {onSimulate && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSimulate(p);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-slate-300 opacity-0 transition-all duration-150 hover:border-accent/50 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
+                        >
+                          <Calculator className="h-3.5 w-3.5 text-accent" />
+                          Simulate
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
       <p className="mt-4 text-xs text-muted">
-        Badge audit = gabungan daftar protokol utama beraudit + skor risiko
-        turunan APY — bukan laporan audit lengkap. Selalu cek sendiri sebelum
-        deposit.
+        Badge audit = protokol beraudit + skor risiko turunan APY — bukan
+        laporan audit lengkap.
       </p>
     </section>
   );

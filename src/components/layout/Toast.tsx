@@ -14,8 +14,8 @@ interface ToastProps {
 export default function Toast({ toast }: ToastProps) {
   if (!toast) return null;
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[calc(100%-40px)] max-w-sm flex-col gap-2.5">
-      <div className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink shadow-2xl shadow-black/50">
+    <div className="anim-fade pointer-events-none fixed bottom-20 right-5 z-[70] flex w-[calc(100%-40px)] max-w-sm flex-col gap-2.5 lg:bottom-5">
+      <div className="flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink">
         {toast.kind === 'success' ? (
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-profit" />
         ) : (

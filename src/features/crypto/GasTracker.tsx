@@ -31,9 +31,9 @@ export default function GasTracker({
   const { mask } = usePrivacy();
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+    <section className="rounded-xl border border-line bg-surface p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           Gas Tracker
           <Tooltip text="Gas fee = biaya untuk menjalankan transaksi di blockchain. Makin ramai jaringan, makin mahal. Biaya ini dibayar ke validator, bukan ke TrashGod Vault.">
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
@@ -44,14 +44,11 @@ export default function GasTracker({
         {cached ? (
           <Badge variant="amber">Cache · RPC rate-limit</Badge>
         ) : live ? (
-          <Badge variant="green">LIVE · RPC 15 dtk</Badge>
+          <Badge variant="green">Live · RPC 15 dtk</Badge>
         ) : (
           <Badge variant="blue">Snapshot 19 Nov 2026</Badge>
         )}
       </div>
-      <p className="mb-4 text-sm text-muted">
-        Biaya transfer native per chain — bar lebih pendek = lebih murah.
-      </p>
       <div>
         {shown.map((f) => {
           const chain = chainInfo(f.chain);
@@ -60,7 +57,7 @@ export default function GasTracker({
           return (
             <div
               key={f.chain}
-              className="grid grid-cols-[168px_1fr_92px] items-center gap-2.5 border-b border-dashed border-line py-2 text-sm last:border-0 max-sm:grid-cols-[88px_1fr_78px]"
+              className="grid grid-cols-[168px_1fr_92px] items-center gap-2.5 border-b border-line/70 py-2.5 text-sm last:border-0 max-sm:grid-cols-[88px_1fr_78px]"
             >
               <span className="flex items-center gap-2 font-medium">
                 <i
@@ -70,20 +67,14 @@ export default function GasTracker({
                 <span className="truncate">{chain.name}</span>
                 {isCheapest && (
                   <Badge variant="green" className="max-sm:hidden">
-                    TERMURAH
+                    Termurah
                   </Badge>
                 )}
               </span>
-              <span className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+              <span className="h-2 overflow-hidden rounded-full bg-surface-2">
                 <span
                   className={`block h-full rounded-full ${
-                    isCheapest
-                      ? 'bg-gradient-to-r from-accent to-accent-2'
-                      : f.transferUsd > maxCost * 0.5
-                        ? 'bg-loss'
-                        : f.transferUsd > maxCost * 0.1
-                          ? 'bg-amber'
-                          : 'bg-gradient-to-r from-accent to-accent-2'
+                    isCheapest ? 'bg-accent' : 'bg-white/20'
                   }`}
                   style={{ width: `${width}%` }}
                 />
@@ -107,11 +98,6 @@ export default function GasTracker({
           </p>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        {live
-          ? 'Sumber: eth_gasPrice dari RPC publik tiap chain, refresh 15 detik. Baris tanpa data live memakai snapshot.'
-          : 'Snapshot 19 Nov 2026 — data live tampil otomatis begitu RPC menjawab.'}
-      </p>
     </section>
   );
 }

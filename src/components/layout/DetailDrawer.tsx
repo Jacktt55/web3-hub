@@ -17,13 +17,13 @@ export default function DetailDrawer({
 }: DetailDrawerProps) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
+    <div className="anim-fade fixed inset-0 z-50" role="dialog" aria-modal="true">
       <button
         aria-label="Tutup panel"
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
-      <div className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl">
+      <div className="anim-slide-in absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface">
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="truncate text-base font-bold text-white">{title}</h2>
           <button

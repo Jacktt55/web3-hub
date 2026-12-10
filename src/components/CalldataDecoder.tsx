@@ -118,7 +118,7 @@ function ReputationCard({
     grey: 'text-muted',
   } as const;
   return (
-    <div className="rounded-xl border border-line bg-bg p-4">
+    <div className="rounded-lg border border-line bg-bg p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         {label}
       </p>
@@ -297,7 +297,7 @@ export default function CalldataDecoder() {
         : 'border-profit/50 bg-profit/10 text-profit';
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <FileSearch className="h-5 w-5 text-accent-2" />
         <h2 className="text-lg font-bold text-white">
@@ -317,7 +317,7 @@ export default function CalldataDecoder() {
           value={chain}
           onChange={(e) => setChain(e.target.value as ChainId)}
           aria-label="Chain"
-          className="rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
           {EVM_CHAINS.map((c) => (
             <option key={c.id} value={c.id}>
@@ -332,7 +332,7 @@ export default function CalldataDecoder() {
           spellCheck={false}
           placeholder="Target contract (to): 0x…"
           aria-label="Alamat kontrak target"
-          className="min-w-0 rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className="min-w-0 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
 
@@ -346,7 +346,7 @@ export default function CalldataDecoder() {
           inputMode="decimal"
           placeholder="Value (ETH): 0"
           aria-label="Nilai native dalam ETH"
-          className="rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm tabular-nums text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          className="rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm tabular-nums text-ink placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <textarea
           value={data}
@@ -355,7 +355,7 @@ export default function CalldataDecoder() {
           spellCheck={false}
           placeholder="Raw calldata (data): 0x… — kosongkan untuk native transfer biasa"
           aria-label="Calldata mentah"
-          className="min-w-0 resize-y rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm break-all text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className="min-w-0 resize-y rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm break-all text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
 
@@ -363,7 +363,7 @@ export default function CalldataDecoder() {
         <button
           onClick={() => void runDecode()}
           disabled={status === 'checking'}
-          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {status === 'checking' ? 'Memeriksa…' : 'Decode & Periksa'}
         </button>
@@ -401,7 +401,7 @@ export default function CalldataDecoder() {
       {status === 'done' && decoded && verdict && (
         <div className="mt-5 space-y-4">
           {/* Verdict banner */}
-          <div className={`rounded-xl border p-4 ${verdictStyle}`}>
+          <div className={`rounded-lg border p-4 ${verdictStyle}`}>
             <p className="flex items-center gap-2 text-base font-extrabold tracking-tight">
               {verdict.verdict === 'safe' ? (
                 <ShieldCheck className="h-5 w-5 shrink-0" />
@@ -423,7 +423,7 @@ export default function CalldataDecoder() {
           </div>
 
           {/* Decoded function */}
-          <div className="rounded-xl border border-line bg-bg p-4">
+          <div className="rounded-lg border border-line bg-bg p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-sm font-bold text-white">
                 {decoded.functionName ?? 'Fungsi tidak dikenal'}
@@ -530,7 +530,7 @@ export default function CalldataDecoder() {
             {decoded.findings.map((f) => (
               <p
                 key={f.text}
-                className={`rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`rounded-lg border px-3.5 py-2.5 text-sm leading-relaxed ${
                   f.severity === 'critical'
                     ? 'border-loss/40 bg-loss/10 text-loss'
                     : f.severity === 'warning'
@@ -557,7 +557,7 @@ export default function CalldataDecoder() {
                 risk={spenderRisk}
               />
             ) : (
-              <div className="rounded-xl border border-line bg-bg p-4">
+              <div className="rounded-lg border border-line bg-bg p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                   Spender / Operator
                 </p>

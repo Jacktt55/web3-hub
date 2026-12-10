@@ -1,24 +1,30 @@
 @import "tailwindcss";
 
 /*
- * Web3 Hub — design tokens (NexaVault dark system).
+ * Web3 Hub — design tokens (NexaVault dark system, minimalist pass).
  * Tailwind v4 theme: fonts + palette as CSS variables, consumed as
  * utilities (bg-bg, bg-surface, text-muted, border-line, text-accent, ...).
+ *
+ * 60-30-10 discipline: #0B0E14 canvas, #12161F surfaces, ONE accent
+ * (#38BDF8 sky-cyan) for primary actions and active states only.
+ * Red/amber stay strictly semantic (real risk / loss / warnings).
  */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-bg: #0b0e14;
-  --color-surface: #151a23;
-  --color-surface-2: #1b222e;
-  /* Subtle 1px card borders — white at 6% over the dark surfaces. */
-  --color-line: rgba(255, 255, 255, 0.06);
+  --color-surface: #12161f;
+  --color-surface-2: #1a2029;
+  /* Ultra-subtle 1px hairlines — white at 5% over the dark surfaces. */
+  --color-line: rgba(255, 255, 255, 0.05);
   --color-ink: #f1f5f9;
   --color-muted: #94a3b8;
   --color-faint: #64748b;
-  --color-accent: #3b82f6;
-  --color-accent-2: #06b6d4;
+  /* Single primary accent — sky-cyan. accent-2 is an alias so older
+     `text-accent-2` / `bg-accent-2` usages collapse to the same color. */
+  --color-accent: #38bdf8;
+  --color-accent-2: #38bdf8;
   --color-profit: #10b981;
   --color-loss: #ef4444;
   --color-amber: #f59e0b;
@@ -37,8 +43,8 @@ body {
 }
 
 ::selection {
-  background: rgb(59 130 246 / 0.35);
-  color: #a5f3fc;
+  background: rgb(56 189 248 / 0.35);
+  color: #e0f2fe;
 }
 
 ::-webkit-scrollbar {
@@ -68,10 +74,54 @@ body {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #151a23 25%,
-    #1b222e 50%,
-    #151a23 75%
+    #12161f 25%,
+    #1a2029 50%,
+    #12161f 75%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
+}
+
+/* 150ms micro-interactions — route switches, modals, drawers. */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.anim-view {
+  animation: view-in 150ms ease-out both;
+}
+
+.anim-fade {
+  animation: fade-in 150ms ease-out both;
+}
+
+.anim-slide-in {
+  animation: slide-in-right 150ms ease-out both;
 }

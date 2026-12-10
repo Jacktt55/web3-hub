@@ -34,7 +34,7 @@ interface PortfolioTableProps {
   /** Merged native + token rows; null while the first read is pending. */
   rows: readonly PortfolioRow[] | null;
   /** Topbar search query — filters by symbol or name. */
-  query: string;
+  query?: string;
   live?: boolean;
   /** GoPlus + Sourcify risk per token contract (lowercase address). */
   risks?: Record<string, ContractRiskResult | null> | null;
@@ -53,7 +53,7 @@ interface PortfolioTableProps {
 export default function PortfolioTable({
   wallet,
   rows,
-  query,
+  query = '',
   live = false,
   risks = null,
   onSelect,
@@ -75,7 +75,7 @@ export default function PortfolioTable({
 
   if (rows === null) {
     return (
-      <section className="rounded-2xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-6">
         <h2 className="mb-4 text-lg font-bold text-white">Token Portfolio</h2>
         <div className="space-y-2.5">
           <SkeletonRow />
@@ -106,7 +106,7 @@ export default function PortfolioTable({
   const hasPrice = valued.some((r) => r.priceUsd !== undefined);
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">
@@ -118,8 +118,7 @@ export default function PortfolioTable({
             )}
           </h2>
           <p className="text-sm text-muted">
-            {rows.length} aset · {shown.length} ditampilkan · klik baris
-            untuk detail
+            {rows.length} aset · {shown.length} ditampilkan
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -136,7 +135,7 @@ export default function PortfolioTable({
               type="checkbox"
               checked={hideSmall}
               onChange={(e) => setHideSmall(e.target.checked)}
-              className="h-4 w-4 accent-[#3B82F6]"
+              className="h-4 w-4 accent-[#38BDF8]"
             />
             Hide small balances (&lt;$10)
           </label>
@@ -168,7 +167,7 @@ export default function PortfolioTable({
                   onClick={() => onSelect(r)}
                   className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-surface-2/60"
                 >
-                  <td className="py-3 pr-2">
+                  <td className="py-3.5 pr-2">
                     <span className="flex items-center gap-2.5">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
@@ -223,7 +222,7 @@ export default function PortfolioTable({
                       </span>
                     </span>
                   </td>
-                  <td className="py-3 pr-2">
+                  <td className="py-3.5 pr-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
                       <i
                         className="h-2 w-2 rounded-full"
@@ -232,26 +231,26 @@ export default function PortfolioTable({
                       {chain.name}
                     </span>
                   </td>
-                  <td className="py-3 pr-2 text-right font-mono tabular-nums">
+                  <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
                     {r.priceUsd !== undefined
                       ? mask(formatUsd(r.priceUsd))
                       : '—'}
                   </td>
-                  <td className="py-3 pr-2 text-right font-mono tabular-nums">
+                  <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
                     {mask(
                       r.balance.toLocaleString('en-US', {
                         maximumFractionDigits: 6,
                       }),
                     )}
                   </td>
-                  <td className="py-3 pr-2 text-right">
+                  <td className="py-3.5 pr-2 text-right">
                     <span className="block font-mono font-semibold tabular-nums text-white">
                       {r.value !== undefined ? mask(formatUsd(r.value)) : '—'}
                     </span>
                     {r.value !== undefined && total > 0 && (
                       <span className="mt-1 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-surface-2">
                         <span
-                          className="block h-full rounded-full bg-gradient-to-r from-accent to-accent-2"
+                          className="block h-full rounded-full bg-accent"
                           style={{
                             width: `${Math.max((r.value / total) * 100, 2)}%`,
                           }}
@@ -260,7 +259,7 @@ export default function PortfolioTable({
                     )}
                   </td>
                   <td
-                    className={`py-3 text-right font-mono tabular-nums ${
+                    className={`py-3.5 text-right font-mono tabular-nums ${
                       r.change24h === undefined
                         ? 'text-muted'
                         : r.change24h >= 0

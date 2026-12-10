@@ -59,7 +59,7 @@ export default function TxPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${tx.title}`}
@@ -69,7 +69,7 @@ export default function TxPreviewModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-base font-bold text-white">{tx.title}</h2>
           <button
@@ -82,7 +82,7 @@ export default function TxPreviewModal({
         </div>
 
         <div className="space-y-4 p-5">
-          <div className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-3.5 text-sm text-slate-300">
+          <div className="flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-3.5 text-sm text-slate-300">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-2" />
             <p>
               {canSend ? (
@@ -103,7 +103,7 @@ export default function TxPreviewModal({
           </div>
 
           {tx.note && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber/30 bg-amber/10 p-3.5 text-sm text-amber">
+            <div className="flex items-start gap-3 rounded-lg border border-amber/30 bg-amber/10 p-3.5 text-sm text-amber">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{tx.note}</p>
             </div>
@@ -172,7 +172,7 @@ export default function TxPreviewModal({
                   sendState.status === 'pending' ||
                   sendState.status === 'confirming'
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
                 {sendState.status === 'pending'
@@ -184,7 +184,7 @@ export default function TxPreviewModal({
             )}
             <button
               onClick={() => void copySummary()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-profit" />
@@ -195,13 +195,13 @@ export default function TxPreviewModal({
             </button>
             <button
               onClick={onClose}
-              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+              className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
             >
               Tutup
             </button>
           </div>
           {sendState.status === 'success' && sendState.hash && (
-            <p className="rounded-xl border border-profit/30 bg-profit/10 p-3 text-center text-sm text-profit">
+            <p className="rounded-lg border border-profit/30 bg-profit/10 p-3 text-center text-sm text-profit">
               Revoke terkirim —{' '}
               <a
                 href={`${chain.explorer}/tx/${sendState.hash}`}
@@ -214,7 +214,7 @@ export default function TxPreviewModal({
             </p>
           )}
           {sendState.status === 'error' && (
-            <p className="rounded-xl border border-loss/30 bg-loss/10 p-3 text-center text-sm text-loss">
+            <p className="rounded-lg border border-loss/30 bg-loss/10 p-3 text-center text-sm text-loss">
               {sendState.error ?? 'Transaksi gagal atau dibatalkan.'}
             </p>
           )}

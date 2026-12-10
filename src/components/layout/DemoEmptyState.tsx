@@ -23,8 +23,8 @@ export default function DemoEmptyState({
   title = 'Jelajahi tanpa wallet',
 }: DemoEmptyStateProps) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/15">
+    <section className="rounded-xl border border-line bg-surface p-6 text-center">
+      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15">
         <FlaskConical className="h-5 w-5 text-accent-2" />
       </span>
       <h2 className="mt-3 text-lg font-bold text-white">{title}</h2>
@@ -38,14 +38,14 @@ export default function DemoEmptyState({
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <button
           onClick={onTryDemo}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110"
         >
           <FlaskConical className="h-4 w-4" />
           Try Demo Portfolio
         </button>
         <button
           onClick={onConnect}
-          className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
         >
           <Wallet className="h-4 w-4" />
           Connect Wallet

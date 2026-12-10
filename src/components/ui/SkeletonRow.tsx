@@ -4,13 +4,13 @@ interface SkeletonRowProps {
 
 /**
  * Loading placeholder matching an approval / activity row exactly:
- * rounded-xl bordered row, p-4, title + two meta lines + badge.
+ * rounded-lg bordered row, p-4, title + two meta lines + badge.
  * Same dimensions as the real row, so content never shifts when it loads.
  */
 export default function SkeletonRow({ className = '' }: SkeletonRowProps) {
   return (
     <div
-      className={`rounded-xl border border-line bg-bg p-4 ${className}`}
+      className={`rounded-lg border border-line bg-bg p-4 ${className}`}
       aria-label="Memuat…"
     >
       <div className="flex items-start justify-between gap-2">

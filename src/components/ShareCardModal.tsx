@@ -110,7 +110,7 @@ export default function ShareCardModal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Export flex card"
@@ -120,7 +120,7 @@ export default function ShareCardModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
-      <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+      <div className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-surface">
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <ImageDown className="h-5 w-5 text-accent-2" />
@@ -142,7 +142,7 @@ export default function ShareCardModal({
             default.
           </p>
 
-          <div className="overflow-hidden rounded-xl border border-line">
+          <div className="overflow-hidden rounded-lg border border-line">
             <canvas
               ref={canvasRef}
               width={SHARE_CARD_WIDTH}
@@ -152,7 +152,7 @@ export default function ShareCardModal({
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-bg px-4 py-3 text-sm">
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-bg px-4 py-3 text-sm">
             <input
               type="checkbox"
               checked={effectiveShowUsd}
@@ -174,14 +174,14 @@ export default function ShareCardModal({
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => void handleDownload()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-accent/90"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90"
             >
               <Download className="h-4 w-4" />
               Download PNG
             </button>
             <button
               onClick={() => void handleCopy()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-bg px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-accent/50 hover:text-white"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-bg px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-accent/50 hover:text-white"
             >
               <Copy className="h-4 w-4" />
               Copy Image to Clipboard

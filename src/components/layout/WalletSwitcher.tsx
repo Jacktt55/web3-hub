@@ -139,7 +139,7 @@ export default function WalletSwitcher({
         aria-haspopup="true"
         aria-expanded={open}
         title="Ganti wallet aktif — connected, watchlist, atau semua wallet"
-        className="flex items-center gap-1.5 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
+        className="flex items-center gap-1.5 rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
       >
         {selection.kind === 'all' ? (
           <Layers className="h-3.5 w-3.5 shrink-0 text-accent-2" />
@@ -164,7 +164,7 @@ export default function WalletSwitcher({
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-black/40"
           />
-          <div className="absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+          <div className="absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface">
             <div className="border-b border-line px-4 py-3">
               <p className="text-sm font-bold text-white">Wallet aktif</p>
               <p className="text-xs text-muted">
@@ -180,7 +180,7 @@ export default function WalletSwitcher({
                     onSelect({ kind: 'connected' });
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
                     isActive('connected') ? 'bg-accent/10' : ''
                   }`}
                 >
@@ -208,7 +208,7 @@ export default function WalletSwitcher({
                     setOpen(false);
                     onOpenWalletModal();
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
                 >
                   <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
                   <span className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ export default function WalletSwitcher({
                     onSelect({ kind: 'all' });
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
                     isActive('all') ? 'bg-accent/10' : ''
                   }`}
                 >
@@ -265,7 +265,7 @@ export default function WalletSwitcher({
                     return (
                       <div
                         key={e.id}
-                        className={`flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-2 ${
+                        className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2 ${
                           active ? 'bg-accent/10' : ''
                         }`}
                       >
@@ -386,7 +386,7 @@ export default function WalletSwitcher({
                     />
                     <button
                       onClick={handleAdd}
-                      className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
+                      className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Tambah

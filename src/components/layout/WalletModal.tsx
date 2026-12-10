@@ -120,7 +120,7 @@ export default function WalletModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Connect wallet"
@@ -130,7 +130,7 @@ export default function WalletModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Wallet className="h-5 w-5 text-accent-2" />
@@ -147,7 +147,7 @@ export default function WalletModal({
 
         <div className="space-y-4 p-5">
           {isConnected && connectedAddress ? (
-            <div className="rounded-xl border border-profit/30 bg-profit/10 p-3.5">
+            <div className="rounded-lg border border-profit/30 bg-profit/10 p-3.5">
               <p className="text-xs font-semibold text-profit">
                 Wallet terhubung (wagmi)
               </p>
@@ -219,7 +219,7 @@ export default function WalletModal({
               </div>
               <button
                 onClick={onDisconnect}
-                className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
                 Putuskan wallet
@@ -234,7 +234,7 @@ export default function WalletModal({
                 <button
                   onClick={connectInjected}
                   disabled={isPending}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
                 >
                   <Wallet className="h-4 w-4" />
                   {isPending
@@ -256,7 +256,7 @@ export default function WalletModal({
                       );
                     }}
                     disabled={isPending}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white disabled:opacity-60"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white disabled:opacity-60"
                   >
                     WalletConnect
                   </button>
@@ -294,7 +294,7 @@ export default function WalletModal({
             onClick={() => onApply(DEMO_ADDRESS)}
             disabled={isConnected}
             title="Lihat portofolio demo dari alamat publik vitalik.eth"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FlaskConical className="h-4 w-4" />
             Try Demo Portfolio — {DEMO_ADDRESS_LABEL} (
@@ -316,7 +316,7 @@ export default function WalletModal({
               spellCheck={false}
               placeholder="0x…"
               disabled={isConnected}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
+              className="w-full rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
             />
             {input.trim() !== '' && !valid && (
               <p className="mt-1.5 text-xs text-loss">
@@ -332,7 +332,7 @@ export default function WalletModal({
           </div>
 
           {current && !isConnected && (
-            <div className="rounded-xl border border-line bg-bg p-3.5">
+            <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
                 Wallet aktif saat ini
               </p>
@@ -343,7 +343,7 @@ export default function WalletModal({
           )}
 
           {valid && !isConnected && (
-            <div className="rounded-xl border border-line bg-bg p-3.5">
+            <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
                 Saldo native alamat ini
               </p>
@@ -388,7 +388,7 @@ export default function WalletModal({
                 if (valid) onApply(input.trim() as Address);
               }}
               disabled={!changed}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Check className="h-4 w-4" />
               Gunakan alamat ini
@@ -396,7 +396,7 @@ export default function WalletModal({
             {current && !isConnected && (
               <button
                 onClick={onDisconnect}
-                className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
                 Putuskan
