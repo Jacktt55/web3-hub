@@ -1,11 +1,27 @@
 import { useState } from 'react';
 import { generativeArt } from '../../lib/generativeArt';
+import { usePrivacy } from '../../lib/privacy';
 import type { DemoNft } from '../../types';
+import SkeletonNftCard from '../../components/ui/SkeletonNftCard';
 
 interface NftGridProps {
   items: readonly DemoNft[];
   /** Opens the NFT detail drawer. */
   onSelect: (nft: DemoNft) => void;
+}
+
+/**
+ * Layout-matched skeleton for the NFT grid — four square cards, same
+ * dimensions as the real grid, so nothing shifts when NFTs load.
+ */
+export function NftGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <SkeletonNftCard key={i} />
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -34,6 +50,7 @@ function NftCard({
   onSelect: (nft: DemoNft) => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const { mask } = usePrivacy();
   const src =
     nft.artwork && !imgFailed ? nft.artwork : generativeArt(nft.id);
   return (
@@ -61,10 +78,10 @@ function NftCard({
           {nft.floorEth === null ? (
             '—'
           ) : (
-            <>
-              {nft.floorEth} ETH{' '}
-              <span className="text-xs font-normal text-muted">floor</span>
-            </>
+            mask(`${nft.floorEth} ETH`)
+          )}{' '}
+          {nft.floorEth !== null && (
+            <span className="text-xs font-normal text-muted">floor</span>
           )}
         </p>
       </div>

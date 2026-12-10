@@ -1,9 +1,12 @@
 import { chainInfo } from '../../data';
 import { formatDateTime } from '../../lib/format';
+import { findWatch, type ContractRiskResult } from '../../lib/live';
+import { usePrivacy } from '../../lib/privacy';
 import type { TokenApproval } from '../../types';
 import Badge from '../../components/ui/Badge';
 import CopyAddressButton from '../../components/ui/CopyAddressButton';
 import SkeletonRow from '../../components/ui/SkeletonRow';
+import Tooltip from '../../components/ui/Tooltip';
 
 const RISK_BADGE = {
   low: 'green',
@@ -17,20 +20,31 @@ interface ApprovalListProps {
   approvals: readonly TokenApproval[] | null;
   /** True once a live on-chain read has completed (even if empty). */
   approvalsLive: boolean;
+  /** GoPlus + Sourcify risk per token contract (lowercase address). */
+  risks?: Record<string, ContractRiskResult | null> | null;
+  /** True when a real wallet is connected via wagmi (revoke can send). */
+  isConnected?: boolean;
   /** Opens the revoke preview for this approval (preview only). */
   onRevokeRequest: (approval: TokenApproval) => void;
 }
 
 /**
  * Wallet approval checker — allowances read live on-chain for the
- * visitor's own wallet. Revoke is prepared as a preview only;
- * execution happens from the visitor's own wallet.
+ * visitor's own wallet. Each row shows inline GoPlus (honeypot) and
+ * Sourcify (source verification) badges for the token contract.
+ * Revoke is prepared as a preview; with a connected owner wallet it
+ * sends the real approve(spender, 0) — in read-only watch mode the
+ * button is disabled with a "connect owner wallet" tooltip.
  */
 export default function ApprovalList({
   approvals,
   approvalsLive,
+  risks = null,
+  isConnected = false,
   onRevokeRequest,
 }: ApprovalListProps) {
+  const { mask } = usePrivacy();
+
   return (
     <section className="rounded-2xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center justify-between gap-3">
@@ -61,9 +75,6 @@ export default function ApprovalList({
           <SkeletonRow />
           <SkeletonRow />
           <SkeletonRow />
-          <p className="pt-1 text-center text-xs text-muted">
-            Membaca approval on-chain…
-          </p>
         </div>
       ) : approvals.length === 0 ? (
         <div className="rounded-xl border border-line bg-bg p-6 text-center">
@@ -91,6 +102,11 @@ export default function ApprovalList({
         <ul className="space-y-2.5">
           {approvals.map((a) => {
             const chain = chainInfo(a.chain);
+            const watch = findWatch(a.token, a.spender);
+            const risk = watch
+              ? (risks?.[watch.tokenAddress.toLowerCase()] ?? null)
+              : null;
+            const honeypot = risk?.goplus?.isHoneypot ?? null;
             return (
               <li
                 key={a.id}
@@ -110,7 +126,7 @@ export default function ApprovalList({
                         {chain.name}
                       </span>
                       <span>·</span>
-                      <span>Allowance: {a.allowance}</span>
+                      <span>Allowance: {mask(a.allowance)}</span>
                       <span>·</span>
                       <span>
                         Terakhir dipakai{' '}
@@ -119,18 +135,70 @@ export default function ApprovalList({
                           : formatDateTime(a.lastUsed)}
                       </span>
                     </p>
+                    {/* Inline GoPlus / Sourcify risk badges for the token. */}
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {risk === null ? (
+                        <Badge variant="muted">Risiko token: memeriksa…</Badge>
+                      ) : (
+                        <>
+                          <Badge
+                            variant={
+                              honeypot === true
+                                ? 'red'
+                                : honeypot === false
+                                  ? 'green'
+                                  : 'muted'
+                            }
+                          >
+                            {honeypot === true
+                              ? 'Honeypot'
+                              : honeypot === false
+                                ? 'Bukan honeypot · GoPlus'
+                                : 'Honeypot: tidak diketahui'}
+                          </Badge>
+                          <Badge
+                            variant={risk.verified ? 'green' : 'amber'}
+                          >
+                            {risk.verified
+                              ? 'Source terverifikasi · Sourcify'
+                              : 'Source tidak terverifikasi'}
+                          </Badge>
+                          {risk.goplus?.buyTax !== null &&
+                            risk.goplus?.buyTax !== undefined && (
+                              <Badge variant="muted">
+                                Buy tax {risk.goplus.buyTax}%
+                              </Badge>
+                            )}
+                        </>
+                      )}
+                    </div>
                     <div className="mt-1.5">
                       <CopyAddressButton address={a.spenderAddress} />
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge variant={RISK_BADGE[a.risk]}>{a.risk}</Badge>
-                    <button
-                      onClick={() => onRevokeRequest(a)}
-                      className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20"
-                    >
-                      Cabut
-                    </button>
+                    {isConnected ? (
+                      <button
+                        onClick={() => onRevokeRequest(a)}
+                        title="Kirim approve(spender, 0) dari wallet yang terhubung"
+                        className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20"
+                      >
+                        Cabut
+                      </button>
+                    ) : (
+                      <Tooltip text="Connect owner wallet to revoke — mode baca-saja tidak bisa mengirim transaksi.">
+                        <span className="inline-flex">
+                          <button
+                            disabled
+                            aria-label="Connect owner wallet to revoke"
+                            className="cursor-not-allowed rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted opacity-70"
+                          >
+                            Cabut
+                          </button>
+                        </span>
+                      </Tooltip>
+                    )}
                   </div>
                 </div>
               </li>

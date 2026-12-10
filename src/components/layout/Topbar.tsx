@@ -1,6 +1,7 @@
-import { Menu, RefreshCw, Search, Wallet } from 'lucide-react';
+import { Command, Eye, EyeOff, Menu, RefreshCw, Search, Wallet } from 'lucide-react';
 import { GAS_FEES } from '../../data';
 import { shortenAddress } from '../../lib/format';
+import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
 import type { Address, GasFee, View } from '../../types';
 
@@ -10,13 +11,32 @@ interface TopbarProps {
   onQueryChange: (query: string) => void;
   onRefresh: () => void;
   onMenuClick: () => void;
-  /** Gas rows for the chips — live when the hook has answered. */
+  /** Gas rows for the pill — live when the hook has answered. */
   gasFees?: readonly GasFee[];
+  /** True when at least one gas row comes from a live RPC read. */
+  gasLive?: boolean;
   /** Active wallet address, null when no wallet is entered yet. */
   wallet: Address | null;
   /** Connected chain name (wagmi), shown next to the address. */
   chainName?: string | null;
   onWalletClick: () => void;
+  /** Opens the quick command palette (Ctrl+K / Cmd+K). */
+  onOpenPalette: () => void;
+}
+
+type GasLevel = 'low' | 'medium' | 'high';
+
+const GAS_LEVEL: Record<GasLevel, { dot: string; label: string }> = {
+  low: { dot: 'bg-profit', label: 'Rendah' },
+  medium: { dot: 'bg-amber', label: 'Sedang' },
+  high: { dot: 'bg-loss', label: 'Tinggi' },
+};
+
+/** Ethereum gwei → low / medium / high congestion. */
+function gasLevel(gwei: number): GasLevel {
+  if (gwei < 15) return 'low';
+  if (gwei < 40) return 'medium';
+  return 'high';
 }
 
 export default function Topbar({
@@ -26,14 +46,16 @@ export default function Topbar({
   onRefresh,
   onMenuClick,
   gasFees = GAS_FEES,
+  gasLive = false,
   wallet,
   chainName,
   onWalletClick,
+  onOpenPalette,
 }: TopbarProps) {
   const meta = getViewMeta(view);
+  const { privateMode, togglePrivacy } = usePrivacy();
   const ethGas = gasFees.find((g) => g.chain === 'ethereum');
-  const baseGas = gasFees.find((g) => g.chain === 'base');
-  const arbGas = gasFees.find((g) => g.chain === 'arbitrum');
+  const level = ethGas ? gasLevel(ethGas.gasPriceGwei) : null;
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
@@ -58,34 +80,64 @@ export default function Topbar({
           />
         </div>
 
-        <div className="hidden items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2 font-mono text-xs xl:flex">
-          {ethGas && (
-            <span>
-              ETH{' '}
-              <b className="font-semibold text-ink">
-                {ethGas.gasPriceGwei} gwei
-              </b>
-            </span>
+        {/* Live gas pill — ETH gwei + congestion status dot. */}
+        {ethGas && level && (
+          <button
+            onClick={onOpenPalette}
+            title={`Gas Ethereum ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label}${gasLive ? ' (live)' : ' (snapshot)'} — klik untuk perintah cepat`}
+            className="hidden items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 font-mono text-xs md:flex"
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${GAS_LEVEL[level].dot} ${
+                gasLive ? 'animate-pulse' : ''
+              }`}
+            />
+            <span className="text-muted">Gas</span>
+            <b className="font-semibold tabular-nums text-ink">
+              {ethGas.gasPriceGwei} gwei
+            </b>
+            <span className="text-muted">· {GAS_LEVEL[level].label}</span>
+          </button>
+        )}
+
+        {/* Command palette trigger. */}
+        <button
+          onClick={onOpenPalette}
+          title="Perintah cepat (Ctrl+K / Cmd+K)"
+          aria-label="Buka perintah cepat"
+          className="hidden items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-accent/50 hover:bg-surface-2 hover:text-white sm:flex"
+        >
+          <Command className="h-4 w-4 text-accent-2" />
+          <span className="hidden lg:inline">Perintah</span>
+          <kbd className="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            Ctrl K
+          </kbd>
+        </button>
+
+        {/* Privacy mode toggle — masks all fiat/token balances. */}
+        <button
+          onClick={togglePrivacy}
+          title={
+            privateMode
+              ? 'Mode privasi aktif — klik untuk menampilkan saldo'
+              : 'Mode privasi — klik untuk menyembunyikan saldo'
+          }
+          aria-label={
+            privateMode ? 'Matikan mode privasi' : 'Nyalakan mode privasi'
+          }
+          aria-pressed={privateMode}
+          className={`rounded-xl border p-2.5 transition-colors ${
+            privateMode
+              ? 'border-accent/50 bg-accent/15 text-accent-2'
+              : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
+          }`}
+        >
+          {privateMode ? (
+            <EyeOff className="h-4 w-4" />
+          ) : (
+            <Eye className="h-4 w-4" />
           )}
-          <span className="text-line">|</span>
-          {baseGas && (
-            <span>
-              Base{' '}
-              <b className="font-semibold text-ink">
-                {baseGas.gasPriceGwei} gwei
-              </b>
-            </span>
-          )}
-          <span className="text-line">|</span>
-          {arbGas && (
-            <span>
-              Arbitrum{' '}
-              <b className="font-semibold text-ink">
-                {arbGas.gasPriceGwei} gwei
-              </b>
-            </span>
-          )}
-        </div>
+        </button>
 
         <button
           onClick={onRefresh}

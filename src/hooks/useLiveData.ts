@@ -16,12 +16,15 @@ import {
   getAlchemyKey,
 } from '../lib/alchemy';
 import {
+  APPROVAL_WATCHLIST,
   fetchLiveApprovals,
   fetchLiveGas,
   fetchLivePrices,
   fetchLiveYields,
   fetchNativeBalances,
   fetchTokenBalances,
+  scanContractRisk,
+  type ContractRiskResult,
   type TokenBalance,
 } from '../lib/live';
 
@@ -55,6 +58,13 @@ export interface LiveData {
   pricesCached: boolean;
   /** True when gas rows currently come from the localStorage cache. */
   gasCached: boolean;
+  /**
+   * GoPlus + Sourcify risk per watchlist token contract (lowercase
+   * address) — null while the first check is pending. Wallet
+   * independent: token risk is a property of the contract, not the
+   * visitor, so it is fetched once per mount.
+   */
+  approvalRisks: Record<string, ContractRiskResult | null> | null;
   /** Re-read live approvals now (used after a real revoke). */
   refreshApprovals: () => void;
 }
@@ -100,6 +110,10 @@ export function useLiveData(
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [pricesCached, setPricesCached] = useState(false);
   const [gasCached, setGasCached] = useState(false);
+  const [approvalRisks, setApprovalRisks] = useState<Record<
+    string,
+    ContractRiskResult | null
+  > | null>(null);
   const pricesRef = useRef<{ prices: Record<string, number> } | null>(null);
   const refreshApprovalsRef = useRef<() => void>(() => {});
 
@@ -286,6 +300,28 @@ export function useLiveData(
     };
   }, [wallet, connected, chainId]);
 
+  // Token risk for the approval watchlist — fetched once per mount
+  // (GoPlus + Sourcify per token contract; independent of wallet).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const entries = await Promise.all(
+        APPROVAL_WATCHLIST.map(async (w) => {
+          try {
+            const r = await scanContractRisk(w.tokenAddress, w.chain);
+            return [w.tokenAddress.toLowerCase(), r] as const;
+          } catch {
+            return [w.tokenAddress.toLowerCase(), null] as const;
+          }
+        }),
+      );
+      if (!cancelled) setApprovalRisks(Object.fromEntries(entries));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return {
     prices,
     changes,
@@ -304,6 +340,7 @@ export function useLiveData(
     live: prices !== null || gasLive || yieldsLive || approvalsLive,
     pricesCached,
     gasCached,
+    approvalRisks,
     refreshApprovals,
   };
 }

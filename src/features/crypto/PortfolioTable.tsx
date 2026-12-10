@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Wallet } from 'lucide-react';
 import { chainInfo } from '../../data';
 import { formatPct, formatUsd } from '../../lib/format';
+import type { ContractRiskResult } from '../../lib/live';
+import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import Badge from '../../components/ui/Badge';
+import DemoEmptyState from '../../components/layout/DemoEmptyState';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
 export interface PortfolioRow {
@@ -29,9 +31,13 @@ interface PortfolioTableProps {
   /** Topbar search query — filters by symbol or name. */
   query: string;
   live?: boolean;
+  /** GoPlus + Sourcify risk per token contract (lowercase address). */
+  risks?: Record<string, ContractRiskResult | null> | null;
   /** Opens the token detail drawer. */
   onSelect: (row: PortfolioRow) => void;
   onConnect: () => void;
+  /** One-click demo portfolio (vitalik.eth). */
+  onTryDemo: () => void;
 }
 
 /**
@@ -44,28 +50,21 @@ export default function PortfolioTable({
   rows,
   query,
   live = false,
+  risks = null,
   onSelect,
   onConnect,
+  onTryDemo,
 }: PortfolioTableProps) {
   const [hideSmall, setHideSmall] = useState(false);
+  const { mask } = usePrivacy();
 
   if (!wallet) {
     return (
-      <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-        <h2 className="text-lg font-bold text-white">Token Portfolio</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Masukkan alamat wallet kamu untuk melihat saldo token per chain,
-          dibaca langsung dari RPC publik. Tidak ada koneksi wallet dan tidak
-          ada data yang disimpan di server.
-        </p>
-        <button
-          onClick={onConnect}
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
-        >
-          <Wallet className="h-4 w-4" />
-          Connect Wallet
-        </button>
-      </section>
+      <DemoEmptyState
+        onTryDemo={onTryDemo}
+        onConnect={onConnect}
+        title="Token Portfolio — jelajahi tanpa wallet"
+      />
     );
   }
 
@@ -77,9 +76,6 @@ export default function PortfolioTable({
           <SkeletonRow />
           <SkeletonRow />
           <SkeletonRow />
-          <p className="pt-1 text-center text-xs text-muted">
-            Membaca saldo on-chain…
-          </p>
         </div>
       </section>
     );
@@ -127,7 +123,7 @@ export default function PortfolioTable({
               Total Nilai
             </span>
             <span className="font-mono text-xl font-bold tabular-nums text-white">
-              {hasPrice ? formatUsd(total) : '—'}
+              {hasPrice ? mask(formatUsd(total)) : '—'}
             </span>
           </p>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
@@ -157,6 +153,10 @@ export default function PortfolioTable({
           <tbody>
             {shown.map((r) => {
               const chain = chainInfo(r.chain);
+              const risk = r.contract
+                ? (risks?.[r.contract.toLowerCase()] ?? null)
+                : null;
+              const honeypot = risk?.goplus?.isHoneypot ?? null;
               return (
                 <tr
                   key={r.id}
@@ -172,8 +172,27 @@ export default function PortfolioTable({
                         {r.symbol.slice(0, 2)}
                       </span>
                       <span>
-                        <span className="block font-semibold text-white">
-                          {r.symbol}
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="block font-semibold text-white">
+                            {r.symbol}
+                          </span>
+                          {risk !== null && r.contract && (
+                            <Badge
+                              variant={
+                                honeypot === true
+                                  ? 'red'
+                                  : honeypot === false && risk.verified
+                                    ? 'green'
+                                    : 'amber'
+                              }
+                            >
+                              {honeypot === true
+                                ? 'Honeypot'
+                                : honeypot === false && risk.verified
+                                  ? 'Terverifikasi'
+                                  : 'Tidak terverifikasi'}
+                            </Badge>
+                          )}
                         </span>
                         <span className="block text-xs text-muted">
                           {r.name}
@@ -191,16 +210,20 @@ export default function PortfolioTable({
                     </span>
                   </td>
                   <td className="py-3 pr-2 text-right font-mono tabular-nums">
-                    {r.priceUsd !== undefined ? formatUsd(r.priceUsd) : '—'}
+                    {r.priceUsd !== undefined
+                      ? mask(formatUsd(r.priceUsd))
+                      : '—'}
                   </td>
                   <td className="py-3 pr-2 text-right font-mono tabular-nums">
-                    {r.balance.toLocaleString('en-US', {
-                      maximumFractionDigits: 6,
-                    })}
+                    {mask(
+                      r.balance.toLocaleString('en-US', {
+                        maximumFractionDigits: 6,
+                      }),
+                    )}
                   </td>
                   <td className="py-3 pr-2 text-right">
                     <span className="block font-mono font-semibold tabular-nums text-white">
-                      {r.value !== undefined ? formatUsd(r.value) : '—'}
+                      {r.value !== undefined ? mask(formatUsd(r.value)) : '—'}
                     </span>
                     {r.value !== undefined && total > 0 && (
                       <span className="mt-1 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-surface-2">

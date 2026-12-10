@@ -1,5 +1,6 @@
 import { chainInfo, cheapestGas } from '../../data';
 import { formatUsd } from '../../lib/format';
+import { usePrivacy } from '../../lib/privacy';
 import type { GasFee } from '../../types';
 import Badge from '../../components/ui/Badge';
 import Tooltip from '../../components/ui/Tooltip';
@@ -27,6 +28,7 @@ export default function GasTracker({
   );
   const cheapest = cheapestGas(shown.length > 0 ? shown : fees);
   const maxCost = Math.max(...fees.map((f) => f.transferUsd), 0.0001);
+  const { mask } = usePrivacy();
 
   return (
     <section className="rounded-2xl border border-line bg-surface p-6">
@@ -88,7 +90,7 @@ export default function GasTracker({
               </span>
               <span className="text-right font-mono text-xs tabular-nums">
                 <span className="block font-semibold text-white">
-                  {formatUsd(f.transferUsd)}
+                  {mask(formatUsd(f.transferUsd))}
                 </span>
                 <span className="block text-muted">
                   {f.gasPriceGwei > 0

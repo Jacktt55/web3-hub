@@ -20,6 +20,8 @@ import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
 import TxPreviewModal from './components/layout/TxPreviewModal';
 import WalletModal from './components/layout/WalletModal';
+import CommandPalette from './components/layout/CommandPalette';
+import DemoEmptyState from './components/layout/DemoEmptyState';
 import Badge from './components/ui/Badge';
 import CopyAddressButton from './components/ui/CopyAddressButton';
 import SkeletonRow from './components/ui/SkeletonRow';
@@ -29,7 +31,7 @@ import PortfolioTable, {
 } from './features/crypto/PortfolioTable';
 import GasTracker from './features/crypto/GasTracker';
 import YieldGrid, { poolAuditBadge } from './features/crypto/YieldGrid';
-import NftGrid from './features/nft/NftGrid';
+import NftGrid, { NftGridSkeleton } from './features/nft/NftGrid';
 import NftLookup from './features/nft/NftLookup';
 import MintPassCard from './features/nft/MintPassCard';
 import ContractScanner from './features/security/ContractScanner';
@@ -46,6 +48,8 @@ import {
   shortenAddress,
 } from './lib/format';
 import { findWatch, prepareRevokeTx } from './lib/live';
+import { DEMO_ADDRESS } from './lib/demo';
+import { usePrivacy } from './lib/privacy';
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName } from './lib/wagmi';
 import type { TxSendState } from './components/layout/TxPreviewModal';
@@ -82,13 +86,33 @@ interface KpiCardProps {
   icon: LucideIcon;
   /** Plain-language "?" explanation shown next to the label. */
   info?: string;
+  /** Accent-tinted emphasis for the two hero metrics. */
+  highlight?: boolean;
+  /** Show layout-matched shimmer bars instead of the value. */
+  loading?: boolean;
 }
 
-function KpiCard({ label, value, sub, icon: Icon, info }: KpiCardProps) {
+function KpiCard({
+  label,
+  value,
+  sub,
+  icon: Icon,
+  info,
+  highlight = false,
+  loading = false,
+}: KpiCardProps) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-line/80">
+    <div
+      className={`rounded-2xl border p-6 transition-colors ${
+        highlight
+          ? 'border-accent/40 bg-gradient-to-b from-accent/10 via-surface to-surface shadow-lg shadow-accent/5 hover:border-accent/60'
+          : 'border-line bg-surface hover:border-line/80'
+      }`}
+    >
       <p className="flex items-center gap-2 text-xs font-medium text-muted">
-        <Icon className="h-4 w-4 text-accent-2" />
+        <Icon
+          className={`h-4 w-4 ${highlight ? 'text-accent' : 'text-accent-2'}`}
+        />
         {label}
         {info && (
           <Tooltip text={info}>
@@ -98,10 +122,23 @@ function KpiCard({ label, value, sub, icon: Icon, info }: KpiCardProps) {
           </Tooltip>
         )}
       </p>
-      <p className="mt-2.5 truncate font-mono text-base font-bold tabular-nums text-white sm:text-xl xl:text-2xl">
-        {value}
-      </p>
-      <p className="mt-1 truncate text-xs text-muted">{sub}</p>
+      {loading ? (
+        <>
+          <div className="skeleton-shimmer mt-2.5 h-7 w-3/4 rounded-lg" />
+          <div className="skeleton-shimmer mt-2.5 h-3 w-1/2 rounded-lg" />
+        </>
+      ) : (
+        <>
+          <p
+            className={`mt-2.5 truncate font-mono font-bold tabular-nums text-white ${
+              highlight ? 'text-xl sm:text-2xl xl:text-3xl' : 'text-base sm:text-xl xl:text-2xl'
+            }`}
+          >
+            {value}
+          </p>
+          <p className="mt-1 truncate text-xs text-muted">{sub}</p>
+        </>
+      )}
     </div>
   );
 }
@@ -130,6 +167,8 @@ export default function App() {
     status: 'idle',
   });
   const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const { mask } = usePrivacy();
   const [cryptoTab, setCryptoTab] = useState<'portfolio' | 'yields'>(
     'portfolio',
   );
@@ -137,6 +176,8 @@ export default function App() {
     'collection',
   );
   const [tabLoading, setTabLoading] = useState(false);
+  /** Shimmer on the two wallet KPI cards until the first balance read lands (max 12s). */
+  const [kpiLoading, setKpiLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawer, setDrawer] = useState<DrawerState>(null);
   const [tokenSimAmount, setTokenSimAmount] = useState('1');
@@ -241,6 +282,33 @@ export default function App() {
     const t = window.setTimeout(() => setTabLoading(false), 800);
     return () => window.clearTimeout(t);
   }, [cryptoTab, refreshKey]);
+
+  /** Ctrl+K / Cmd+K opens the command palette from anywhere. */
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent): void {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  /** KPI shimmer: on while a wallet is set but no balance read has landed yet. */
+  useEffect(() => {
+    if (activeWallet === null) {
+      setKpiLoading(false);
+      return;
+    }
+    if (live.nativeBalances !== null || live.tokenBalances !== null) {
+      setKpiLoading(false);
+      return;
+    }
+    setKpiLoading(true);
+    const t = window.setTimeout(() => setKpiLoading(false), 12000);
+    return () => window.clearTimeout(t);
+  }, [activeWallet, live.nativeBalances, live.tokenBalances]);
 
   function showToast(message: string, kind: ToastData['kind'] = 'info'): void {
     setToast({ id: Date.now(), message, kind });
@@ -413,6 +481,11 @@ export default function App() {
     showToast('Wallet diputuskan.');
   }
 
+  /** One-click demo portfolio (vitalik.eth, public address). */
+  function handleTryDemo(): void {
+    handleApplyWallet(DEMO_ADDRESS);
+  }
+
   async function handleRevokeRequest(
     approval: TokenApproval,
   ): Promise<void> {
@@ -508,9 +581,11 @@ export default function App() {
           query={query}
           onQueryChange={setQuery}
           gasFees={live.gas}
+          gasLive={live.gasLive}
           wallet={activeWallet}
           chainName={chainIdToName(wagmiChainId)}
           onWalletClick={() => setWalletModalOpen(true)}
+          onOpenPalette={() => setPaletteOpen(true)}
           onRefresh={() => {
             setRefreshKey((k) => k + 1);
             showToast(
@@ -542,6 +617,12 @@ export default function App() {
 
           {view === 'overview' && (
             <div className="space-y-5">
+              {activeWallet === null && (
+                <DemoEmptyState
+                  onTryDemo={handleTryDemo}
+                  onConnect={() => setWalletModalOpen(true)}
+                />
+              )}
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 <KpiCard
                   label="Total Net Worth"
@@ -549,7 +630,7 @@ export default function App() {
                     activeWallet === null
                       ? '—'
                       : portfolioStats.hasPrice
-                        ? formatUsd(portfolioStats.total)
+                        ? mask(formatUsd(portfolioStats.total))
                         : '—'
                   }
                   sub={
@@ -558,20 +639,23 @@ export default function App() {
                       : `${portfolioStats.assetCount} aset · ${portfolioStats.chainCount} chain`
                   }
                   icon={Wallet}
+                  highlight
+                  loading={kpiLoading}
                 />
                 <KpiCard
                   label="24h Portfolio Change"
                   value={
                     portfolioStats.changePct !== undefined
-                      ? formatPct(portfolioStats.changePct)
+                      ? mask(formatPct(portfolioStats.changePct))
                       : '—'
                   }
                   sub={
                     portfolioStats.changePct !== undefined
-                      ? `≈ ${formatUsd(portfolioStats.changeUsd)} dalam 24j`
+                      ? `≈ ${mask(formatUsd(portfolioStats.changeUsd))} dalam 24j`
                       : 'Masukkan wallet untuk melihat perubahan'
                   }
                   icon={TrendingUp}
+                  loading={kpiLoading}
                 />
                 <KpiCard
                   label="Estimated Annual Yield (APY)"
@@ -599,6 +683,7 @@ export default function App() {
                           : 'Perlu perhatian — banyak approval berisiko'
                   }
                   icon={ShieldCheck}
+                  highlight
                 />
               </div>
 
@@ -645,7 +730,7 @@ export default function App() {
                               </span>
                               <span className="text-right">
                                 <span className="block font-mono font-semibold tabular-nums text-white">
-                                  {formatUsd(live.prices?.[s] ?? 0)}
+                                  {mask(formatUsd(live.prices?.[s] ?? 0))}
                                 </span>
                                 <span
                                   className={`block font-mono text-xs tabular-nums ${
@@ -657,7 +742,7 @@ export default function App() {
                                   }`}
                                 >
                                   {change !== undefined
-                                    ? `24j ${formatPct(change)}`
+                                    ? `24j ${mask(formatPct(change))}`
                                     : '—'}
                                 </span>
                               </span>
@@ -666,9 +751,11 @@ export default function App() {
                         })}
                     </ul>
                   ) : (
-                    <p className="py-8 text-center text-sm text-muted">
-                      Menunggu data DefiLlama…
-                    </p>
+                    <div className="space-y-2.5">
+                      <SkeletonRow />
+                      <SkeletonRow />
+                      <SkeletonRow />
+                    </div>
                   )}
                 </section>
               </div>
@@ -727,9 +814,6 @@ export default function App() {
                     <SkeletonRow />
                     <SkeletonRow />
                     <SkeletonRow />
-                    <p className="pt-1 text-center text-xs text-muted">
-                      Memuat…
-                    </p>
                   </div>
                 </section>
               ) : cryptoTab === 'portfolio' ? (
@@ -738,8 +822,10 @@ export default function App() {
                   rows={tableRows}
                   query={q}
                   live={live.prices !== null}
+                  risks={live.approvalRisks}
                   onSelect={openTokenDrawer}
                   onConnect={() => setWalletModalOpen(true)}
+                  onTryDemo={handleTryDemo}
                 />
               ) : (
                 <YieldGrid
@@ -811,13 +897,7 @@ export default function App() {
                       )}
                     </div>
                     {live.alchemyNftsLoading ? (
-                      <div className="space-y-2.5">
-                        <SkeletonRow />
-                        <SkeletonRow />
-                        <p className="pt-1 text-center text-xs text-muted">
-                          Memuat NFT asli dari Alchemy…
-                        </p>
-                      </div>
+                      <NftGridSkeleton />
                     ) : live.alchemyNfts !== null ? (
                       live.alchemyNfts.length === 0 ? (
                         <div className="rounded-xl border border-line bg-surface p-6 text-center">
@@ -899,25 +979,16 @@ export default function App() {
                 <ApprovalList
                   approvals={live.approvals}
                   approvalsLive={live.approvalsLive}
+                  risks={live.approvalRisks}
+                  isConnected={isConnected}
                   onRevokeRequest={(a) => void handleRevokeRequest(a)}
                 />
               ) : (
-                <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-                  <h2 className="text-lg font-bold text-white">
-                    Approval Checker
-                  </h2>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-                    Masukkan alamat wallet kamu untuk memeriksa approval token
-                    ke spender — dibaca langsung dari chain.
-                  </p>
-                  <button
-                    onClick={() => setWalletModalOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
-                  >
-                    <Wallet className="h-4 w-4" />
-                    Connect Wallet
-                  </button>
-                </section>
+                <DemoEmptyState
+                  onTryDemo={handleTryDemo}
+                  onConnect={() => setWalletModalOpen(true)}
+                  title="Approval Checker — jelajahi tanpa wallet"
+                />
               )}
             </div>
           )}
@@ -963,18 +1034,11 @@ export default function App() {
                   ))}
                 </ul>
               ) : (
-                <div className="py-6 text-center">
-                  <p className="text-sm text-muted">
-                    Masukkan alamat wallet untuk melihat tautan explorer-nya.
-                  </p>
-                  <button
-                    onClick={() => setWalletModalOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
-                  >
-                    <Wallet className="h-4 w-4" />
-                    Connect Wallet
-                  </button>
-                </div>
+                <DemoEmptyState
+                  onTryDemo={handleTryDemo}
+                  onConnect={() => setWalletModalOpen(true)}
+                  title="Riwayat di Explorer — jelajahi tanpa wallet"
+                />
               )}
             </section>
             </div>
@@ -988,6 +1052,16 @@ export default function App() {
         onClose={() => setWalletModalOpen(false)}
         onApply={handleApplyWallet}
         onDisconnect={handleDisconnectWallet}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={(v) => setView(v)}
+        onInspect={(address) => {
+          handleApplyWallet(address);
+          setView('overview');
+        }}
       />
 
       <TxPreviewModal
@@ -1047,9 +1121,11 @@ export default function App() {
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Saldo</dt>
                 <dd className="font-mono tabular-nums text-white">
-                  {drawer.row.balance.toLocaleString('en-US', {
-                    maximumFractionDigits: 6,
-                  })}{' '}
+                  {mask(
+                    drawer.row.balance.toLocaleString('en-US', {
+                      maximumFractionDigits: 6,
+                    }),
+                  )}{' '}
                   {drawer.row.symbol}
                 </dd>
               </div>
@@ -1057,7 +1133,7 @@ export default function App() {
                 <dt className="text-muted">Harga</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
-                    ? formatUsd(drawer.row.priceUsd)
+                    ? mask(formatUsd(drawer.row.priceUsd))
                     : '—'}
                 </dd>
               </div>
@@ -1065,7 +1141,11 @@ export default function App() {
                 <dt className="text-muted">Nilai</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
-                    ? formatUsd(drawer.row.balance * drawer.row.priceUsd)
+                    ? mask(
+                        formatUsd(
+                          drawer.row.balance * drawer.row.priceUsd,
+                        ),
+                      )
                     : '—'}
                 </dd>
               </div>
@@ -1106,9 +1186,11 @@ export default function App() {
                 ≈{' '}
                 {drawer.row.priceUsd !== undefined &&
                 Number.parseFloat(tokenSimAmount) > 0
-                  ? formatUsd(
-                      Number.parseFloat(tokenSimAmount) *
-                        drawer.row.priceUsd,
+                  ? mask(
+                      formatUsd(
+                        Number.parseFloat(tokenSimAmount) *
+                          drawer.row.priceUsd,
+                      ),
                     )
                   : '—'}{' '}
                 USD

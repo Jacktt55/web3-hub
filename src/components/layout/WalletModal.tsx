@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Check, LogOut, Wallet, X } from 'lucide-react';
+import { Check, FlaskConical, LogOut, Wallet, X } from 'lucide-react';
 import { useAccount, useBalance, useConnect, useSwitchChain } from 'wagmi';
 import { chainInfo } from '../../data';
+import { DEMO_ADDRESS, DEMO_ADDRESS_LABEL } from '../../lib/demo';
 import { formatUnits, isAddress, shortenAddress } from '../../lib/format';
 import { fetchNativeBalances } from '../../lib/live';
 import { chainIdToName, walletConnectEnabled } from '../../lib/wagmi';
+import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
 
@@ -46,6 +48,7 @@ export default function WalletModal({
 
   const { address: connectedAddress, chainId, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
+  const { mask } = usePrivacy();
   const { data: connectedBalance } = useBalance({
     address: connectedAddress,
   });
@@ -160,9 +163,11 @@ export default function WalletModal({
                   <>
                     {' · '}Saldo:{' '}
                     <span className="font-mono tabular-nums text-white">
-                      {formatUnits(
-                        connectedBalance.value,
-                        connectedBalance.decimals,
+                      {mask(
+                        formatUnits(
+                          connectedBalance.value,
+                          connectedBalance.decimals,
+                        ),
                       )}{' '}
                       {connectedBalance.symbol}
                     </span>
@@ -285,6 +290,17 @@ export default function WalletModal({
             menggerakkan dana.
           </p>
 
+          <button
+            onClick={() => onApply(DEMO_ADDRESS)}
+            disabled={isConnected}
+            title="Lihat portofolio demo dari alamat publik vitalik.eth"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FlaskConical className="h-4 w-4" />
+            Try Demo Portfolio — {DEMO_ADDRESS_LABEL} (
+            {shortenAddress(DEMO_ADDRESS, 6)})
+          </button>
+
           <div>
             <label
               htmlFor="wallet-address"
@@ -356,7 +372,7 @@ export default function WalletModal({
                         {chainInfo(b.chain).name}
                       </span>
                       <span className="font-mono">
-                        {formatUnits(b.balance, 18)}{' '}
+                        {mask(formatUnits(b.balance, 18))}{' '}
                         {chainInfo(b.chain).nativeSymbol}
                       </span>
                     </li>

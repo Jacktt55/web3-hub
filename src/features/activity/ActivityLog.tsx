@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DEMO_ACTIVITY, type ActivityKind } from '../../data/activity';
+import { usePrivacy } from '../../lib/privacy';
 import Badge from '../../components/ui/Badge';
 
 const FILTERS = [
@@ -38,6 +39,7 @@ function truncateHash(hash: string): string {
 /** Filterable transaction history (demo rows, clearly labelled). */
 export default function ActivityLog() {
   const [filter, setFilter] = useState<FilterId>('all');
+  const { mask } = usePrivacy();
   const shown =
     filter === 'all'
       ? DEMO_ACTIVITY
@@ -108,7 +110,7 @@ export default function ActivityLog() {
                   </Badge>
                 </td>
                 <td className="py-3 pr-2 text-right font-mono tabular-nums text-white">
-                  {a.value}
+                  {mask(a.value)}
                 </td>
                 <td className="py-3 pl-3 pr-2 whitespace-nowrap text-slate-300">
                   {a.time}

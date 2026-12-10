@@ -2,8 +2,10 @@ import type { ChainId } from '../types';
 
 /**
  * Minimal dependency-free JSON-RPC client over public endpoints.
- * No API keys. Endpoints are tried in order until one answers;
- * a failed endpoint never blocks the app (caller falls back to seed).
+ * No API keys. Endpoints are tried IN ORDER until one answers — a
+ * 429 / timeout / HTTP error on one endpoint automatically retries
+ * the next, so a transient rate-limit never blocks the app (the
+ * caller falls back to seed data only when every endpoint fails).
  */
 
 export const CHAIN_ID_NUMBERS: Record<ChainId, number> = {
@@ -31,21 +33,31 @@ const RPC_ENDPOINTS: Partial<Record<ChainId, readonly string[]>> = {
   ethereum: [
     'https://ethereum-rpc.publicnode.com',
     'https://eth.llamarpc.com',
+    'https://cloudflare-eth.com',
+    'https://rpc.ankr.com/eth',
   ],
   bsc: [
     'https://bsc-dataseed.binance.org',
     'https://bsc-dataseed1.bnbchain.org',
     'https://bsc-dataseed2.bnbchain.org',
+    'https://bsc-dataseed3.bnbchain.org',
     'https://bsc.publicnode.com',
   ],
-  base: ['https://mainnet.base.org', 'https://base.llamarpc.com'],
+  base: [
+    'https://mainnet.base.org',
+    'https://base.llamarpc.com',
+    'https://base.publicnode.com',
+  ],
   arbitrum: [
     'https://arb1.arbitrum.io/rpc',
     'https://arbitrum-one.publicnode.com',
+    'https://arbitrum.llamarpc.com',
   ],
   polygon: [
     'https://polygon-rpc.com',
     'https://polygon-bor.publicnode.com',
+    'https://polygon.llamarpc.com',
+    'https://rpc.ankr.com/polygon',
   ],
 };
 
