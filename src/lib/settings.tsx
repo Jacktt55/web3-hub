@@ -15,7 +15,7 @@ import {
   type BaseCurrency,
   type FxRates,
 } from './format';
-import { setCustomEthereumRpc, testRpcUrl } from './rpc';
+import { setCustomEthereumRpc, testRpcUrl, type RpcTestFailureKind } from './rpc';
 import { setCustomEthereumRpcClient } from './viemClients';
 
 /**
@@ -56,12 +56,22 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export type FxSource = 'live' | 'fallback';
-export type RpcStatus = 'default' | 'testing' | 'ok' | 'error';
+/** 'unverified' = applied without a successful probe (see below). */
+export type RpcStatus = 'default' | 'testing' | 'ok' | 'unverified' | 'error';
 
 export interface ApplyRpcResult {
   ok: boolean;
   chainId?: number;
   error?: string;
+  kind?: RpcTestFailureKind;
+  /**
+   * True when the probe failed in a way that leaves the endpoint
+   * possibly usable (network/CORS block, timeout, HTTP 5xx): the
+   * drawer may offer an "Apply anyway" path. False for failures
+   * that prove the URL is wrong (invalid URL, bad JSON-RPC payload,
+   * wrong chain) — applying those can never help.
+   */
+  canApplyAnyway?: boolean;
 }
 
 interface PersistedSettings extends Partial<Settings> {
@@ -152,6 +162,22 @@ interface SettingsContextValue {
    * Pass null to reset to the default public endpoints.
    */
   applyCustomRpc: (url: string | null) => Promise<ApplyRpcResult>;
+  /**
+   * Apply a URL WITHOUT probing it, marked status 'unverified'.
+   * Only offered after a probe failed in a way that leaves the
+   * endpoint possibly usable (network/CORS block, timeout, HTTP
+   * 5xx). Safe by construction: both RPC layers try the custom
+   * endpoint first and fall back to the public endpoints on any
+   * read failure, so an unreachable custom URL can never blank
+   * the app — it just costs one failed attempt per read.
+   */
+  applyCustomRpcUnverified: (url: string) => void;
+  /**
+   * Clear a dangling RPC error. Only clears when no custom URL is
+   * stored — a stored endpoint's error state is real and stays
+   * until the endpoint is fixed or reset.
+   */
+  clearRpcError: () => void;
   /** Restore all preferences to defaults (settings key only). */
   resetSettings: () => void;
   /** Format a USD value in the chosen base currency. */
@@ -327,7 +353,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setRpcStatus('error');
         setRpcChainId(null);
         setRpcError(res.error);
-        return { ok: false, error: res.error };
+        return {
+          ok: false,
+          error: res.error,
+          kind: res.kind,
+          canApplyAnyway:
+            res.kind === 'network' ||
+            res.kind === 'timeout' ||
+            res.kind === 'http',
+        };
       }
       setSettings((p) => ({ ...p, customRpcUrl: trimmed }));
       setRpcStatus('ok');
@@ -337,6 +371,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const applyCustomRpcUnverified = useCallback((url: string) => {
+    const trimmed = url.trim();
+    if (trimmed === '') return;
+    setSettings((p) => ({ ...p, customRpcUrl: trimmed }));
+    setRpcStatus('unverified');
+    setRpcChainId(null);
+    setRpcError(null);
+  }, []);
+
+  const clearRpcError = useCallback(() => {
+    // Only a dangling error may be cleared: with a stored URL the
+    // error describes that endpoint and must stay visible.
+    if (settings.customRpcUrl !== null) return;
+    setRpcStatus('default');
+    setRpcError(null);
+  }, [settings.customRpcUrl]);
 
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
@@ -366,6 +417,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setRefreshInterval,
       applyCustomRpc,
       resetSettings,
+      applyCustomRpcUnverified,
+      clearRpcError,
       formatMoney,
       formatMoneyCompact,
       fxRates,
@@ -382,6 +435,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setRefreshInterval,
       applyCustomRpc,
       resetSettings,
+      applyCustomRpcUnverified,
+      clearRpcError,
       formatMoney,
       formatMoneyCompact,
       fxRates,

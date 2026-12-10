@@ -136,6 +136,8 @@ export default function SettingsDrawer({
     setRefreshInterval,
     applyCustomRpc,
     resetSettings,
+    applyCustomRpcUnverified,
+    clearRpcError,
     fxRates,
     fxSource,
     fxUpdatedAt,
@@ -150,6 +152,12 @@ export default function SettingsDrawer({
     kind: 'ok' | 'error' | 'info';
     text: string;
   } | null>(null);
+  /**
+   * URL whose probe failed in a way that leaves it possibly usable
+   * (network/CORS block, timeout, HTTP 5xx) — the drawer offers an
+   * "Apply anyway" button for it. Null otherwise.
+   */
+  const [rpcFailedUrl, setRpcFailedUrl] = useState<string | null>(null);
   const [newAddress, setNewAddress] = useState('');
   const [newLabel, setNewLabel] = useState('');
   const [addError, setAddError] = useState('');
@@ -163,6 +171,7 @@ export default function SettingsDrawer({
     if (open) {
       setRpcInput(settings.customRpcUrl ?? '');
       setRpcMessage(null);
+      setRpcFailedUrl(null);
       setResetArmed(false);
       setResetDone(false);
     }
@@ -190,6 +199,7 @@ export default function SettingsDrawer({
     if (rpcBusy) return;
     setRpcBusy(true);
     setRpcMessage(null);
+    setRpcFailedUrl(null);
     const res = await applyCustomRpc(rpcInput.trim() === '' ? null : rpcInput);
     setRpcBusy(false);
     if (res.ok) {
@@ -205,7 +215,24 @@ export default function SettingsDrawer({
         kind: 'error',
         text: res.error ?? 'Could not reach this endpoint.',
       });
+      // Network/CORS blocks, timeouts and HTTP 5xx leave the
+      // endpoint possibly usable — offer to apply it anyway (the
+      // reads fall back to the defaults if it fails).
+      if (res.canApplyAnyway && rpcInput.trim() !== '') {
+        setRpcFailedUrl(rpcInput.trim());
+      }
     }
+  }
+
+  /** Apply a probe-failed URL anyway, clearly marked unverified. */
+  function handleApplyRpcAnyway(): void {
+    if (rpcBusy || rpcFailedUrl === null) return;
+    applyCustomRpcUnverified(rpcFailedUrl);
+    setRpcFailedUrl(null);
+    setRpcMessage({
+      kind: 'info',
+      text: 'Applied without verification — reads will fall back to the default endpoints if this one fails.',
+    });
   }
 
   async function handleResetRpc(): Promise<void> {
@@ -214,6 +241,7 @@ export default function SettingsDrawer({
     await applyCustomRpc(null);
     setRpcBusy(false);
     setRpcInput('');
+    setRpcFailedUrl(null);
     setRpcMessage({ kind: 'info', text: 'Using default public endpoints.' });
   }
 
@@ -255,6 +283,7 @@ export default function SettingsDrawer({
     setResetArmed(false);
     setResetDone(true);
     setRpcInput('');
+    setRpcFailedUrl(null);
     setRpcMessage(null);
   }
 
@@ -366,6 +395,15 @@ export default function SettingsDrawer({
                 onChange={(e) => {
                   setRpcInput(e.target.value);
                   setRpcMessage(null);
+                  setRpcFailedUrl(null);
+                  // A stale probe error must not survive the user
+                  // typing a new URL or emptying the field.
+                  if (
+                    e.target.value.trim() === '' ||
+                    rpcStatus === 'error'
+                  ) {
+                    clearRpcError();
+                  }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void handleSaveRpc();
@@ -387,7 +425,11 @@ export default function SettingsDrawer({
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 onClick={() => void handleResetRpc()}
-                disabled={rpcBusy || settings.customRpcUrl === null}
+                disabled={
+                  rpcBusy ||
+                  (settings.customRpcUrl === null &&
+                    rpcInput.trim() === '')
+                }
                 className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-white/15 hover:text-white disabled:opacity-50"
               >
                 Reset to Default
@@ -397,13 +439,20 @@ export default function SettingsDrawer({
                   Connected — chain {rpcChainId ?? '?'}
                 </span>
               )}
+              {rpcStatus === 'unverified' && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-400">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  Applied without verification — falls back to defaults if
+                  it fails
+                </span>
+              )}
               {rpcStatus === 'testing' && (
                 <span className="text-xs text-muted">Testing…</span>
               )}
               {rpcStatus === 'error' && (
                 <span className="text-xs font-medium text-loss">
-                  Unreachable — using default endpoints
-                  {rpcError ? ` · ${rpcError}` : ''}
+                  Using default endpoints
+                  {rpcError ? ` — ${rpcError}` : ''}
                 </span>
               )}
               {rpcStatus === 'default' && (
@@ -412,6 +461,22 @@ export default function SettingsDrawer({
                 </span>
               )}
             </div>
+            {rpcFailedUrl !== null && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleApplyRpcAnyway}
+                  disabled={rpcBusy}
+                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-400/60 disabled:opacity-50"
+                >
+                  Apply anyway
+                </button>
+                <span className="text-xs text-muted">
+                  The probe could not verify this endpoint — it may be
+                  blocked by the browser or temporarily down. Reads fall
+                  back to the default endpoints if it fails.
+                </span>
+              </div>
+            )}
             {rpcMessage !== null && (
               <p
                 className={`mt-1.5 text-xs ${
@@ -428,7 +493,9 @@ export default function SettingsDrawer({
             <p className="mt-1.5 text-xs text-muted">
               Your own Alchemy, Infura, or public endpoint for Ethereum
               reads. The URL is validated and probed before it is applied;
-              if it is unreachable, the app falls back to the defaults.
+              if the probe cannot reach it (for example a browser CORS
+              block), you can still apply it — reads fall back to the
+              defaults if it fails.
             </p>
           </div>
         </Section>

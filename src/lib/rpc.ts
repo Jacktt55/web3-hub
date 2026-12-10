@@ -79,29 +79,54 @@ export function getCustomEthereumRpc(): string | null {
   return customEthereumRpc;
 }
 
+export type RpcTestFailureKind =
+  | 'invalid-url'
+  | 'timeout'
+  | 'network'
+  | 'http'
+  | 'rpc'
+  | 'wrong-chain';
+
 export type TestRpcResult =
   | { ok: true; chainId: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; kind: RpcTestFailureKind };
 
 /**
  * Validate + probe a candidate RPC URL (eth_chainId, 8s timeout).
  * Pure fetch — no viem client needed, so the drawer can test an
- * endpoint before applying it.
+ * endpoint before applying it. Failures are classified so the UI
+ * can show the specific cause instead of a generic "Unreachable":
+ * - invalid-url: malformed URL or non-http(s) scheme.
+ * - timeout: the endpoint did not answer within 8s (AbortError).
+ * - network: fetch itself threw — DNS failure, TLS failure, the
+ *   host being down, or a browser CORS block. Browsers deliberately
+ *   hide which of these it was, so the message says so.
+ * - http: the endpoint answered with a non-2xx status (e.g. 525
+ *   means the endpoint's server failed its SSL handshake and the
+ *   endpoint looks down right now).
+ * - rpc: the endpoint answered but the JSON-RPC payload is invalid.
+ * - wrong-chain: the endpoint answered with a chain ID other than
+ *   Ethereum (1) — this field is for Ethereum RPCs only.
  */
 export async function testRpcUrl(url: string): Promise<TestRpcResult> {
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return { ok: false, error: 'Invalid URL.' };
+    return { ok: false, error: 'Invalid URL.', kind: 'invalid-url' };
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, error: 'URL must start with http:// or https://.' };
+    return {
+      ok: false,
+      error: 'URL must start with http:// or https://.',
+      kind: 'invalid-url',
+    };
   }
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
   try {
-    const res = await fetch(url, {
+    res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -112,27 +137,93 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
       }),
       signal: ctrl.signal,
     });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status} — endpoint rejected the request.` };
-    const json = (await res.json()) as JsonRpcResponse;
-    if (json.error) {
-      return { ok: false, error: json.error.message ?? 'RPC error.' };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        ok: false,
+        error: 'Timed out after 8s — the endpoint did not answer in time.',
+        kind: 'timeout',
+      };
     }
-    if (typeof json.result !== 'string') {
-      return { ok: false, error: 'Endpoint did not return a chain ID.' };
-    }
-    const chainId = Number.parseInt(json.result, 16);
-    if (!Number.isFinite(chainId)) {
-      return { ok: false, error: 'Endpoint returned an invalid chain ID.' };
-    }
-    return { ok: true, chainId };
-  } catch {
     return {
       ok: false,
-      error: 'Unreachable — check the URL and your connection.',
+      error:
+        'Could not reach this endpoint — the request was blocked or the host is down. Browsers hide the exact cause; this is often a CORS block, a DNS failure, or a down endpoint.',
+      kind: 'network',
     };
   } finally {
     window.clearTimeout(timer);
   }
+  if (!res.ok) {
+    if (res.status === 525) {
+      return {
+        ok: false,
+        error:
+          'HTTP 525 — the endpoint’s server failed its SSL handshake (Cloudflare 525). The endpoint looks down right now.',
+        kind: 'http',
+      };
+    }
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      return {
+        ok: false,
+        error: `HTTP ${res.status} — the endpoint is down or overloaded right now.`,
+        kind: 'http',
+      };
+    }
+    if (res.status === 429) {
+      return {
+        ok: false,
+        error:
+          'HTTP 429 — the endpoint is rate-limiting requests. Try again later.',
+        kind: 'http',
+      };
+    }
+    return {
+      ok: false,
+      error: `HTTP ${res.status} — the endpoint rejected the request.`,
+      kind: 'http',
+    };
+  }
+  let json: JsonRpcResponse;
+  try {
+    json = (await res.json()) as JsonRpcResponse;
+  } catch {
+    return {
+      ok: false,
+      error: 'Endpoint answered but did not return valid JSON.',
+      kind: 'rpc',
+    };
+  }
+  if (json.error) {
+    return {
+      ok: false,
+      error: json.error.message ?? 'RPC error.',
+      kind: 'rpc',
+    };
+  }
+  if (typeof json.result !== 'string') {
+    return {
+      ok: false,
+      error: 'Endpoint did not return a chain ID.',
+      kind: 'rpc',
+    };
+  }
+  const chainId = Number.parseInt(json.result, 16);
+  if (!Number.isFinite(chainId)) {
+    return {
+      ok: false,
+      error: 'Endpoint returned an invalid chain ID.',
+      kind: 'rpc',
+    };
+  }
+  if (chainId !== 1) {
+    return {
+      ok: false,
+      error: `Endpoint is on chain ${chainId}, not Ethereum (1).`,
+      kind: 'wrong-chain',
+    };
+  }
+  return { ok: true, chainId };
 }
 
 async function postJson(url: string, body: unknown): Promise<unknown> {
