@@ -1,0 +1,461 @@
+import { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { chainInfo } from '../data';
+import { formatPct, shortenAddress } from '../lib/format';
+import { tokenColor } from '../lib/tokenColors';
+import { useSettings } from '../lib/settings';
+import { usePrivacy } from '../lib/privacy';
+import { coinKeyForToken, type ChartRange } from '../lib/tokenChart';
+import { DEMO_ACTIVITY } from '../data/activity';
+import type { PortfolioRow } from '../features/crypto/PortfolioTable';
+import type { ChainId } from '../types';
+import Badge from './ui/Badge';
+import CopyAddressButton from './ui/CopyAddressButton';
+import TokenPriceChart from './TokenPriceChart';
+
+interface TokenQuickInspectorProps {
+  /** The clicked row — defines the token, chain, and chart market. */
+  row: PortfolioRow;
+  /** All portfolio rows — the inspector groups the same symbol across chains. */
+  allRows: readonly PortfolioRow[];
+  /** True when "All Tracked Wallets" mode is active. */
+  isAggregated: boolean;
+  /** Swap-simulation amount (owned by the parent, like the old drawer). */
+  simAmount: string;
+  onSimAmountChange: (value: string) => void;
+}
+
+/** Escape a token symbol for use in a word-boundary regex. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+interface ChainGroup {
+  chain: ChainId;
+  row: PortfolioRow;
+  balance: number;
+  value: number;
+}
+
+/**
+ * Token Quick Inspector — the token detail drawer, rebuilt on the
+ * unified multi-chain / multi-wallet asset model. Header with live
+ * price, an interactive DefiLlama price-history chart with pointer
+ * scrubbing, per-chain allocation bars with expandable per-wallet
+ * breakdowns, contract + explorer links, and a symbol-filtered
+ * activity list. Activity rows are the app's labelled demo data —
+ * they are never badged with a wallet.
+ */
+export default function TokenQuickInspector({
+  row,
+  allRows,
+  isAggregated,
+  simAmount,
+  onSimAmountChange,
+}: TokenQuickInspectorProps) {
+  const { formatMoney } = useSettings();
+  const { mask } = usePrivacy();
+  const [chartRange, setChartRange] = useState<ChartRange>('24H');
+  const [expandedChain, setExpandedChain] = useState<ChainId | null>(
+    row.chain,
+  );
+
+  const coinKey = useMemo(
+    () =>
+      coinKeyForToken({
+        symbol: row.symbol,
+        chain: row.chain,
+        isNative: row.isNative,
+        contract: row.contract,
+      }),
+    [row],
+  );
+
+  /**
+   * Same symbol across every chain it lives on — one row per chain
+   * in the data model (holdings are deduped by the canonical key
+   * `${chain}:${native ? 'native' : contract}`), so grouping by
+   * symbol can never merge two different contracts on one chain.
+   */
+  const chainGroups = useMemo<ChainGroup[]>(() => {
+    const groups = new Map<ChainId, ChainGroup>();
+    for (const r of allRows) {
+      if (r.symbol !== row.symbol) continue;
+      const value =
+        r.priceUsd !== undefined ? r.balance * r.priceUsd : 0;
+      const prev = groups.get(r.chain);
+      if (prev) {
+        prev.balance += r.balance;
+        prev.value += value;
+      } else {
+        groups.set(r.chain, {
+          chain: r.chain,
+          row: r,
+          balance: r.balance,
+          value,
+        });
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.value - a.value);
+  }, [allRows, row.symbol]);
+
+  const combinedBalance = chainGroups.reduce(
+    (s, g) => s + g.balance,
+    0,
+  );
+  const combinedValue = chainGroups.reduce((s, g) => s + g.value, 0);
+  const chain = chainInfo(row.chain);
+
+  /** Demo activity mentioning this token — symbol only, no wallet attribution. */
+  const tokenActivity = useMemo(() => {
+    const re = new RegExp(`\\b${escapeRegExp(row.symbol)}\\b`, 'i');
+    return DEMO_ACTIVITY.filter(
+      (a) => re.test(a.summary) || re.test(a.value),
+    ).slice(0, 5);
+  }, [row.symbol]);
+
+  return (
+    <div className="space-y-6 text-sm">
+      {/* ---- Header: identity, live price, combined holding ---- */}
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+              style={{
+                backgroundColor: tokenColor(row.symbol, chain.color),
+              }}
+            >
+              {row.symbol.slice(0, 2)}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-base font-bold text-white">
+                {row.name}
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-xs text-muted">
+                  {row.symbol}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
+                  <i
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: chain.color }}
+                  />
+                  {chain.name}
+                </span>
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 text-right">
+            <span className="block font-mono text-lg font-bold tabular-nums text-white">
+              {row.priceUsd !== undefined
+                ? mask(formatMoney(row.priceUsd))
+                : '—'}
+            </span>
+            {row.change24h !== undefined && (
+              <span
+                className={`mt-0.5 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                  row.change24h >= 0
+                    ? 'bg-profit/10 text-profit'
+                    : 'bg-loss/10 text-loss'
+                }`}
+              >
+                {formatPct(row.change24h)} · 24h
+              </span>
+            )}
+          </span>
+        </div>
+        <dl className="mt-4 space-y-2.5 border-t border-line pt-4">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Combined balance</dt>
+            <dd className="font-mono tabular-nums text-white">
+              {mask(
+                combinedBalance.toLocaleString('en-US', {
+                  maximumFractionDigits: 6,
+                }),
+              )}{' '}
+              {row.symbol}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Combined value</dt>
+            <dd className="font-mono tabular-nums text-white">
+              {combinedValue > 0 ? mask(formatMoney(combinedValue)) : '—'}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* ---- Price history ---- */}
+      <section>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          Price history
+        </h3>
+        <TokenPriceChart
+          key={`${coinKey ?? 'no-key'}-${chartRange}`}
+          coinKey={coinKey}
+          range={chartRange}
+          onRangeChange={setChartRange}
+          currentPrice={row.priceUsd}
+          change24h={row.change24h}
+          formatPrice={formatMoney}
+          symbol={row.symbol}
+        />
+        <p className="mt-1.5 text-xs text-muted">
+          Price history for {row.symbol} on {chain.name}.
+        </p>
+      </section>
+
+      {/* ---- Allocation by chain ---- */}
+      <section>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          Allocation by chain
+        </h3>
+        <ul className="space-y-2">
+          {chainGroups.map((g) => {
+            const gChain = chainInfo(g.chain);
+            const pct =
+              combinedValue > 0 ? (g.value / combinedValue) * 100 : 0;
+            const breakdown = g.row.walletBreakdown;
+            const expandable =
+              isAggregated && breakdown !== undefined && breakdown.length > 1;
+            const expanded = expandedChain === g.chain;
+            const body = (
+              <>
+                <span className="flex min-w-0 items-center gap-2">
+                  <i
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: gChain.color }}
+                  />
+                  <span className="truncate font-medium text-white">
+                    {gChain.name}
+                  </span>
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
+                    {pct.toFixed(1)}%
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-xs tabular-nums text-white">
+                    {g.value > 0 ? mask(formatMoney(g.value)) : '—'}
+                  </span>
+                  <span className="block font-mono text-[11px] tabular-nums text-muted">
+                    {mask(
+                      g.balance.toLocaleString('en-US', {
+                        maximumFractionDigits: 4,
+                      }),
+                    )}{' '}
+                    {row.symbol}
+                  </span>
+                </span>
+              </>
+            );
+            return (
+              <li
+                key={g.chain}
+                className="overflow-hidden rounded-lg border border-line bg-bg"
+              >
+                {expandable ? (
+                  <button
+                    onClick={() =>
+                      setExpandedChain(expanded ? null : g.chain)
+                    }
+                    aria-expanded={expanded}
+                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${gChain.name} wallet breakdown`}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+                  >
+                    {body}
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-muted transition-transform duration-150 ${
+                        expanded ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    {body}
+                  </div>
+                )}
+                <div
+                  className="h-1 w-full bg-surface-2"
+                  aria-hidden="true"
+                >
+                  <span
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${Math.max(pct, pct > 0 ? 2 : 0)}%`,
+                      backgroundColor: gChain.color,
+                    }}
+                  />
+                </div>
+                {expandable && expanded && (
+                  <ul className="space-y-1.5 border-t border-line px-3 py-2.5">
+                    {breakdown.map((h) => (
+                      <li
+                        key={h.walletAddress}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <span className="min-w-0 truncate text-xs text-slate-300">
+                          {h.walletLabel} ·{' '}
+                          {shortenAddress(h.walletAddress)}
+                        </span>
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-white">
+                          {mask(
+                            h.balance.toLocaleString('en-US', {
+                              maximumFractionDigits: 6,
+                            }),
+                          )}{' '}
+                          {row.symbol}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ---- Contract ---- */}
+      <section>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          Contract
+        </h3>
+        <ul className="space-y-2">
+          {chainGroups.map((g) => {
+            const gChain = chainInfo(g.chain);
+            const explorerHost = new URL(gChain.explorer).hostname;
+            return (
+              <li
+                key={g.chain}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg px-3 py-2.5"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <i
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: gChain.color }}
+                  />
+                  <span className="text-xs font-medium text-white">
+                    {gChain.name}
+                  </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  {g.row.contract ? (
+                    <>
+                      <CopyAddressButton address={g.row.contract} />
+                      <a
+                        href={`${gChain.explorer}/token/${g.row.contract}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-semibold text-accent hover:underline"
+                      >
+                        View on {explorerHost} ↗
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-xs text-slate-300">
+                        Native Gas Asset
+                      </span>
+                      <a
+                        href={gChain.explorer}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-semibold text-accent hover:underline"
+                      >
+                        Open {explorerHost} ↗
+                      </a>
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ---- Recent activity (demo data, filtered by symbol) ---- */}
+      <section>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            Recent activity
+          </h3>
+          <span className="text-xs text-muted">Demo data</span>
+        </div>
+        {tokenActivity.length === 0 ? (
+          <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">
+            No recent activity for {row.symbol} in the demo log.
+          </p>
+        ) : (
+          <ul className="space-y-1.5">
+            {tokenActivity.map((a) => (
+              <li
+                key={a.hash}
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-medium text-white">
+                    {a.summary}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    {a.time}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-xs tabular-nums text-white">
+                    {a.value}
+                  </span>
+                  <Badge
+                    variant={
+                      a.status === 'success'
+                        ? 'green'
+                        : a.status === 'pending'
+                          ? 'amber'
+                          : 'red'
+                    }
+                  >
+                    {a.status}
+                  </Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* ---- Swap simulation (kept from the previous drawer) ---- */}
+      <div className="rounded-lg border border-line bg-bg p-3.5">
+        <label
+          htmlFor="inspector-swap-amount"
+          className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
+        >
+          Swap simulation (not a transaction)
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            id="inspector-swap-amount"
+            value={simAmount}
+            onChange={(e) =>
+              onSimAmountChange(e.target.value.replace(/[^0-9.]/g, ''))
+            }
+            inputMode="decimal"
+            aria-label={`Amount of ${row.symbol}`}
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
+          />
+          <span className="font-mono text-sm text-muted">{row.symbol}</span>
+        </div>
+        <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
+          ≈{' '}
+          {row.priceUsd !== undefined &&
+          Number.parseFloat(simAmount) > 0
+            ? mask(
+                formatMoney(
+                  Number.parseFloat(simAmount) * row.priceUsd,
+                ),
+              )
+            : '—'}
+        </p>
+      </div>
+    </div>
+  );
+}

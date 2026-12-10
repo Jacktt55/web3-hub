@@ -25,6 +25,7 @@ import GasPill from './components/layout/GasPill';
 import WalletAddressPill from './components/layout/WalletAddressPill';
 import PortfolioSparkline from './components/PortfolioSparkline';
 import DetailDrawer from './components/layout/DetailDrawer';
+import TokenQuickInspector from './components/TokenQuickInspector';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
 import SegmentedControl from './components/ui/SegmentedControl';
@@ -34,7 +35,6 @@ import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
 import DemoEmptyState from './components/layout/DemoEmptyState';
 import Badge from './components/ui/Badge';
-import CopyAddressButton from './components/ui/CopyAddressButton';
 import SkeletonRow from './components/ui/SkeletonRow';
 import Tooltip from './components/ui/Tooltip';
 import PortfolioTable, {
@@ -1092,7 +1092,8 @@ export default function App() {
                         <li key={r.id}>
                           <button
                             onClick={() => openTokenDrawer(r)}
-                            className="group flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
+                            aria-label={`View ${r.symbol} details`}
+                            className="group flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
                               <i
@@ -1635,6 +1636,7 @@ export default function App() {
       <DetailDrawer
         open={drawer !== null}
         onClose={() => setDrawer(null)}
+        size={drawer?.kind === 'token' ? 'lg' : undefined}
         title={
           drawer?.kind === 'token'
             ? `${drawer.row.symbol} — ${drawer.row.name}`
@@ -1648,133 +1650,14 @@ export default function App() {
         }
       >
         {drawer?.kind === 'token' && (
-          <div className="space-y-4 text-sm">
-            <dl className="space-y-2.5">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Chain</dt>
-                <dd className="font-medium text-white">
-                  {chainInfo(drawer.row.chain).name}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">Contract</dt>
-                <dd>
-                  {drawer.row.contract ? (
-                    <CopyAddressButton address={drawer.row.contract} />
-                  ) : (
-                    <span className="text-slate-300">
-                      Native token — no contract address
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Balance</dt>
-                <dd className="font-mono tabular-nums text-white">
-                  {mask(
-                    drawer.row.balance.toLocaleString('en-US', {
-                      maximumFractionDigits: 6,
-                    }),
-                  )}{' '}
-                  {drawer.row.symbol}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Price</dt>
-                <dd className="font-mono tabular-nums text-white">
-                  {drawer.row.priceUsd !== undefined
-                    ? mask(formatMoney(drawer.row.priceUsd))
-                    : '—'}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Value</dt>
-                <dd className="font-mono tabular-nums text-white">
-                  {drawer.row.priceUsd !== undefined
-                    ? mask(
-                        formatMoney(
-                          drawer.row.balance * drawer.row.priceUsd,
-                        ),
-                      )
-                    : '—'}
-                </dd>
-              </div>
-            </dl>
-            {drawer.row.walletBreakdown &&
-              drawer.row.walletBreakdown.length > 1 && (
-                <div>
-                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Held by
-                  </p>
-                  <ul className="space-y-1.5">
-                    {drawer.row.walletBreakdown.map((h) => (
-                      <li
-                        key={h.walletAddress}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
-                      >
-                        <span className="min-w-0 truncate text-slate-300">
-                          {h.walletLabel} ·{' '}
-                          {shortenAddress(h.walletAddress)}
-                        </span>
-                        <span className="shrink-0 font-mono tabular-nums text-white">
-                          {mask(
-                            h.balance.toLocaleString('en-US', {
-                              maximumFractionDigits: 6,
-                            }),
-                          )}{' '}
-                          {drawer.row.symbol}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            {drawer.row.contract && (
-              <a
-                href={`${chainInfo(drawer.row.chain).explorer}/token/${drawer.row.contract}`}
-                target="_blank"
-                rel="noreferrer"
-                className="block text-center text-xs font-semibold text-accent hover:underline"
-              >
-                View contract in explorer ↗
-              </a>
-            )}
-            <div className="rounded-lg border border-line bg-bg p-3.5">
-              <label
-                htmlFor="drawer-swap-amount"
-                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
-              >
-                Swap simulation (not a transaction)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="drawer-swap-amount"
-                  value={tokenSimAmount}
-                  onChange={(e) =>
-                    setTokenSimAmount(e.target.value.replace(/[^0-9.]/g, ''))
-                  }
-                  inputMode="decimal"
-                  aria-label={`Amount of ${drawer.row.symbol}`}
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
-                />
-                <span className="font-mono text-sm text-muted">
-                  {drawer.row.symbol}
-                </span>
-              </div>
-              <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
-                ≈{' '}
-                {drawer.row.priceUsd !== undefined &&
-                Number.parseFloat(tokenSimAmount) > 0
-                  ? mask(
-                      formatMoney(
-                        Number.parseFloat(tokenSimAmount) *
-                          drawer.row.priceUsd,
-                      ),
-                    )
-                  : '—'}
-              </p>
-            </div>
-          </div>
+          <TokenQuickInspector
+            key={drawer.row.id}
+            row={drawer.row}
+            allRows={portfolioRows}
+            isAggregated={isAggregated}
+            simAmount={tokenSimAmount}
+            onSimAmountChange={setTokenSimAmount}
+          />
         )}
 
         {drawer?.kind === 'pool' && (

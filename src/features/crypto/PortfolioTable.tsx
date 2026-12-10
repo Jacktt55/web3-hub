@@ -187,8 +187,18 @@ export default function PortfolioTable({
               return (
                 <tr
                   key={r.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${r.symbol} details`}
                   onClick={() => onSelect(r)}
-                  className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-surface-2/60"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      // Space would otherwise scroll the page.
+                      e.preventDefault();
+                      onSelect(r);
+                    }
+                  }}
+                  className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-white/[0.04]"
                 >
                   <td className="py-3.5 pr-2">
                     <span className="flex items-center gap-2.5">

@@ -32,7 +32,12 @@ export default function CopyAddressButton({
 
   return (
     <button
-      onClick={() => void copy()}
+      onClick={(e) => {
+        // Never bubble into a clickable token row — a copy tap must
+        // not open the token drawer by accident.
+        e.stopPropagation();
+        void copy();
+      }}
       title={copied ? 'Copied!' : 'Copy address'}
       aria-label="Copy wallet address"
       className="flex min-h-0 items-center gap-1.5 rounded-lg px-1.5 py-1 font-mono text-xs font-medium text-ink transition-colors hover:text-accent-2"
