@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronRight,
   Percent,
   Share2,
   ShieldCheck,
@@ -17,6 +18,7 @@ import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 import Backdrop from './components/layout/Backdrop';
 import ScrollProgress from './components/layout/ScrollProgress';
+import EcosystemTicker from './components/layout/EcosystemTicker';
 import DetailDrawer from './components/layout/DetailDrawer';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
@@ -111,7 +113,7 @@ function KpiCard({
   loading = false,
 }: KpiCardProps) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-6 transition-colors duration-150">
+    <div className="bento-card rounded-xl border border-line bg-surface p-6 transition-colors duration-150">
       <p className="flex items-center gap-2 text-xs font-medium text-muted">
         <Icon className="h-4 w-4 text-muted" />
         {label}
@@ -797,6 +799,8 @@ export default function App() {
           <div key={view} className="anim-view">
           {view === 'overview' && (
             <div className="space-y-6">
+              {/* Ecosystem ticker — right below the Live status bar. */}
+              <EcosystemTicker />
               {activeWallet === null && (
                 <DemoEmptyState
                   onTryDemo={handleTryDemo}
@@ -804,7 +808,7 @@ export default function App() {
                 />
               )}
               {/* Serene hero — Net Worth, allocation bar, top holdings. */}
-              <section className="rounded-xl border border-line bg-surface p-6 sm:p-8">
+              <section className="bento-card anim-view rounded-xl border border-line bg-surface p-6 sm:p-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted">
@@ -895,7 +899,10 @@ export default function App() {
               </section>
 
               {activeWallet !== null && topHoldings.length > 0 && (
-                <section className="rounded-xl border border-line bg-surface p-6">
+                <section
+                  className="bento-card anim-view rounded-xl border border-line bg-surface p-6"
+                  style={{ animationDelay: '40ms' }}
+                >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold text-white">
                       Holdings
@@ -917,7 +924,7 @@ export default function App() {
                         <li key={r.id}>
                           <button
                             onClick={() => openTokenDrawer(r)}
-                            className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
+                            className="group flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-surface-2/40"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
                               <i
@@ -935,21 +942,33 @@ export default function App() {
                                 <span className="hidden truncate text-xs text-muted sm:inline">
                                   {r.name}
                                 </span>
+                                <span className="hidden shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted sm:inline-flex">
+                                  <i
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{
+                                      backgroundColor: chain.color,
+                                    }}
+                                  />
+                                  {chain.name}
+                                </span>
                               </span>
-                              <span className="text-right">
-                                <span className="block font-mono text-sm tabular-nums text-white">
-                                  {r.value !== undefined
-                                    ? mask(formatUsd(r.value))
-                                    : '—'}
+                              <span className="flex shrink-0 items-center gap-1.5">
+                                <span className="text-right">
+                                  <span className="block font-mono text-sm tabular-nums text-white">
+                                    {r.value !== undefined
+                                      ? mask(formatUsd(r.value))
+                                      : '—'}
+                                  </span>
+                                  <span className="block font-mono text-xs tabular-nums text-muted">
+                                    {mask(
+                                      r.balance.toLocaleString('en-US', {
+                                        maximumFractionDigits: 4,
+                                      }),
+                                    )}{' '}
+                                    {r.symbol}
+                                  </span>
                                 </span>
-                                <span className="block font-mono text-xs tabular-nums text-muted">
-                                  {mask(
-                                    r.balance.toLocaleString('en-US', {
-                                      maximumFractionDigits: 4,
-                                    }),
-                                  )}{' '}
-                                  {r.symbol}
-                                </span>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-muted" />
                               </span>
                             </button>
                           </li>
@@ -959,7 +978,10 @@ export default function App() {
                 </section>
               )}
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              <div
+                className="anim-view grid grid-cols-1 gap-6 sm:grid-cols-3"
+                style={{ animationDelay: '80ms' }}
+              >
                 <KpiCard
                   label="24h Portfolio Change"
                   value={
@@ -1004,13 +1026,16 @@ export default function App() {
                 />
               </div>
 
-              <div className="grid items-start gap-6 xl:grid-cols-[1.55fr_1fr]">
+              <div
+                className="anim-view grid items-start gap-6 xl:grid-cols-[1.55fr_1fr]"
+                style={{ animationDelay: '120ms' }}
+              >
                 <GasTracker
                   fees={live.gas}
                   live={live.gasLive}
                   cached={live.gasCached}
                 />
-                <section className="rounded-xl border border-line bg-surface p-6">
+                <section className="bento-card rounded-xl border border-line bg-surface p-6">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
                       Live Prices
@@ -1093,7 +1118,7 @@ export default function App() {
               />
 
               {tabLoading ? (
-                <section className="rounded-xl border border-line bg-surface p-6">
+                <section className="bento-card rounded-xl border border-line bg-surface p-6">
                   <div className="space-y-2.5">
                     <SkeletonRow />
                     <SkeletonRow />
@@ -1277,7 +1302,7 @@ export default function App() {
           {view === 'activity' && (
             <div className="space-y-6">
               <ActivityLog />
-              <section className="rounded-xl border border-line bg-surface p-6">
+              <section className="bento-card rounded-xl border border-line bg-surface p-6">
               <h2 className="mb-1 text-base font-semibold text-white">
                 History in Explorer
               </h2>

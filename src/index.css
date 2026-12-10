@@ -179,3 +179,48 @@ h3 {
 .anim-slide-in {
   animation: slide-in-right 150ms ease-out both;
 }
+
+/*
+ * Bento glass cards (Stage 3) — translucent surfaces get a real
+ * backdrop blur over the fixed backdrop layer, plus a subtle
+ * border-glow on hover. No heavy shadows, no loud gradients:
+ * the blur + hairline is the whole effect.
+ */
+.bento-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 150ms ease-out;
+}
+
+.bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/*
+ * Ecosystem ticker (Stage 3) — pure CSS marquee. The track holds
+ * two identical pill sets; translating -50% loops seamlessly.
+ * Hover pauses via animation-play-state; reduced-motion disables it.
+ */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  animation: ticker-scroll 36s linear infinite;
+  will-change: transform;
+}
+
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}

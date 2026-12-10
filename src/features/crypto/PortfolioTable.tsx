@@ -76,7 +76,7 @@ export default function PortfolioTable({
 
   if (rows === null) {
     return (
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="bento-card rounded-xl border border-line bg-surface p-6">
         <h2 className="mb-4 text-lg font-bold text-white">Token Portfolio</h2>
         <div className="space-y-2.5">
           <SkeletonRow />
@@ -107,7 +107,7 @@ export default function PortfolioTable({
   const hasPrice = valued.some((r) => r.priceUsd !== undefined);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-xl border border-line bg-surface p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">

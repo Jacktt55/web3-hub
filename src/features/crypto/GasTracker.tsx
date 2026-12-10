@@ -31,7 +31,7 @@ export default function GasTracker({
   const { mask } = usePrivacy();
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-xl border border-line bg-surface p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           Gas Tracker
