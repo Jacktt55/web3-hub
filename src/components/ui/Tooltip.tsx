@@ -45,7 +45,7 @@ export default function Tooltip({ text, children }: TooltipProps) {
         className="inline-flex cursor-help"
         role="button"
         tabIndex={0}
-        aria-label="Penjelasan"
+        aria-label="Explanation"
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();

@@ -67,6 +67,13 @@ export interface LiveData {
   approvalRisks: Record<string, ContractRiskResult | null> | null;
   /** Re-read live approvals now (used after a real revoke). */
   refreshApprovals: () => void;
+  /**
+   * Re-run every live refresh once (prices, gas, yields, approvals,
+   * balances). Used by the manual sync button — every successful
+   * refresh re-stamps lastUpdated, so the "updated" clock always
+   * reflects the actual last data update.
+   */
+  refreshAll: () => void;
 }
 
 /**
@@ -116,9 +123,14 @@ export function useLiveData(
   > | null>(null);
   const pricesRef = useRef<{ prices: Record<string, number> } | null>(null);
   const refreshApprovalsRef = useRef<() => void>(() => {});
+  const refreshAllRef = useRef<() => void>(() => {});
 
   const refreshApprovals = useCallback(() => {
     refreshApprovalsRef.current();
+  }, []);
+
+  const refreshAll = useCallback(() => {
+    refreshAllRef.current();
   }, []);
 
   useEffect(() => {
@@ -216,17 +228,43 @@ export function useLiveData(
     async function refreshApprovals(): Promise<void> {
       if (!wallet) return;
       try {
-        const a = await fetchLiveApprovals(wallet);
+        const { approvals: a, complete } = await fetchLiveApprovals(wallet);
         if (cancelled) return;
+        if (!complete) {
+          // Incomplete read (an RPC failed mid-scan) — the list may
+          // be missing real approvals, so it must never be published
+          // as a verified "clean" wallet. Drop to pending instead;
+          // the next 60s poll retries. Both the KPI card and the
+          // Allowances tab read this same state, so they stay in
+          // agreement (pending) rather than contradicting each other.
+          setApprovals(null);
+          setApprovalsLive(false);
+          return;
+        }
         setApprovals(a);
         setApprovalsLive(true);
         setLastUpdated(new Date());
       } catch {
-        // RPC unreachable — empty list, never seed rows.
-        if (!cancelled) setApprovals([]);
+        // RPC unreachable — pending, never a false-clean empty list.
+        if (!cancelled) {
+          setApprovals(null);
+          setApprovalsLive(false);
+        }
       }
     }
     refreshApprovalsRef.current = () => void refreshApprovals();
+    // Manual sync entry point: every refresh is idempotent and
+    // guarded by `cancelled`, so running them all on demand is safe.
+    refreshAllRef.current = () => {
+      void refreshPrices();
+      void refreshGas();
+      void refreshYields();
+      void refreshApprovals();
+      void refreshBalances();
+      void refreshTokenBalances();
+      void refreshAlchemyTokens();
+      void refreshAlchemyNfts();
+    };
 
     async function refreshBalances(): Promise<void> {
       if (!wallet) return;
@@ -345,5 +383,6 @@ export function useLiveData(
     gasCached,
     approvalRisks,
     refreshApprovals,
+    refreshAll,
   };
 }

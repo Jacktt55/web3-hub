@@ -12,7 +12,7 @@ export default function SkeletonCard({
   return (
     <div
       className={`rounded-xl border border-line bg-surface p-6 ${className}`}
-      aria-label="Memuat…"
+      aria-label="Loading…"
     >
       <div className="skeleton-shimmer mb-4 h-5 w-1/3 rounded-lg" />
       {Array.from({ length: lines }, (_, i) => (

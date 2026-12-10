@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Address, ChainId, TokenApproval } from '../types';
 import {
   fetchLiveApprovals,
@@ -69,6 +69,14 @@ export function useAggregatedData(
   enabled: boolean,
 ): AggregatedData {
   const [data, setData] = useState<AggregatedData>(EMPTY);
+  /**
+   * Last published approvals union. A refresh whose approvals read
+   * was incomplete for ANY wallet must not publish a partial union
+   * (it would undercount and could falsely claim a wallet is clean)
+   * — the previous union is kept instead, and the failing wallet is
+   * listed in `failed`.
+   */
+  const prevApprovalsRef = useRef<AggregatedApproval[] | null>(null);
   // String key so the effect only re-runs when the wallet SET changes,
   // not on every render (the array identity changes each render).
   const walletsKey = wallets
@@ -77,9 +85,13 @@ export function useAggregatedData(
 
   useEffect(() => {
     if (!enabled || wallets.length === 0) {
+      prevApprovalsRef.current = null;
       setData(EMPTY);
       return;
     }
+    // New wallet set — drop the previous union so a stale list from
+    // a different wallet set is never shown for these wallets.
+    prevApprovalsRef.current = null;
     let cancelled = false;
     // Snapshot the list for this effect run.
     const list: ResolvedWallet[] = wallets.map((w) => ({ ...w }));
@@ -115,15 +127,32 @@ export function useAggregatedData(
         }
       >();
       const approvals: AggregatedApproval[] = [];
+      let approvalsComplete = true;
 
       for (let i = 0; i < perWallet.length; i++) {
         const r = perWallet[i];
         const wallet = list[i];
         if (r.status === 'rejected') {
           failed.push({ address: wallet.address, label: wallet.label });
+          approvalsComplete = false;
           continue;
         }
-        const { native, tokens, approvals: walletApprovals } = r.value;
+        const {
+          native,
+          tokens,
+          approvals: walletApprovalsResult,
+        } = r.value;
+        // An incomplete approvals read for this wallet must not
+        // contribute a partial list to the union — the wallet is
+        // reported as failed and its approvals are excluded from
+        // this round (the previous union is kept below).
+        if (!walletApprovalsResult.complete) {
+          failed.push({ address: wallet.address, label: wallet.label });
+          approvalsComplete = false;
+        }
+        const walletApprovals = walletApprovalsResult.complete
+          ? walletApprovalsResult.approvals
+          : [];
         for (const n of native) {
           if (n.balance === 0n) continue;
           const slot = nativeMap.get(n.chain) ?? {
@@ -167,6 +196,14 @@ export function useAggregatedData(
         }
       }
 
+      // Publish the fresh union only when every wallet's approvals
+      // read completed; otherwise keep the previous union so the KPI
+      // card and the Allowances tab never disagree on a partial read.
+      const nextApprovals = approvalsComplete
+        ? approvals
+        : prevApprovalsRef.current;
+      prevApprovalsRef.current = nextApprovals;
+
       setData({
         native: [...nativeMap.entries()].map(([chain, v]) => ({
           chain,
@@ -174,7 +211,7 @@ export function useAggregatedData(
           holders: v.holders,
         })),
         tokens: [...tokenMap.values()],
-        approvals,
+        approvals: nextApprovals,
         loading: false,
         failed,
       });

@@ -175,7 +175,7 @@ export default function NftLookup() {
       <DetailDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={result?.meta.name ?? 'Detail NFT'}
+        title={result?.meta.name ?? 'NFT details'}
       >
         {result && (
           <div className="space-y-4 text-sm">
@@ -184,7 +184,7 @@ export default function NftLookup() {
             </p>
             <dl className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">Kontrak</dt>
+                <dt className="text-muted">Contract</dt>
                 <dd>
                   <CopyAddressButton address={result.contract} />
                 </dd>

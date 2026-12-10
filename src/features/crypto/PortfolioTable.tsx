@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { chainInfo } from '../../data';
-import { formatPct, formatUsd, shortenAddress } from '../../lib/format';
+import { formatPct, formatUsd, roundToCents, shortenAddress } from '../../lib/format';
 import { tokenColor } from '../../lib/tokenColors';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
@@ -103,7 +103,9 @@ export default function PortfolioTable({
     if (hideSmall && (r.value ?? 0) < 10) return false;
     return true;
   });
-  const total = valued.reduce((sum, r) => sum + (r.value ?? 0), 0);
+  const total = roundToCents(
+    valued.reduce((sum, r) => sum + (r.value ?? 0), 0),
+  );
   const hasPrice = valued.some((r) => r.priceUsd !== undefined);
 
   return (

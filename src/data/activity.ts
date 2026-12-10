@@ -69,7 +69,7 @@ export const DEMO_ACTIVITY: readonly DemoActivity[] = [
     hash: '0x7f1a9c4d6b2e85a30c5d8f1a4b7e0c3d6f9a2b5c8',
     kind: 'stake',
     summary: 'Stake 0.8 ETH on Lido',
-    value: '$2.040',
+    value: '$2,040',
     time: '18 Nov 2026, 14:08',
     status: 'success',
   },

@@ -20,6 +20,15 @@ const usdTiny = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 6,
 });
 
+/** Round a USD total to whole cents. Two views that sum the same
+ * rows from live prices ticking between renders can otherwise show
+ * a 1-cent gap from float noise / a price tick — rounding both
+ * totals to cents at the computation site keeps them in agreement. */
+export function roundToCents(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 100) / 100;
+}
+
 /** $33,643.12 — amounts >= $0.01 use 2 decimals, smaller use 4 or 6. */
 export function formatUsd(n: number): string {
   if (!Number.isFinite(n)) return '$—';

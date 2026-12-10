@@ -278,13 +278,20 @@ export async function fetchLiveYields(): Promise<YieldPool[]> {
     15_000,
   );
   // Spec: top pools on Ethereum, Arbitrum and Base with TVL > $5M.
+  // Sorted by TVL (not APY) on purpose: sorting by APY returns the
+  // 12 most extreme pools (APYs of 35–260%+), every one of which is
+  // derived 'high' risk — so bestVerifiedApy found nothing and the
+  // Overview APY card went blank ("— / No pools") whenever live
+  // yields loaded. TVL-sorted pools are the most meaningful ones
+  // (Lido, Aave, Ethena…) with realistic single-digit APYs that the
+  // verified filter can actually showcase.
   const YIELD_CHAINS = new Set(['Ethereum', 'Arbitrum', 'Base']);
   return json.data
     .filter(
       (p) =>
         YIELD_CHAINS.has(p.chain) && p.apy > 0 && p.tvlUsd > 5_000_000,
     )
-    .sort((a, b) => b.apy - a.apy)
+    .sort((a, b) => b.tvlUsd - a.tvlUsd)
     .slice(0, 12)
     .map((p) => ({
       id: `llama-${p.chain}-${p.project}-${p.symbol}`
@@ -468,11 +475,28 @@ export async function fetchTokenBalances(
   return out;
 }
 
-/** Live allowances for the watchlist — empty array means truly none. */
+export interface LiveApprovalsResult {
+  approvals: TokenApproval[];
+  /**
+   * True only when EVERY watchlist pair was read successfully.
+   * False means at least one pair's RPC read failed — the caller
+   * must NOT treat the (possibly empty) list as a verified "clean"
+   * wallet; keep the previous list / show a pending state instead.
+   */
+  complete: boolean;
+}
+
+/**
+ * Live allowances for the watchlist — an empty approvals list from a
+ * COMPLETE read means truly none. An incomplete read returns
+ * complete: false and the caller must not publish the partial list
+ * as the wallet's state.
+ */
 export async function fetchLiveApprovals(
   owner: string,
-): Promise<TokenApproval[]> {
+): Promise<LiveApprovalsResult> {
   const out: TokenApproval[] = [];
+  let failed = 0;
   for (const w of APPROVAL_WATCHLIST) {
     try {
       const data =
@@ -498,10 +522,11 @@ export async function fetchLiveApprovals(
         lastUsed: '',
       });
     } catch {
-      // skip this pair on RPC failure
+      // skip this pair on RPC failure — counted, not silently dropped
+      failed++;
     }
   }
-  return out;
+  return { approvals: out, complete: failed === 0 };
 }
 
 /* --------------------------- Live scanner -------------------------- */

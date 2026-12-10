@@ -222,7 +222,7 @@ export function useWatchlist(): UseWatchlist {
       if (prev.entries.length >= MAX_WATCHLIST_ENTRIES) {
         return {
           ok: false,
-          error: `Watchlist is full — max ${MAX_WATCHLIST_ENTRIES} alamat.`,
+          error: `Watchlist is full — max ${MAX_WATCHLIST_ENTRIES} addresses.`,
         };
       }
       const cleanLabel =

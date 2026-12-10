@@ -11,7 +11,7 @@ export default function SkeletonRow({ className = '' }: SkeletonRowProps) {
   return (
     <div
       className={`rounded-lg border border-line bg-bg p-4 ${className}`}
-      aria-label="Memuat…"
+      aria-label="Loading…"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">

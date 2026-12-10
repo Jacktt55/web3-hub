@@ -61,6 +61,7 @@ import {
   formatUnits,
   formatUsd,
   isAddress,
+  roundToCents,
   shortenAddress,
 } from './lib/format';
 import { findWatch, prepareRevokeTx } from './lib/live';
@@ -195,13 +196,13 @@ export default function App() {
   /** Share card ("Export Flex Card") modal on Overview. */
   const [shareCardOpen, setShareCardOpen] = useState(false);
   /**
-   * Manual sync: re-stamps the "updated" clock + spins the icon.
-   * The live hook exposes no general refetch (only refreshApprovals),
-   * so the button re-reads approvals on demand and re-stamps the
-   * clock; the polling loops keep refreshing everything else on
-   * their own cadence.
+   * Manual sync: spin the icon and re-run every live refresh via the
+   * hook (live.refreshAll). Each successful refresh re-stamps
+   * live.lastUpdated, so the "updated" clock always reflects the
+   * actual last data update — no local timestamp override is kept,
+   * because a sticky override would freeze the clock at the click
+   * time and shadow the polling updates forever.
    */
-  const [manualSyncAt, setManualSyncAt] = useState<Date | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [tokenSimAmount, setTokenSimAmount] = useState('1');
   const [poolSimAmount, setPoolSimAmount] = useState('1000');
@@ -263,7 +264,7 @@ export default function App() {
     if (isConnected && wagmiAddress && lastConnectedRef.current !== wagmiAddress) {
       lastConnectedRef.current = wagmiAddress;
       showToast(
-        `Wallet terhubung: ${shortenAddress(wagmiAddress)}${wagmiChainId ? ` · ${chainIdToName(wagmiChainId) ?? `chain ${wagmiChainId}`}` : ''}.`,
+        `Wallet connected: ${shortenAddress(wagmiAddress)}${wagmiChainId ? ` · ${chainIdToName(wagmiChainId) ?? `chain ${wagmiChainId}`}` : ''}.`,
         'success',
       );
     }
@@ -297,7 +298,7 @@ export default function App() {
     if (isRevokeConfirmed && revokeHash) {
       setRevokeSend({ status: 'success', hash: revokeHash });
       showToast(
-        `Revoke terkirim: ${revokeHash.slice(0, 10)}…${revokeHash.slice(-8)}.`,
+        `Revoke sent: ${revokeHash.slice(0, 10)}…${revokeHash.slice(-8)}.`,
         'success',
       );
       live.refreshApprovals();
@@ -528,9 +529,12 @@ export default function App() {
     const valued = portfolioRows.filter(
       (r) => r.priceUsd !== undefined && r.change24h !== undefined,
     );
-    const total = portfolioRows.reduce(
-      (s, r) => s + (r.priceUsd !== undefined ? r.balance * r.priceUsd : 0),
-      0,
+    const total = roundToCents(
+      portfolioRows.reduce(
+        (s, r) =>
+          s + (r.priceUsd !== undefined ? r.balance * r.priceUsd : 0),
+        0,
+      ),
     );
     const denom = valued.reduce(
       (s, r) => s + r.balance * (r.priceUsd ?? 0),
@@ -729,12 +733,11 @@ export default function App() {
     handleApplyWallet(DEMO_ADDRESS);
   }
 
-  /** Manual sync: spin the icon, re-stamp the clock, re-read approvals. */
+  /** Manual sync: spin the icon and re-run every live refresh. */
   function handleManualSync(): void {
     if (syncing) return;
     setSyncing(true);
-    setManualSyncAt(new Date());
-    live.refreshApprovals();
+    live.refreshAll();
     window.setTimeout(() => setSyncing(false), 800);
   }
 
@@ -858,12 +861,12 @@ export default function App() {
             />
             <span>
               {live.live
-                ? `Live · updated ${(manualSyncAt ?? live.lastUpdated)?.toLocaleTimeString('en-GB') ?? '—'}`
+                ? `Live · updated ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
                 : live.pricesCached || live.gasCached
                   ? 'Cached · stored data in use (rate-limit / offline)'
                   : 'Waiting for first live data…'}
             </span>
-            {/* Manual sync — spins, re-stamps the clock, re-reads approvals. */}
+            {/* Manual sync — spins and re-runs every live refresh. */}
             <button
               onClick={handleManualSync}
               disabled={syncing}
@@ -1104,7 +1107,9 @@ export default function App() {
                   sub={
                     bestPool
                       ? `Top pool · ${bestPool.protocol} · ${bestPool.pair} · TVL $${formatCompact(bestPool.tvlUsd)} · ${bestPool.risk} risk`
-                      : 'No pools'
+                      : live.yields.length === 0
+                        ? 'Pool data unavailable — check connection'
+                        : 'No verified pools available'
                   }
                   icon={Percent}
                   info={APY_INFO}
@@ -1116,7 +1121,9 @@ export default function App() {
                   }
                   sub={
                     securityScore === null
-                      ? 'Enter a wallet to see your score'
+                      ? activeWallet !== null
+                        ? 'Checking approvals…'
+                        : 'Enter a wallet to see your score'
                       : approvalExposure !== null
                         ? `${approvalExposure.count} active approval${approvalExposure.count === 1 ? '' : 's'} · ${mask(formatUsd(approvalExposure.atRisk))} at risk`
                         : securityScore >= 80
@@ -1552,7 +1559,7 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">Kontrak</dt>
+                <dt className="text-muted">Contract</dt>
                 <dd>
                   {drawer.row.contract ? (
                     <CopyAddressButton address={drawer.row.contract} />
@@ -1564,7 +1571,7 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Saldo</dt>
+                <dt className="text-muted">Balance</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {mask(
                     drawer.row.balance.toLocaleString('en-US', {
@@ -1583,7 +1590,7 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Nilai</dt>
+                <dt className="text-muted">Value</dt>
                 <dd className="font-mono tabular-nums text-white">
                   {drawer.row.priceUsd !== undefined
                     ? mask(
@@ -1620,7 +1627,7 @@ export default function App() {
                     setTokenSimAmount(e.target.value.replace(/[^0-9.]/g, ''))
                   }
                   inputMode="decimal"
-                  aria-label={`Jumlah ${drawer.row.symbol}`}
+                  aria-label={`Amount of ${drawer.row.symbol}`}
                   className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                 />
                 <span className="font-mono text-sm text-muted">

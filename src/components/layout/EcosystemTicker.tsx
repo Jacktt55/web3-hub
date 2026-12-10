@@ -5,7 +5,15 @@
  * marquee library: the track holds two identical pill sets and
  * translates -50% for a seamless loop; hover pauses smoothly.
  * Presentational only — the pills are labels, not links.
+ *
+ * Pause is driven BOTH by CSS (.ticker:hover .ticker-track) and by
+ * React state (onMouseEnter/Leave sets animationPlayState inline):
+ * the CSS selector chain was verified correct, but the inline state
+ * makes the pause independent of any cascade quirk, so hovering
+ * anywhere over the strip always pauses and leaving always resumes
+ * without a jump (play-state never resets the transform).
  */
+import { useState } from 'react';
 const PILLS: { label: string; guard?: boolean }[] = [
   { label: 'Ethereum Mainnet' },
   { label: 'Base L2' },
@@ -40,12 +48,18 @@ function PillSet({ hidden }: { hidden?: boolean }) {
 }
 
 export default function EcosystemTicker() {
+  const [paused, setPaused] = useState(false);
   return (
     <div
       className="ticker overflow-hidden border-y border-line/60 py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]"
       aria-label="Supported networks and status"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
     >
-      <div className="ticker-track flex w-max items-center">
+      <div
+        className="ticker-track flex w-max items-center"
+        style={{ animationPlayState: paused ? 'paused' : 'running' }}
+      >
         <PillSet />
         <PillSet hidden />
       </div>
