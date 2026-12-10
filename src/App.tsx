@@ -36,8 +36,10 @@ import NftLookup from './features/nft/NftLookup';
 import MintPassCard from './features/nft/MintPassCard';
 import ContractScanner from './features/security/ContractScanner';
 import ApprovalList from './features/security/ApprovalList';
+import CalldataDecoder from './components/CalldataDecoder';
 import ActivityLog from './features/activity/ActivityLog';
 import { useLiveData } from './hooks/useLiveData';
+import { useAggregatedData } from './hooks/useAggregatedData';
 import { CHAINS, DEMO_NFTS, MINT_PASSES, bestApy, chainInfo } from './data';
 import {
   formatCompact,
@@ -50,6 +52,10 @@ import {
 import { findWatch, prepareRevokeTx } from './lib/live';
 import { DEMO_ADDRESS } from './lib/demo';
 import { usePrivacy } from './lib/privacy';
+import {
+  resolveActiveWallets,
+  useWatchlist,
+} from './lib/watchlist';
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName } from './lib/wagmi';
 import type { TxSendState } from './components/layout/TxPreviewModal';
@@ -203,8 +209,32 @@ export default function App() {
     isConnected,
   } = useAccount();
   const { disconnect } = useDisconnect();
+
+  /**
+   * Multi-wallet watchlist — saved addresses + selection (connected /
+   * single entry / all aggregated). The resolved list is what every
+   * view reads; the first entry is the "primary" wallet for the
+   * single-wallet live hook (prices, gas, yields, Alchemy).
+   */
+  const watchlist = useWatchlist();
+  const activeWallets = useMemo(
+    () =>
+      resolveActiveWallets(watchlist.selection, {
+        connectedAddress: (wagmiAddress as Address | undefined) ?? null,
+        manualAddress: wallet,
+        entries: watchlist.entries,
+      }),
+    [watchlist.selection, watchlist.entries, wagmiAddress, wallet],
+  );
   const activeWallet: Address | null =
-    (wagmiAddress as Address | undefined) ?? wallet;
+    activeWallets[0]?.address ?? null;
+  /** True when "All Wallets" is selected and 2+ wallets exist. */
+  const isAggregated =
+    watchlist.selection.kind === 'all' && activeWallets.length > 1;
+  const aggregated = useAggregatedData(
+    isAggregated ? activeWallets : [],
+    isAggregated,
+  );
 
   const live = useLiveData(activeWallet, {
     connected: isConnected,
@@ -296,19 +326,22 @@ export default function App() {
   }, []);
 
   /** KPI shimmer: on while a wallet is set but no balance read has landed yet. */
+  const balancesPending = isAggregated
+    ? aggregated.loading
+    : live.nativeBalances === null && live.tokenBalances === null;
   useEffect(() => {
     if (activeWallet === null) {
       setKpiLoading(false);
       return;
     }
-    if (live.nativeBalances !== null || live.tokenBalances !== null) {
+    if (!balancesPending) {
       setKpiLoading(false);
       return;
     }
     setKpiLoading(true);
     const t = window.setTimeout(() => setKpiLoading(false), 12000);
     return () => window.clearTimeout(t);
-  }, [activeWallet, live.nativeBalances, live.tokenBalances]);
+  }, [activeWallet, balancesPending]);
 
   function showToast(message: string, kind: ToastData['kind'] = 'info'): void {
     setToast({ id: Date.now(), message, kind });
@@ -317,6 +350,61 @@ export default function App() {
   /** Merged portfolio rows: native balances + ERC-20 watchlist balances. */
   const portfolioRows = useMemo<PortfolioRow[]>(() => {
     if (!activeWallet) return [];
+    // Aggregated mode: summed balances across all watched wallets,
+    // with per-wallet attribution badges on each row. Alchemy overlay
+    // is skipped here — it only covers the connected wallet.
+    if (isAggregated) {
+      if (!aggregated.native || !aggregated.tokens) return [];
+      const rows: PortfolioRow[] = [];
+      for (const n of aggregated.native) {
+        const chain = chainInfo(n.chain);
+        rows.push({
+          id: `native-${n.chain}`,
+          symbol: chain.nativeSymbol,
+          name: `${chain.name} (native)`,
+          chain: n.chain,
+          balance: Number(formatUnits(n.balance, 18)),
+          priceUsd: live.prices?.[chain.nativeSymbol],
+          change24h: live.changes?.[chain.nativeSymbol],
+          holders: n.holders.map((h) => ({
+            address: h.address,
+            label: h.label,
+            balance: Number(formatUnits(h.balance, 18)),
+          })),
+        });
+      }
+      for (const t of aggregated.tokens) {
+        const isStable = t.token === 'USDT' || t.token === 'USDC';
+        const priceSymbol = t.token === 'WETH' ? 'ETH' : t.token;
+        rows.push({
+          id: `token-${t.token}-${t.chain}`,
+          symbol: t.token,
+          name:
+            t.token === 'WETH'
+              ? 'Wrapped Ether'
+              : t.token === 'USDT'
+                ? 'Tether'
+                : t.token === 'USDC'
+                  ? 'USD Coin'
+                  : t.token,
+          chain: t.chain,
+          balance: Number(formatUnits(t.balance, t.decimals)),
+          priceUsd: isStable
+            ? (live.prices?.USDT ?? 1)
+            : live.prices?.[priceSymbol],
+          change24h: isStable
+            ? (live.changes?.USDT ?? 0)
+            : live.changes?.[priceSymbol],
+          contract: t.tokenAddress as Address,
+          holders: t.holders.map((h) => ({
+            address: h.address,
+            label: h.label,
+            balance: Number(formatUnits(h.balance, t.decimals)),
+          })),
+        });
+      }
+      return rows;
+    }
     const rows: PortfolioRow[] = [];
     for (const b of live.nativeBalances ?? []) {
       const chain = chainInfo(b.chain);
@@ -397,6 +485,9 @@ export default function App() {
     return rows;
   }, [
     activeWallet,
+    isAggregated,
+    aggregated.native,
+    aggregated.tokens,
     live.nativeBalances,
     live.tokenBalances,
     live.alchemyTokens,
@@ -408,9 +499,13 @@ export default function App() {
   const tableRows =
     activeWallet === null
       ? []
-      : live.nativeBalances === null && live.tokenBalances === null
-        ? null
-        : portfolioRows;
+      : isAggregated
+        ? aggregated.native === null && aggregated.tokens === null
+          ? null
+          : portfolioRows
+        : live.nativeBalances === null && live.tokenBalances === null
+          ? null
+          : portfolioRows;
 
   const portfolioStats = useMemo(() => {
     const valued = portfolioRows.filter(
@@ -440,32 +535,51 @@ export default function App() {
 
   const bestPool = useMemo(() => bestApy(live.yields), [live.yields]);
 
+  /**
+   * Effective approvals: in aggregated mode the union across all
+   * watched wallets (each row tagged with its owner); otherwise the
+   * single-wallet live read.
+   */
+  const effectiveApprovals = isAggregated
+    ? aggregated.approvals
+    : live.approvals;
+  const effectiveApprovalsLive = isAggregated
+    ? aggregated.approvals !== null
+    : live.approvalsLive;
+
   /** Health score from live approvals: 100 minus penalties. */
   const securityScore = useMemo(() => {
-    if (!activeWallet || !live.approvalsLive || live.approvals === null) {
+    if (
+      !activeWallet ||
+      !effectiveApprovalsLive ||
+      effectiveApprovals === null
+    ) {
       return null;
     }
     let score = 100;
-    for (const a of live.approvals) {
+    for (const a of effectiveApprovals) {
       if (a.allowance === 'Unlimited') score -= 20;
       if (a.risk === 'medium') score -= 10;
       if (a.risk === 'high' || a.risk === 'critical') score -= 25;
     }
     return Math.max(0, score);
-  }, [activeWallet, live.approvals, live.approvalsLive]);
+  }, [activeWallet, effectiveApprovals, effectiveApprovalsLive]);
 
   const riskyApprovals = useMemo(
     () =>
-      (live.approvals ?? []).filter(
+      (effectiveApprovals ?? []).filter(
         (a) =>
           a.risk === 'medium' || a.risk === 'high' || a.risk === 'critical',
       ).length,
-    [live.approvals],
+    [effectiveApprovals],
   );
 
   function handleApplyWallet(address: Address): void {
     setWallet(address);
     window.localStorage.setItem('web3hub-wallet', address);
+    // A manually applied address is the "connected" source — the
+    // switcher follows it so the views stay in sync.
+    watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
     showToast(
       `Wallet aktif: ${address.slice(0, 6)}…${address.slice(-4)}.`,
@@ -477,6 +591,7 @@ export default function App() {
     if (isConnected) disconnect();
     setWallet(null);
     window.localStorage.removeItem('web3hub-wallet');
+    watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
     showToast('Wallet diputuskan.');
   }
@@ -501,7 +616,10 @@ export default function App() {
     try {
       const nativePrice =
         live.prices?.[watch.chain === 'bsc' ? 'BNB' : 'ETH'] ?? 0;
-      const tx = await prepareRevokeTx(watch, nativePrice, activeWallet);
+      // In aggregated mode the revoke must come from the wallet that
+      // actually owns the approval, not the primary wallet.
+      const from = approval.walletAddress ?? activeWallet;
+      const tx = await prepareRevokeTx(watch, nativePrice, from);
       setRevokeTarget({
         tokenAddress: watch.tokenAddress as Address,
         spenderAddress: watch.spenderAddress as Address,
@@ -582,8 +700,18 @@ export default function App() {
           onQueryChange={setQuery}
           gasFees={live.gas}
           gasLive={live.gasLive}
-          wallet={activeWallet}
-          chainName={chainIdToName(wagmiChainId)}
+          watchlist={{
+            entries: watchlist.entries,
+            selection: watchlist.selection,
+            connectedAddress: (wagmiAddress as Address | undefined) ?? null,
+            manualAddress: wallet,
+            isConnected,
+            onSelect: watchlist.select,
+            onAdd: watchlist.addEntry,
+            onRemove: watchlist.removeEntry,
+            onRename: watchlist.renameEntry,
+            onOpenWalletModal: () => setWalletModalOpen(true),
+          }}
           onWalletClick={() => setWalletModalOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
           onRefresh={() => {
@@ -765,7 +893,7 @@ export default function App() {
                   Peringatan Keamanan
                 </h2>
                 <p className="text-sm text-muted">
-                  {wallet === null
+                  {activeWallet === null
                     ? 'Masukkan alamat wallet kamu di Security Scanner untuk memeriksa approval berisiko.'
                     : riskyApprovals === 0
                       ? 'Tidak ada approval berisiko dari watchlist token × spender untuk wallet ini.'
@@ -973,23 +1101,29 @@ export default function App() {
           )}
 
           {view === 'security' && (
-            <div className="grid items-start gap-5 xl:grid-cols-2">
-              <ContractScanner />
-              {activeWallet ? (
-                <ApprovalList
-                  approvals={live.approvals}
-                  approvalsLive={live.approvalsLive}
-                  risks={live.approvalRisks}
-                  isConnected={isConnected}
-                  onRevokeRequest={(a) => void handleRevokeRequest(a)}
-                />
-              ) : (
-                <DemoEmptyState
-                  onTryDemo={handleTryDemo}
-                  onConnect={() => setWalletModalOpen(true)}
-                  title="Approval Checker — jelajahi tanpa wallet"
-                />
-              )}
+            <div className="space-y-5">
+              <div className="grid items-start gap-5 xl:grid-cols-2">
+                <ContractScanner />
+                {activeWallet ? (
+                  <ApprovalList
+                    approvals={effectiveApprovals}
+                    approvalsLive={effectiveApprovalsLive}
+                    risks={live.approvalRisks}
+                    isConnected={isConnected}
+                    connectedAddress={
+                      (wagmiAddress as Address | undefined) ?? null
+                    }
+                    onRevokeRequest={(a) => void handleRevokeRequest(a)}
+                  />
+                ) : (
+                  <DemoEmptyState
+                    onTryDemo={handleTryDemo}
+                    onConnect={() => setWalletModalOpen(true)}
+                    title="Approval Checker — jelajahi tanpa wallet"
+                  />
+                )}
+              </div>
+              <CalldataDecoder />
             </div>
           )}
 

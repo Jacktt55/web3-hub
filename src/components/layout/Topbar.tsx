@@ -1,9 +1,11 @@
-import { Command, Eye, EyeOff, Menu, RefreshCw, Search, Wallet } from 'lucide-react';
+import { Command, Eye, EyeOff, Menu, RefreshCw, Search } from 'lucide-react';
 import { GAS_FEES } from '../../data';
-import { shortenAddress } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
-import type { Address, GasFee, View } from '../../types';
+import type { GasFee, View } from '../../types';
+import WalletSwitcher, {
+  type WalletSwitcherProps,
+} from './WalletSwitcher';
 
 interface TopbarProps {
   view: View;
@@ -15,10 +17,9 @@ interface TopbarProps {
   gasFees?: readonly GasFee[];
   /** True when at least one gas row comes from a live RPC read. */
   gasLive?: boolean;
-  /** Active wallet address, null when no wallet is entered yet. */
-  wallet: Address | null;
-  /** Connected chain name (wagmi), shown next to the address. */
-  chainName?: string | null;
+  /** Multi-wallet watchlist state + actions for the switcher pill. */
+  watchlist: WalletSwitcherProps;
+  /** Opens the Connect Wallet modal. */
   onWalletClick: () => void;
   /** Opens the quick command palette (Ctrl+K / Cmd+K). */
   onOpenPalette: () => void;
@@ -47,8 +48,7 @@ export default function Topbar({
   onMenuClick,
   gasFees = GAS_FEES,
   gasLive = false,
-  wallet,
-  chainName,
+  watchlist,
   onWalletClick,
   onOpenPalette,
 }: TopbarProps) {
@@ -147,31 +147,8 @@ export default function Topbar({
           <span className="hidden sm:inline">Segarkan</span>
         </button>
 
-        {wallet ? (
-          <button
-            onClick={onWalletClick}
-            title="Ganti alamat wallet (hanya membaca data publik on-chain)"
-            className="flex items-center gap-1.5 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
-          >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-profit" />
-            {chainName && (
-              <span className="hidden text-muted sm:inline">
-                {chainName} ·
-              </span>
-            )}
-            {shortenAddress(wallet)}
-            <Wallet className="h-3.5 w-3.5 text-muted" />
-          </button>
-        ) : (
-          <button
-            onClick={onWalletClick}
-            title="Masukkan alamat wallet untuk membaca data publik on-chain"
-            className="flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-accent/20 transition-colors hover:bg-blue-600"
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            Connect Wallet
-          </button>
-        )}
+        {/* Multi-wallet switcher — connected / watchlist / aggregated. */}
+        <WalletSwitcher {...watchlist} onOpenWalletModal={onWalletClick} />
       </div>
     </header>
   );

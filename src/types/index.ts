@@ -142,6 +142,13 @@ export interface TokenApproval {
   allowance: string;
   risk: RiskLevel;
   lastUsed: string; // ISO 8601
+  /**
+   * Aggregated mode only: which watched wallet holds this approval.
+   * Absent in single-wallet mode (the approval belongs to the active
+   * wallet by definition).
+   */
+  walletAddress?: Address;
+  walletLabel?: string;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,0 +1,428 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Layers,
+  Pencil,
+  Plus,
+  Trash2,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { shortenAddress } from '../../lib/format';
+import type {
+  AddEntryResult,
+  WatchlistEntry,
+  WatchlistSelection,
+} from '../../lib/watchlist';
+import type { Address } from '../../types';
+
+export interface WalletSwitcherProps {
+  entries: WatchlistEntry[];
+  selection: WatchlistSelection;
+  /** wagmi connected address, null when no wallet is connected. */
+  connectedAddress: Address | null;
+  /** Manual address typed in the Wallet modal, null when none. */
+  manualAddress: Address | null;
+  isConnected: boolean;
+  onSelect: (selection: WatchlistSelection) => void;
+  onAdd: (address: string, label: string) => AddEntryResult;
+  onRemove: (id: string) => void;
+  onRename: (id: string, label: string) => void;
+  /** Opens the Connect Wallet modal. */
+  onOpenWalletModal: () => void;
+}
+
+/**
+ * Compact wallet switcher pill in the top header. One click switches
+ * between the connected browser wallet, any saved watchlist address
+ * (with rename / delete), and the aggregated "All Wallets" mode —
+ * plus a quick inline form to add a new address + label.
+ */
+export default function WalletSwitcher({
+  entries,
+  selection,
+  connectedAddress,
+  manualAddress,
+  isConnected,
+  onSelect,
+  onAdd,
+  onRemove,
+  onRename,
+  onOpenWalletModal,
+}: WalletSwitcherProps) {
+  const [open, setOpen] = useState(false);
+  const [newAddress, setNewAddress] = useState('');
+  const [newLabel, setNewLabel] = useState('');
+  const [addError, setAddError] = useState('');
+  const [addOk, setAddOk] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Close on Escape.
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent): void {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open ]);
+
+  const totalWallets =
+    new Set(
+      [
+        connectedAddress,
+        manualAddress,
+        ...entries.map((e) => e.address),
+      ]
+        .filter((a): a is Address => a !== null)
+        .map((a) => a.toLowerCase()),
+    ).size;
+
+  const selectedEntry =
+    selection.kind === 'entry'
+      ? (entries.find((e) => e.id === selection.entryId) ?? null)
+      : null;
+
+  const pillLabel =
+    selection.kind === 'all'
+      ? 'All Wallets'
+      : selectedEntry
+        ? selectedEntry.label
+        : connectedAddress
+          ? 'Connected Wallet'
+          : manualAddress
+            ? 'Manual Wallet'
+            : 'Connect Wallet';
+
+  const pillAddress =
+    selection.kind === 'all'
+      ? `${totalWallets} wallet`
+      : selectedEntry
+        ? shortenAddress(selectedEntry.address)
+        : connectedAddress
+          ? shortenAddress(connectedAddress)
+          : manualAddress
+            ? shortenAddress(manualAddress)
+            : null;
+
+  const isActive = (kind: WatchlistSelection['kind'], id?: string): boolean => {
+    if (selection.kind !== kind) return false;
+    if (kind === 'entry') return selectedEntry?.id === id;
+    return true;
+  };
+
+  function handleAdd(): void {
+    const res = onAdd(newAddress, newLabel);
+    if (!res.ok) {
+      setAddError(res.error);
+      setAddOk('');
+      return;
+    }
+    setAddError('');
+    setAddOk(`"${res.entry.label}" ditambahkan ke watchlist.`);
+    setNewAddress('');
+    setNewLabel('');
+  }
+
+  function commitRename(id: string): void {
+    if (renameValue.trim() !== '') onRename(id, renameValue);
+    setRenamingId(null);
+  }
+
+  return (
+    <div ref={panelRef} className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="true"
+        aria-expanded={open}
+        title="Ganti wallet aktif — connected, watchlist, atau semua wallet"
+        className="flex items-center gap-1.5 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
+      >
+        {selection.kind === 'all' ? (
+          <Layers className="h-3.5 w-3.5 shrink-0 text-accent-2" />
+        ) : (
+          <span className="h-2 w-2 shrink-0 rounded-full bg-profit" />
+        )}
+        <span className="hidden max-w-[110px] truncate font-sans font-semibold sm:inline">
+          {pillLabel}
+        </span>
+        {pillAddress && (
+          <span className="hidden text-muted md:inline">{pillAddress}</span>
+        )}
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <>
+          <button
+            aria-label="Tutup pemilih wallet"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-black/40"
+          />
+          <div className="absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+            <div className="border-b border-line px-4 py-3">
+              <p className="text-sm font-bold text-white">Wallet aktif</p>
+              <p className="text-xs text-muted">
+                Ganti sumber data — semua tampilan mengikuti pilihan ini.
+              </p>
+            </div>
+
+            <div className="max-h-[50vh] overflow-y-auto p-2">
+              {/* Connected browser wallet */}
+              {isConnected && connectedAddress ? (
+                <button
+                  onClick={() => {
+                    onSelect({ kind: 'connected' });
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                    isActive('connected') ? 'bg-accent/10' : ''
+                  }`}
+                >
+                  <Wallet className="h-4 w-4 shrink-0 text-profit" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      Connected Wallet
+                      {isActive('connected') && (
+                        <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
+                          aktif
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate font-mono text-xs text-muted">
+                      {shortenAddress(connectedAddress, 6)}
+                    </span>
+                  </span>
+                  {isActive('connected') && (
+                    <Check className="h-4 w-4 shrink-0 text-profit" />
+                  )}
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenWalletModal();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      Connect browser wallet…
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      MetaMask / wallet browser via wagmi
+                    </span>
+                  </span>
+                </button>
+              )}
+
+              {/* All wallets (aggregated) — only when 2+ wallets exist */}
+              {totalWallets >= 2 && (
+                <button
+                  onClick={() => {
+                    onSelect({ kind: 'all' });
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                    isActive('all') ? 'bg-accent/10' : ''
+                  }`}
+                >
+                  <Layers className="h-4 w-4 shrink-0 text-accent-2" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      All Wallets (Aggregated)
+                      {isActive('all') && (
+                        <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
+                          aktif
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      Gabungan {totalWallets} wallet — Net Worth, token,
+                      dan approval digabung
+                    </span>
+                  </span>
+                  {isActive('all') && (
+                    <Check className="h-4 w-4 shrink-0 text-profit" />
+                  )}
+                </button>
+              )}
+
+              {/* Saved watchlist addresses */}
+              {entries.length > 0 && (
+                <>
+                  <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    Watchlist · {entries.length}
+                  </p>
+                  {entries.map((e) => {
+                    const active = isActive('entry', e.id);
+                    return (
+                      <div
+                        key={e.id}
+                        className={`flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-2 ${
+                          active ? 'bg-accent/10' : ''
+                        }`}
+                      >
+                        <button
+                          onClick={() => {
+                            onSelect({ kind: 'entry', entryId: e.id });
+                            setOpen(false);
+                          }}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-1 text-left"
+                        >
+                          <Wallet className="h-4 w-4 shrink-0 text-muted" />
+                          <span className="min-w-0 flex-1">
+                            {renamingId === e.id ? (
+                              <span
+                                className="block"
+                                onClick={(ev) => ev.stopPropagation()}
+                              >
+                                <input
+                                  value={renameValue}
+                                  autoFocus
+                                  onChange={(ev) =>
+                                    setRenameValue(ev.target.value)
+                                  }
+                                  onKeyDown={(ev) => {
+                                    if (ev.key === 'Enter')
+                                      commitRename(e.id);
+                                    if (ev.key === 'Escape')
+                                      setRenamingId(null);
+                                  }}
+                                  onBlur={() => commitRename(e.id)}
+                                  aria-label="Nama baru"
+                                  className="w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-ink focus:border-accent focus:outline-none"
+                                />
+                              </span>
+                            ) : (
+                              <span className="block truncate text-sm font-semibold text-white">
+                                {e.label}
+                                {active && (
+                                  <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
+                                    aktif
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                            <span className="block truncate font-mono text-xs text-muted">
+                              {shortenAddress(e.address, 6)}
+                            </span>
+                          </span>
+                          {active && (
+                            <Check className="h-4 w-4 shrink-0 text-profit" />
+                          )}
+                        </button>
+                        <span className="flex shrink-0 items-center">
+                          <button
+                            onClick={() => {
+                              setRenameValue(e.label);
+                              setRenamingId(e.id);
+                            }}
+                            title={`Ubah nama "${e.label}"`}
+                            aria-label={`Ubah nama ${e.label}`}
+                            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => onRemove(e.id)}
+                            title={`Hapus "${e.label}" dari watchlist`}
+                            aria-label={`Hapus ${e.label}`}
+                            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
+              {/* Quick add form */}
+              <div className="mt-2 border-t border-line px-3 pb-1 pt-3">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Tambah ke watchlist
+                </p>
+                <div className="space-y-2">
+                  <input
+                    value={newAddress}
+                    onChange={(e) => {
+                      setNewAddress(e.target.value);
+                      setAddError('');
+                      setAddOk('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAdd();
+                    }}
+                    type="text"
+                    spellCheck={false}
+                    placeholder="0x… alamat EVM"
+                    aria-label="Alamat EVM baru"
+                    className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      value={newLabel}
+                      onChange={(e) => {
+                        setNewLabel(e.target.value);
+                        setAddError('');
+                        setAddOk('');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAdd();
+                      }}
+                      type="text"
+                      spellCheck={false}
+                      placeholder="Label, mis. Whale Watch"
+                      aria-label="Label alamat"
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                    />
+                    <button
+                      onClick={handleAdd}
+                      className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Tambah
+                    </button>
+                  </div>
+                  {addError !== '' && (
+                    <p className="text-xs text-loss">{addError}</p>
+                  )}
+                  {addOk !== '' && (
+                    <p className="text-xs text-profit">{addOk}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-line px-4 py-2.5">
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  onOpenWalletModal();
+                }}
+                className="text-xs font-semibold text-accent hover:underline"
+              >
+                Open Connect Wallet…
+              </button>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Tutup"
+                className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

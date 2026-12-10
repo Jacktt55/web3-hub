@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { chainInfo } from '../../data';
-import { formatPct, formatUsd } from '../../lib/format';
+import { formatPct, formatUsd, shortenAddress } from '../../lib/format';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
@@ -21,6 +21,11 @@ export interface PortfolioRow {
   change24h?: number;
   /** ERC-20 contract address; undefined for native assets. */
   contract?: Address;
+  /**
+   * Aggregated mode only: which watched wallets hold this asset, with
+   * their per-wallet amounts. Absent in single-wallet mode.
+   */
+  holders?: { address: Address; label: string; balance: number }[];
 }
 
 interface PortfolioTableProps {
@@ -197,6 +202,24 @@ export default function PortfolioTable({
                         <span className="block text-xs text-muted">
                           {r.name}
                         </span>
+                        {r.holders && r.holders.length > 1 && (
+                          <span className="mt-1.5 flex flex-wrap gap-1">
+                            {r.holders.slice(0, 3).map((h) => (
+                              <span
+                                key={h.address}
+                                title={`${h.label} — ${h.address}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                              >
+                                {h.label} · {shortenAddress(h.address)}
+                              </span>
+                            ))}
+                            {r.holders.length > 3 && (
+                              <span className="inline-flex items-center rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
+                                +{r.holders.length - 3} lagi
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </span>
                     </span>
                   </td>

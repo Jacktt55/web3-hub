@@ -1,8 +1,8 @@
 import { chainInfo } from '../../data';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, shortenAddress } from '../../lib/format';
 import { findWatch, type ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
-import type { TokenApproval } from '../../types';
+import type { Address, TokenApproval } from '../../types';
 import Badge from '../../components/ui/Badge';
 import CopyAddressButton from '../../components/ui/CopyAddressButton';
 import SkeletonRow from '../../components/ui/SkeletonRow';
@@ -24,6 +24,12 @@ interface ApprovalListProps {
   risks?: Record<string, ContractRiskResult | null> | null;
   /** True when a real wallet is connected via wagmi (revoke can send). */
   isConnected?: boolean;
+  /**
+   * Connected wagmi address. In aggregated mode a revoke is only
+   * possible when the approval's wallet IS this address — approvals
+   * belonging to other watched wallets stay read-only.
+   */
+  connectedAddress?: Address | null;
   /** Opens the revoke preview for this approval (preview only). */
   onRevokeRequest: (approval: TokenApproval) => void;
 }
@@ -41,6 +47,7 @@ export default function ApprovalList({
   approvalsLive,
   risks = null,
   isConnected = false,
+  connectedAddress = null,
   onRevokeRequest,
 }: ApprovalListProps) {
   const { mask } = usePrivacy();
@@ -107,6 +114,19 @@ export default function ApprovalList({
               ? (risks?.[watch.tokenAddress.toLowerCase()] ?? null)
               : null;
             const honeypot = risk?.goplus?.isHoneypot ?? null;
+            // In aggregated mode the revoke can only come from the
+            // wallet that actually owns the approval.
+            const ownsApproval =
+              !a.walletAddress ||
+              connectedAddress === null ||
+              a.walletAddress.toLowerCase() ===
+                connectedAddress.toLowerCase();
+            const canRevoke = isConnected && ownsApproval;
+            const revokeHint = !isConnected
+              ? 'Connect owner wallet to revoke — mode baca-saja tidak bisa mengirim transaksi.'
+              : !ownsApproval
+                ? `Approval ini milik ${a.walletLabel ?? 'wallet lain'} — hubungkan wallet itu untuk revoke.`
+                : 'Kirim approve(spender, 0) dari wallet yang terhubung';
             return (
               <li
                 key={a.id}
@@ -114,8 +134,13 @@ export default function ApprovalList({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-white">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
                       {a.token} → {a.spender}
+                      {a.walletLabel && a.walletAddress && (
+                        <Badge variant="blue">
+                          {a.walletLabel} · {shortenAddress(a.walletAddress)}
+                        </Badge>
+                      )}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="inline-flex items-center gap-1">
@@ -178,20 +203,20 @@ export default function ApprovalList({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge variant={RISK_BADGE[a.risk]}>{a.risk}</Badge>
-                    {isConnected ? (
+                    {canRevoke ? (
                       <button
                         onClick={() => onRevokeRequest(a)}
-                        title="Kirim approve(spender, 0) dari wallet yang terhubung"
+                        title={revokeHint}
                         className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20"
                       >
                         Cabut
                       </button>
                     ) : (
-                      <Tooltip text="Connect owner wallet to revoke — mode baca-saja tidak bisa mengirim transaksi.">
+                      <Tooltip text={revokeHint}>
                         <span className="inline-flex">
                           <button
                             disabled
-                            aria-label="Connect owner wallet to revoke"
+                            aria-label={revokeHint}
                             className="cursor-not-allowed rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted opacity-70"
                           >
                             Cabut
