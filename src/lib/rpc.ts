@@ -99,8 +99,9 @@ export type TestRpcResult =
  * - invalid-url: malformed URL or non-http(s) scheme.
  * - timeout: the endpoint did not answer within 8s (AbortError).
  * - network: fetch itself threw — DNS failure, TLS failure, the
- *   host being down, or a browser CORS block. Browsers deliberately
- *   hide which of these it was, so the message says so.
+ *   host being down (e.g. a Cloudflare 525 SSL handshake failure),
+ *   or a browser CORS block. Browsers deliberately hide which of
+ *   these it was, so the message names them as possibilities.
  * - http: the endpoint answered with a non-2xx status (e.g. 525
  *   means the endpoint's server failed its SSL handshake and the
  *   endpoint looks down right now).
@@ -148,7 +149,7 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
     return {
       ok: false,
       error:
-        'Could not reach this endpoint — the request was blocked or the host is down. Browsers hide the exact cause; this is often a CORS block, a DNS failure, or a down endpoint.',
+        'Could not reach this endpoint — the request was blocked or the host is down. Browsers hide the exact cause; this is often a CORS block, a DNS failure, or a down endpoint — for example a Cloudflare 525 SSL handshake failure.',
       kind: 'network',
     };
   } finally {

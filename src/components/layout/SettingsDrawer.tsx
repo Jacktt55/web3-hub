@@ -148,10 +148,6 @@ export default function SettingsDrawer({
 
   const [rpcInput, setRpcInput] = useState('');
   const [rpcBusy, setRpcBusy] = useState(false);
-  const [rpcMessage, setRpcMessage] = useState<{
-    kind: 'ok' | 'error' | 'info';
-    text: string;
-  } | null>(null);
   /**
    * URL whose probe failed in a way that leaves it possibly usable
    * (network/CORS block, timeout, HTTP 5xx) — the drawer offers an
@@ -170,7 +166,6 @@ export default function SettingsDrawer({
   useEffect(() => {
     if (open) {
       setRpcInput(settings.customRpcUrl ?? '');
-      setRpcMessage(null);
       setRpcFailedUrl(null);
       setResetArmed(false);
       setResetDone(false);
@@ -198,23 +193,10 @@ export default function SettingsDrawer({
   async function handleSaveRpc(): Promise<void> {
     if (rpcBusy) return;
     setRpcBusy(true);
-    setRpcMessage(null);
     setRpcFailedUrl(null);
     const res = await applyCustomRpc(rpcInput.trim() === '' ? null : rpcInput);
     setRpcBusy(false);
-    if (res.ok) {
-      setRpcMessage({
-        kind: 'ok',
-        text:
-          rpcInput.trim() === ''
-            ? 'Using default public endpoints.'
-            : `Connected — Ethereum chain ${res.chainId ?? '?'}.`,
-      });
-    } else {
-      setRpcMessage({
-        kind: 'error',
-        text: res.error ?? 'Could not reach this endpoint.',
-      });
+    if (!res.ok) {
       // Network/CORS blocks, timeouts and HTTP 5xx leave the
       // endpoint possibly usable — offer to apply it anyway (the
       // reads fall back to the defaults if it fails).
@@ -222,6 +204,9 @@ export default function SettingsDrawer({
         setRpcFailedUrl(rpcInput.trim());
       }
     }
+    // The result message is rendered from the context RPC state
+    // (see rpcDetail below) — no second local copy, so the status
+    // line and the detail line can never disagree.
   }
 
   /** Apply a probe-failed URL anyway, clearly marked unverified. */
@@ -229,10 +214,6 @@ export default function SettingsDrawer({
     if (rpcBusy || rpcFailedUrl === null) return;
     applyCustomRpcUnverified(rpcFailedUrl);
     setRpcFailedUrl(null);
-    setRpcMessage({
-      kind: 'info',
-      text: 'Applied without verification — reads will fall back to the default endpoints if this one fails.',
-    });
   }
 
   async function handleResetRpc(): Promise<void> {
@@ -242,7 +223,6 @@ export default function SettingsDrawer({
     setRpcBusy(false);
     setRpcInput('');
     setRpcFailedUrl(null);
-    setRpcMessage({ kind: 'info', text: 'Using default public endpoints.' });
   }
 
   function handleAddWatchlist(): void {
@@ -284,7 +264,6 @@ export default function SettingsDrawer({
     setResetDone(true);
     setRpcInput('');
     setRpcFailedUrl(null);
-    setRpcMessage(null);
   }
 
   const dustValue =
@@ -293,6 +272,31 @@ export default function SettingsDrawer({
     settings.refreshInterval === 0
       ? 'manual'
       : String(settings.refreshInterval);
+
+  /**
+   * The full RPC status message, rendered exactly once in the detail
+   * line below the field. Derived from the persisted context state
+   * (rpcStatus / rpcError / rpcChainId) — not a second local copy —
+   * so it can never disagree with the short indicator next to
+   * Reset, and it survives the drawer being reopened. No detail
+   * line while testing; the short indicator covers that state.
+   */
+  const rpcDetail: { kind: 'ok' | 'error' | 'info'; text: string } | null =
+    rpcStatus === 'error' && rpcError !== null
+      ? { kind: 'error', text: rpcError }
+      : rpcStatus === 'ok'
+        ? {
+            kind: 'ok',
+            text: `Connected — Ethereum chain ${rpcChainId ?? '?'}.`,
+          }
+        : rpcStatus === 'unverified'
+          ? {
+              kind: 'info',
+              text: 'Applied without verification — reads will fall back to the default endpoints if this one fails.',
+            }
+          : rpcStatus === 'default'
+            ? { kind: 'info', text: 'Using default public endpoints.' }
+            : null;
 
   return (
     <DetailDrawer open={open} onClose={onClose} title="Settings">
@@ -394,7 +398,6 @@ export default function SettingsDrawer({
                 value={rpcInput}
                 onChange={(e) => {
                   setRpcInput(e.target.value);
-                  setRpcMessage(null);
                   setRpcFailedUrl(null);
                   // A stale probe error must not survive the user
                   // typing a new URL or emptying the field.
@@ -435,29 +438,30 @@ export default function SettingsDrawer({
                 Reset to Default
               </button>
               {rpcStatus === 'ok' && (
-                <span className="text-xs font-medium text-profit">
-                  Connected — chain {rpcChainId ?? '?'}
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-profit">
+                  <span className="h-1.5 w-1.5 rounded-full bg-profit" />
+                  Connected
                 </span>
               )}
               {rpcStatus === 'unverified' && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Applied without verification — falls back to defaults if
-                  it fails
+                  Unverified
                 </span>
               )}
               {rpcStatus === 'testing' && (
                 <span className="text-xs text-muted">Testing…</span>
               )}
               {rpcStatus === 'error' && (
-                <span className="text-xs font-medium text-loss">
-                  Using default endpoints
-                  {rpcError ? ` — ${rpcError}` : ''}
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-loss">
+                  <span className="h-1.5 w-1.5 rounded-full bg-loss" />
+                  Error
                 </span>
               )}
               {rpcStatus === 'default' && (
-                <span className="text-xs text-muted">
-                  Using default public endpoints
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                  <span className="h-1.5 w-1.5 rounded-full bg-muted" />
+                  Default
                 </span>
               )}
             </div>
@@ -477,17 +481,17 @@ export default function SettingsDrawer({
                 </span>
               </div>
             )}
-            {rpcMessage !== null && (
+            {rpcDetail !== null && (
               <p
                 className={`mt-1.5 text-xs ${
-                  rpcMessage.kind === 'error'
+                  rpcDetail.kind === 'error'
                     ? 'text-loss'
-                    : rpcMessage.kind === 'ok'
+                    : rpcDetail.kind === 'ok'
                       ? 'text-profit'
                       : 'text-muted'
                 }`}
               >
-                {rpcMessage.text}
+                {rpcDetail.text}
               </p>
             )}
             <p className="mt-1.5 text-xs text-muted">
