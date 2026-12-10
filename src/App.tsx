@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   ChevronRight,
+  Download,
   Percent,
   RefreshCw,
   Share2,
@@ -44,6 +45,7 @@ import GasTracker from './features/crypto/GasTracker';
 import YieldGrid, { poolAuditBadge } from './features/crypto/YieldGrid';
 import YieldSimulatorDrawer from './components/YieldSimulatorDrawer';
 import ShareCardModal from './components/ShareCardModal';
+import ExportReportModal from './components/ExportReportModal';
 import type { ShareCardAllocation } from './lib/shareCard';
 import NftGrid, { NftGridSkeleton } from './features/nft/NftGrid';
 import NftLookup from './features/nft/NftLookup';
@@ -203,6 +205,8 @@ export default function App() {
   const [simPool, setSimPool] = useState<YieldPool | null>(null);
   /** Share card ("Export Flex Card") modal on Overview. */
   const [shareCardOpen, setShareCardOpen] = useState(false);
+  /** Portfolio export & snapshots modal ("Export Report"). */
+  const [exportReportOpen, setExportReportOpen] = useState(false);
   /**
    * Manual sync: spin the icon and re-run every live refresh via the
    * hook (live.refreshAll). Each successful refresh re-stamps
@@ -257,6 +261,10 @@ export default function App() {
   /** True when "All Wallets" is selected and 2+ wallets exist. */
   const isAggregated =
     watchlist.selection.kind === 'all' && activeWallets.length > 1;
+  /** Human scope label used by exports and snapshots. */
+  const scopeLabel = isAggregated
+    ? `All Tracked Wallets · ${activeWallets.length} wallets`
+    : (activeWallets[0]?.label ?? 'No wallet');
   const aggregated = useAggregatedData(
     isAggregated ? activeWallets : [],
     isAggregated,
@@ -1018,13 +1026,22 @@ export default function App() {
                         changePct={portfolioStats.changePct}
                       />
                     )}
-                  <button
-                    onClick={() => setShareCardOpen(true)}
-                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
-                  >
-                    <Share2 className="h-4 w-4 text-accent" />
-                    Export Flex Card
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setShareCardOpen(true)}
+                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+                    >
+                      <Share2 className="h-4 w-4 text-accent" />
+                      Export Flex Card
+                    </button>
+                    <button
+                      onClick={() => setExportReportOpen(true)}
+                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+                    >
+                      <Download className="h-4 w-4 text-accent" />
+                      Export Report
+                    </button>
+                  </div>
                 </div>
 
                 {shareAllocation.length > 0 && (
@@ -1521,7 +1538,7 @@ export default function App() {
 
           {view === 'activity' && (
             <div className="space-y-6">
-              <ActivityLog />
+              <ActivityLog onExportReport={() => setExportReportOpen(true)} />
               <section className="bento-card rounded-xl border border-line bg-surface p-6">
               <h2 className="mb-1 text-base font-semibold text-white">
                 History in Explorer
@@ -1589,6 +1606,7 @@ export default function App() {
           setView('overview');
         }}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenExportReport={() => setExportReportOpen(true)}
       />
 
       <SettingsDrawer
@@ -1612,6 +1630,20 @@ export default function App() {
         securityScore={securityScore}
         chainCount={portfolioStats.chainCount}
         walletAddress={activeWallet}
+        onNotify={(message, kind) => showToast(message, kind ?? 'info')}
+      />
+
+      <ExportReportModal
+        open={exportReportOpen}
+        onClose={() => setExportReportOpen(false)}
+        rows={portfolioRows}
+        netWorthUsd={portfolioStats.hasPrice ? portfolioStats.total : null}
+        scopeLabel={scopeLabel}
+        isAggregated={isAggregated}
+        watchlist={watchlist.entries.map((e) => ({
+          label: e.label,
+          address: e.address,
+        }))}
         onNotify={(message, kind) => showToast(message, kind ?? 'info')}
       />
 

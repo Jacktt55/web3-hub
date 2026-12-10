@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Download } from 'lucide-react';
 import { DEMO_ACTIVITY, type ActivityKind } from '../../data/activity';
 import { usePrivacy } from '../../lib/privacy';
 import SegmentedControl from '../../components/ui/SegmentedControl';
@@ -33,7 +34,12 @@ function truncateHash(hash: string): string {
  * Filterable transaction history (demo rows, clearly labelled) —
  * quiet hairline-divided timeline list, one row per event.
  */
-export default function ActivityLog() {
+export default function ActivityLog({
+  onExportReport,
+}: {
+  /** Opens the Export Portfolio Report modal (optional entry point). */
+  onExportReport?: () => void;
+}) {
   const [filter, setFilter] = useState<FilterId>('all');
   const { mask } = usePrivacy();
   const shown =
@@ -47,7 +53,18 @@ export default function ActivityLog() {
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-white">Activity Log</h2>
-        <span className="text-xs text-muted">Demo data</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted">Demo data</span>
+          {onExportReport && (
+            <button
+              onClick={onExportReport}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+            >
+              <Download className="h-3.5 w-3.5 text-accent" />
+              Export Report
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mb-2">

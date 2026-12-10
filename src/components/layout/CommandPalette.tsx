@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Coins,
+  Download,
   Image as ImageIcon,
   LayoutDashboard,
   Search,
@@ -31,18 +32,25 @@ interface CommandPaletteProps {
   onInspect: (address: Address) => void;
   /** Open the Settings slide-over drawer. */
   onOpenSettings: () => void;
+  /** Open the Export Portfolio Report modal. */
+  onOpenExportReport: () => void;
 }
 
 type Item =
   | { kind: 'view'; view: View; label: string; hint: string }
   | { kind: 'address'; address: Address }
-  | { kind: 'action'; id: 'settings'; label: string; hint: string };
+  | {
+      kind: 'action';
+      id: 'settings' | 'export-report';
+      label: string;
+      hint: string;
+    };
 
 /**
  * Quick command palette — Ctrl+K / Cmd+K or the Topbar trigger.
- * Type to filter the 5 views and the Open Settings action, or paste
- * any 0x EVM address to inspect it immediately. Arrow keys + Enter
- * to pick, Esc to close.
+ * Type to filter the 5 views and the Open Settings / Export Portfolio
+ * Report actions, or paste any 0x EVM address to inspect it
+ * immediately. Arrow keys + Enter to pick, Esc to close.
  */
 export default function CommandPalette({
   open,
@@ -50,6 +58,7 @@ export default function CommandPalette({
   onNavigate,
   onInspect,
   onOpenSettings,
+  onOpenExportReport,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -99,6 +108,21 @@ export default function CommandPalette({
         hint: 'Preferences — currency, refresh, RPC, watchlist',
       });
     }
+    // Export report action — matches "export" / "report" / "download" / empty query.
+    if (
+      q === '' ||
+      'export'.includes(q) ||
+      'report'.includes(q) ||
+      'download'.includes(q) ||
+      'portfolio'.includes(q)
+    ) {
+      out.push({
+        kind: 'action',
+        id: 'export-report',
+        label: 'Export Portfolio Report',
+        hint: 'Holdings & activity CSV, JSON backup, snapshots',
+      });
+    }
     return out;
   }, [query]);
 
@@ -116,7 +140,11 @@ export default function CommandPalette({
     if (item.kind === 'view') {
       onNavigate(item.view);
     } else if (item.kind === 'action') {
-      onOpenSettings();
+      if (item.id === 'export-report') {
+        onOpenExportReport();
+      } else {
+        onOpenSettings();
+      }
     } else {
       onInspect(item.address);
     }
@@ -214,10 +242,14 @@ export default function CommandPalette({
               );
             }
             const Icon =
-              item.kind === 'action' ? Settings : VIEW_ICONS[item.view];
+              item.kind === 'action'
+                ? item.id === 'export-report'
+                  ? Download
+                  : Settings
+                : VIEW_ICONS[item.view];
             return (
               <button
-                key={item.kind === 'action' ? 'settings' : item.view}
+                key={item.kind === 'action' ? item.id : item.view}
                 data-index={i}
                 role="option"
                 aria-selected={active}
