@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ArrowRight,
   ChevronRight,
@@ -30,6 +37,7 @@ import TokenQuickInspector from './components/TokenQuickInspector';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
 import SegmentedControl from './components/ui/SegmentedControl';
+import ScanContractButton from './components/ui/ScanContractButton';
 import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
@@ -81,6 +89,10 @@ import {
   planQuickInspect,
   type QuickInspectResult,
 } from './lib/quickInspect';
+import {
+  holdingScanTarget,
+  type ScanRequest,
+} from './lib/scanContract';
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName, wagmiConfig } from './lib/wagmi';
 import {
@@ -199,6 +211,12 @@ export default function App() {
   const [securityTab, setSecurityTab] = useState<
     'scan' | 'allowances' | 'decoder'
   >('scan');
+  /**
+   * Pending "Scan Contract" cross-link: set by Scan buttons on
+   * Holdings / Token Portfolio / Activity rows, consumed once by
+   * the Contract Scanner (pre-fill + immediate live scan).
+   */
+  const [scanRequest, setScanRequest] = useState<ScanRequest | null>(null);
   const [tabLoading, setTabLoading] = useState(false);
   /** Shimmer on the two wallet KPI cards until the first balance read lands (max 12s). */
   const [kpiLoading, setKpiLoading] = useState(false);
@@ -819,6 +837,30 @@ export default function App() {
     setView('security');
   }
 
+  /**
+   * Shared "Scan Contract" cross-link: switch to Security Scanner
+   * -> Contract Scan with the contract pre-filled; the scanner
+   * runs the live scan immediately on pickup. The nonce makes
+   * repeated clicks re-trigger even for the same address.
+   */
+  const scanNonceRef = useRef(0);
+  const handleScanContract = useCallback(
+    (address: string, chain: ChainId): void => {
+      scanNonceRef.current += 1;
+      setScanRequest({
+        address,
+        chain,
+        nonce: scanNonceRef.current,
+      });
+      setSecurityTab('scan');
+      setView('security');
+    },
+    [],
+  );
+  const handleScanRequestConsumed = useCallback((): void => {
+    setScanRequest(null);
+  }, []);
+
   async function handleRevokeRequest(
     approval: TokenApproval,
   ): Promise<void> {
@@ -1157,12 +1199,16 @@ export default function App() {
                   <ul className="divide-y divide-line">
                     {displayedHoldings.map((r) => {
                       const chain = chainInfo(r.chain);
+                      const scanTarget = holdingScanTarget(r);
                       return (
-                        <li key={r.id}>
+                        <li
+                          key={r.id}
+                          className="group flex items-center gap-2 transition-colors duration-150 hover:bg-white/[0.04]"
+                        >
                           <button
                             onClick={() => openTokenDrawer(r)}
                             aria-label={`View ${r.symbol} details`}
-                            className="group flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+                            className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 py-3.5 text-left"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
                               <i
@@ -1229,9 +1275,20 @@ export default function App() {
                                     {r.symbol}
                                   </span>
                                 </span>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-muted" />
                               </span>
                             </button>
+                          {scanTarget && (
+                            <ScanContractButton
+                              title={`Scan ${r.symbol} contract on ${chain.name}`}
+                              onScan={() =>
+                                handleScanContract(
+                                  scanTarget.address,
+                                  scanTarget.chain,
+                                )
+                              }
+                            />
+                          )}
+                          <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-muted" />
                           </li>
                         );
                       })}
@@ -1412,6 +1469,7 @@ export default function App() {
                   onSelect={openTokenDrawer}
                   onConnect={() => setWalletModalOpen(true)}
                   onInspectPublic={handleInspectPublic}
+                  onScanContract={handleScanContract}
                 />
               ) : (
                 <YieldGrid
@@ -1515,7 +1573,12 @@ export default function App() {
                 ariaLabel="Security tools"
               />
 
-              {securityTab === 'scan' && <ContractScanner />}
+              {securityTab === 'scan' && (
+                <ContractScanner
+                  scanRequest={scanRequest}
+                  onScanRequestConsumed={handleScanRequestConsumed}
+                />
+              )}
 
               {securityTab === 'allowances' &&
                 (activeWallet ? (
@@ -1559,6 +1622,7 @@ export default function App() {
                     isAggregated={isAggregated}
                     prices={live.prices}
                     onExportReport={() => setExportReportOpen(true)}
+                    onScanContract={handleScanContract}
                   />
               <section className="bento-card rounded-xl border border-line bg-surface p-6">
               <h2 className="mb-1 text-base font-semibold text-white">

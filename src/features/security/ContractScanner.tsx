@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanLine, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { CHAINS } from '../../data';
 import { scanContractRisk } from '../../lib/live';
 import type { ContractRiskResult } from '../../lib/live';
 import { shortenAddress } from '../../lib/format';
+import { SCANNABLE_CHAINS, type ScanRequest } from '../../lib/scanContract';
 import type { ChainId } from '../../types';
 import Badge from '../../components/ui/Badge';
 import SkeletonCard from '../../components/ui/SkeletonCard';
@@ -83,35 +84,76 @@ type ScanOutcome =
  * locked-holder share). A pill that cannot be verified shows
  * "Unknown" — never a guessed green/red.
  */
-export default function ContractScanner() {
+export default function ContractScanner({
+  scanRequest = null,
+  onScanRequestConsumed,
+}: {
+  /**
+   * Pending cross-link scan (Scan button on a Holdings / Token
+   * Portfolio / Activity row). When set, the form pre-fills and the
+   * live scan runs immediately — no second click.
+   */
+  scanRequest?: ScanRequest | null;
+  /** Called once the request has been picked up, so it fires once. */
+  onScanRequestConsumed?: () => void;
+} = {}) {
   const [input, setInput] = useState('');
   const [chain, setChain] = useState<ChainId>('bsc');
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
+  /** Sequence guard: a slower earlier scan never overwrites a newer one. */
+  const scanSeqRef = useRef(0);
 
-  async function scan(addressInput?: string, chainInput?: ChainId): Promise<void> {
-    const address = (addressInput ?? input).trim();
-    const targetChain = chainInput ?? chain;
-    if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
-      setError('Invalid address — must be 0x followed by 40 hex characters.');
+  const scan = useCallback(
+    async (addressInput?: string, chainInput?: ChainId): Promise<void> => {
+      const address = (addressInput ?? input).trim();
+      const targetChain = chainInput ?? chain;
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+        setError('Invalid address — must be 0x followed by 40 hex characters.');
+        setOutcome(null);
+        return;
+      }
+      const seq = ++scanSeqRef.current;
+      setError('');
+      // Clear the previous result up front so a stale scan is never
+      // shown as the current one while the new scan runs.
       setOutcome(null);
+      setScanning(true);
+      try {
+        const result = await scanContractRisk(address, targetChain);
+        if (scanSeqRef.current !== seq) return;
+        setOutcome(
+          result.hasCode ? { kind: 'risk', result } : { kind: 'none' },
+        );
+      } catch {
+        if (scanSeqRef.current !== seq) return;
+        setError('Live check failed — RPC / API not responding.');
+        setOutcome(null);
+      } finally {
+        if (scanSeqRef.current === seq) setScanning(false);
+      }
+    },
+    [input, chain],
+  );
+
+  /**
+   * Cross-link entry: pre-fill address + chain and scan at once.
+   * The nonce guard makes repeated clicks (same or different
+   * address) re-trigger exactly once each; consuming the request
+   * stops a later manual visit to this tab from re-scanning it.
+   */
+  const handledNonceRef = useRef(0);
+  useEffect(() => {
+    if (!scanRequest || scanRequest.nonce === handledNonceRef.current) {
       return;
     }
-    setError('');
-    setScanning(true);
-    try {
-      const result = await scanContractRisk(address, targetChain);
-      setOutcome(
-        result.hasCode ? { kind: 'risk', result } : { kind: 'none' },
-      );
-    } catch {
-      setError('Live check failed — RPC / API not responding.');
-      setOutcome(null);
-    } finally {
-      setScanning(false);
-    }
-  }
+    handledNonceRef.current = scanRequest.nonce;
+    setInput(scanRequest.address);
+    setChain(scanRequest.chain);
+    void scan(scanRequest.address, scanRequest.chain);
+    onScanRequestConsumed?.();
+  }, [scanRequest, scan, onScanRequestConsumed]);
 
   const result = outcome?.kind === 'risk' ? outcome.result : null;
   const gp = result?.goplus ?? null;
@@ -137,9 +179,7 @@ export default function ContractScanner() {
           aria-label="Chain"
           className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
-          {CHAINS.filter((c) =>
-            ['ethereum', 'bsc', 'base', 'arbitrum', 'polygon'].includes(c.id),
-          ).map((c) => (
+          {CHAINS.filter((c) => SCANNABLE_CHAINS.includes(c.id)).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>

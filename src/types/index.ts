@@ -154,6 +154,14 @@ export interface LiveTx {
   from: string;
   /** Null for contract-creation transactions. */
   to: string | null;
+  /**
+   * Whether the explorer flags `to` as a contract (`is_contract`).
+   * Null when the explorer did not say — the Scan cross-link treats
+   * unknown as "no button", never a guess.
+   */
+  toIsContract: boolean | null;
+  /** Newly created contract address for creation txs, else null. */
+  createdContract: string | null;
   /** Direction relative to the watched wallet. */
   direction: 'in' | 'out' | 'self';
   kind: LiveTxKind;

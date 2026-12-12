@@ -5,7 +5,9 @@ import { tokenColor } from '../../lib/tokenColors';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
+import { holdingScanTarget } from '../../lib/scanContract';
 import Badge from '../../components/ui/Badge';
+import ScanContractButton from '../../components/ui/ScanContractButton';
 import PublicWalletEmptyState from '../../components/layout/PublicWalletEmptyState';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
@@ -53,6 +55,8 @@ interface PortfolioTableProps {
   onConnect: () => void;
   /** One-click public-wallet inspection (vitalik.eth). */
   onInspectPublic: () => void;
+  /** Cross-link: jump to Contract Scan for this token contract. */
+  onScanContract: (address: string, chain: ChainId) => void;
 }
 
 /**
@@ -69,6 +73,7 @@ export default function PortfolioTable({
   onSelect,
   onConnect,
   onInspectPublic,
+  onScanContract,
 }: PortfolioTableProps) {
   /**
    * Dust filter — the SAME threshold state as the Overview "Hide
@@ -186,6 +191,7 @@ export default function PortfolioTable({
                 ? (risks?.[r.contract.toLowerCase()] ?? null)
                 : null;
               const honeypot = risk?.goplus?.isHoneypot ?? null;
+              const scanTarget = holdingScanTarget(r);
               return (
                 <tr
                   key={r.id}
@@ -233,6 +239,17 @@ export default function PortfolioTable({
                                   ? 'Verified'
                                   : 'Not verified'}
                             </Badge>
+                          )}
+                          {scanTarget && (
+                            <ScanContractButton
+                              title={`Scan ${r.symbol} contract on ${chain.name}`}
+                              onScan={() =>
+                                onScanContract(
+                                  scanTarget.address,
+                                  scanTarget.chain,
+                                )
+                              }
+                            />
                           )}
                         </span>
                         <span className="block text-xs text-muted">

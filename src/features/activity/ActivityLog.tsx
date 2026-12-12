@@ -6,7 +6,9 @@ import { buildActivityValue } from '../../lib/activityValue';
 import { formatDateTime, shortenAddress, timeAgo } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
 import { useSettings } from '../../lib/settings';
-import type { LiveTx, LiveTxKind } from '../../types';
+import type { ChainId, LiveTx, LiveTxKind } from '../../types';
+import { activityScanTarget } from '../../lib/scanContract';
+import ScanContractButton from '../../components/ui/ScanContractButton';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
@@ -55,6 +57,8 @@ interface ActivityLogProps {
   prices: Record<string, number> | null;
   /** Opens the Export Portfolio Report modal (optional entry point). */
   onExportReport?: () => void;
+  /** Cross-link: jump to Contract Scan for the interacted contract. */
+  onScanContract: (address: string, chain: ChainId) => void;
 }
 
 /**
@@ -69,6 +73,7 @@ export default function ActivityLog({
   isAggregated,
   prices,
   onExportReport,
+  onScanContract,
 }: ActivityLogProps) {
   const [filter, setFilter] = useState<FilterId>('all');
   const { mask } = usePrivacy();
@@ -132,6 +137,7 @@ export default function ActivityLog({
             const chain = chainInfo(tx.chain);
             const counterparty =
               tx.direction === 'in' ? tx.from : tx.to;
+            const scanTarget = activityScanTarget(tx);
             return (
               <li
                 key={`${tx.chain}:${tx.hash}`}
@@ -182,13 +188,21 @@ export default function ActivityLog({
                     )}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="flex shrink-0 flex-col items-end gap-1 text-right">
                   <span className="block font-mono text-sm tabular-nums text-white">
                     {mask(valueLine(tx))}
                   </span>
                   <span className="block text-xs text-muted">
                     {STATUS_LABEL[tx.status]}
                   </span>
+                  {scanTarget && (
+                    <ScanContractButton
+                      title={`Scan contract ${shortenAddress(scanTarget.address)} on ${chain.name}`}
+                      onScan={() =>
+                        onScanContract(scanTarget.address, scanTarget.chain)
+                      }
+                    />
+                  )}
                 </span>
               </li>
             );

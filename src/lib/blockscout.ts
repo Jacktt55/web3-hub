@@ -168,7 +168,8 @@ interface RawTx {
   hash?: unknown;
   timestamp?: unknown;
   from?: { hash?: unknown };
-  to?: { hash?: unknown } | null;
+  to?: { hash?: unknown; is_contract?: unknown } | null;
+  created_contract?: { hash?: unknown } | null;
   value?: unknown;
   method?: unknown;
   status?: unknown;
@@ -327,6 +328,9 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
     timestampIso,
     from,
     to,
+    toIsContract:
+      typeof raw.to?.is_contract === 'boolean' ? raw.to.is_contract : null,
+    createdContract: asString(raw.created_contract?.hash),
     direction,
     kind,
     method,
