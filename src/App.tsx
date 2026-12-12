@@ -34,6 +34,7 @@ import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
 import PublicWalletEmptyState from './components/layout/PublicWalletEmptyState';
+import QuickInspectBar from './components/layout/QuickInspectBar';
 import Badge from './components/ui/Badge';
 import SkeletonRow from './components/ui/SkeletonRow';
 import Tooltip from './components/ui/Tooltip';
@@ -72,9 +73,14 @@ import { findWatch } from './lib/live';
 import { PUBLIC_WALLET_ADDRESS } from './lib/publicWallet';
 import { usePrivacy } from './lib/privacy';
 import {
+  MAX_WATCHLIST_ENTRIES,
   resolveActiveWallets,
   useWatchlist,
 } from './lib/watchlist';
+import {
+  planQuickInspect,
+  type QuickInspectResult,
+} from './lib/quickInspect';
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName, wagmiConfig } from './lib/wagmi';
 import {
@@ -761,6 +767,44 @@ export default function App() {
     handleApplyWallet(PUBLIC_WALLET_ADDRESS);
   }
 
+  /**
+   * Quick-inspect bar submit: add the resolved address to the
+   * watchlist (ENS label persisted) and select it so its live
+   * portfolio loads immediately. Already-saved addresses are just
+   * re-selected; a full watchlist refuses honestly and saves nothing.
+   */
+  function handleQuickInspect(
+    address: Address,
+    ensName: string | null,
+  ): QuickInspectResult {
+    const plan = planQuickInspect(
+      watchlist.entries,
+      address,
+      MAX_WATCHLIST_ENTRIES,
+    );
+    if (plan.kind === 'error') {
+      return { ok: false, error: plan.error };
+    }
+    if (plan.kind === 'select-existing') {
+      watchlist.select({ kind: 'entry', entryId: plan.entryId });
+      return {
+        ok: true,
+        message: `Showing ${plan.label} — already in your watchlist.`,
+      };
+    }
+    const added = watchlist.addEntry(address, '', ensName);
+    if (!added.ok) {
+      return { ok: false, error: added.error };
+    }
+    watchlist.select({ kind: 'entry', entryId: added.entry.id });
+    return {
+      ok: true,
+      message: ensName
+        ? `Inspecting ${ensName} (${shortenAddress(address)}) — live read-only portfolio loading.`
+        : `Inspecting ${shortenAddress(address)} — live read-only portfolio loading.`,
+    };
+  }
+
   /** Manual sync: spin the icon and re-run every live refresh. */
   function handleManualSync(): void {
     if (syncing) return;
@@ -970,6 +1014,8 @@ export default function App() {
             <div className="space-y-6">
               {/* Ecosystem ticker — right below the Live status bar. */}
               <EcosystemTicker />
+              {/* Quick-inspect bar — paste any 0x/.eth, no modal needed. */}
+              <QuickInspectBar onInspect={handleQuickInspect} />
               {activeWallet === null && (
                 <PublicWalletEmptyState
                   onInspectPublic={handleInspectPublic}

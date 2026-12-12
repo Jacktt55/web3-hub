@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Eye, LogOut, Wallet, X } from 'lucide-react';
+import { Check, Eye, LogOut, ShieldCheck, Wallet, X } from 'lucide-react';
 import { useAccount, useBalance, useConnect, useSwitchChain } from 'wagmi';
 import { chainInfo } from '../../data';
 import {
@@ -13,6 +13,7 @@ import { chainIdToName, walletConnectEnabled } from '../../lib/wagmi';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
+import Badge from '../ui/Badge';
 
 interface WalletModalProps {
   open: boolean;
@@ -189,11 +190,19 @@ export default function WalletModal({
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
       <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Wallet className="h-5 w-5 text-accent-2" />
-            Connect Wallet
-          </h2>
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-base font-bold text-white">
+              <Wallet className="h-5 w-5 shrink-0 text-accent-2" />
+              Connect Wallet
+            </h2>
+            <div className="mt-1.5">
+              <Badge variant="green">
+                <ShieldCheck className="h-3 w-3" />
+                100% Read-Only · No Signature Required
+              </Badge>
+            </div>
+          </div>
           <button
             onClick={onClose}
             aria-label="Close"
