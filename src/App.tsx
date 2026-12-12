@@ -13,10 +13,10 @@ import type { LucideIcon } from 'lucide-react';
 import {
   useAccount,
   useDisconnect,
-  useWaitForTransactionReceipt,
+  useSwitchChain,
   useWriteContract,
 } from 'wagmi';
-import { erc20Abi } from 'viem';
+import { waitForTransactionReceipt } from 'wagmi/actions';
 import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 import Backdrop from './components/layout/Backdrop';
@@ -30,7 +30,6 @@ import TokenQuickInspector from './components/TokenQuickInspector';
 import Toast from './components/layout/Toast';
 import type { ToastData } from './components/layout/Toast';
 import SegmentedControl from './components/ui/SegmentedControl';
-import TxPreviewModal from './components/layout/TxPreviewModal';
 import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
@@ -69,7 +68,7 @@ import {
   shortenAddress,
 } from './lib/format';
 import { useSettings } from './lib/settings';
-import { findWatch, prepareRevokeTx } from './lib/live';
+import { findWatch } from './lib/live';
 import { PUBLIC_WALLET_ADDRESS } from './lib/publicWallet';
 import { usePrivacy } from './lib/privacy';
 import {
@@ -77,14 +76,19 @@ import {
   useWatchlist,
 } from './lib/watchlist';
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
-import { chainIdToName } from './lib/wagmi';
-import type { TxSendState } from './components/layout/TxPreviewModal';
+import { chainIdToName, wagmiConfig } from './lib/wagmi';
+import {
+  buildRevokeWriteArgs,
+  revokeErrorMessage,
+  revokeGate,
+  revokeNeedsChainSwitch,
+  type RevokeRowState,
+} from './lib/revoke';
 import type {
   Address,
   AlchemyTokenBalance,
   ChainId,
   LiveNft,
-  PreparedTx,
   TokenApproval,
   View,
   YieldPool,
@@ -166,18 +170,10 @@ type DrawerState =
 export default function App() {
   const [view, setView] = useState<View>('overview');
   const [toast, setToast] = useState<ToastData | null>(null);
-  const [pendingTx, setPendingTx] = useState<PreparedTx | null>(null);
-  /** Revoke target (token contract + spender + chain) for the real send. */
-  const [revokeTarget, setRevokeTarget] = useState<{
-    tokenAddress: Address;
-    spenderAddress: Address;
-    chain: ChainId;
-    token: string;
-    spender: string;
-  } | null>(null);
-  const [revokeSend, setRevokeSend] = useState<TxSendState>({
-    status: 'idle',
-  });
+  /** Per-row revoke tx state, keyed by approval id. */
+  const [revokeStates, setRevokeStates] = useState<
+    Record<string, RevokeRowState>
+  >({});
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -305,51 +301,16 @@ export default function App() {
   }, [isConnected, wagmiAddress, wagmiChainId]);
 
   /**
-   * Real revoke send (wagmi/viem writeContract). The visitor already
-   * saw the full preview in TxPreviewModal; their wallet still asks
-   * for the final signature. Only runs when a real wallet is
-   * connected — read-only inspection stays preview-only.
+   * One-click revoke send (wagmi/viem): switch to the allowance's
+   * chain when needed, writeContract approve(spender, 0), wait for
+   * the receipt, then re-read allowances. State is tracked per
+   * approval row so one row's pending tx never blocks or mislabels
+   * another. Only the connected owner wallet can send — read-only
+   * inspection never reaches here (button disabled in ApprovalList,
+   * gate re-checked in the handler).
    */
-  const {
-    writeContract,
-    data: revokeHash,
-    isPending: isRevokePending,
-    error: revokeWriteError,
-  } = useWriteContract();
-  const { isLoading: isRevokeConfirming, isSuccess: isRevokeConfirmed } =
-    useWaitForTransactionReceipt({ hash: revokeHash });
-
-  useEffect(() => {
-    if (isRevokePending) {
-      setRevokeSend({ status: 'pending' });
-    } else if (isRevokeConfirming && revokeHash) {
-      setRevokeSend({ status: 'confirming', hash: revokeHash });
-    }
-  }, [isRevokePending, isRevokeConfirming, revokeHash]);
-
-  useEffect(() => {
-    if (isRevokeConfirmed && revokeHash) {
-      setRevokeSend({ status: 'success', hash: revokeHash });
-      showToast(
-        `Revoke sent: ${revokeHash.slice(0, 10)}…${revokeHash.slice(-8)}.`,
-        'success',
-      );
-      live.refreshApprovals();
-      window.setTimeout(() => setPendingTx(null), 2500);
-    }
-  }, [isRevokeConfirmed, revokeHash]);
-
-  useEffect(() => {
-    if (revokeWriteError) {
-      const msg =
-        revokeWriteError.message.includes('User rejected') ||
-        revokeWriteError.message.includes('denied')
-          ? 'Transaction cancelled in wallet.'
-          : 'Failed to send transaction — check the chain and gas balance.';
-      setRevokeSend({ status: 'error', error: msg });
-      showToast(msg);
-    }
-  }, [revokeWriteError]);
+  const { writeContractAsync } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
 
   useEffect(() => {
     if (!toast) return;
@@ -699,6 +660,28 @@ export default function App() {
     ? aggregated.approvals !== null
     : live.approvalsLive;
 
+  /**
+   * Drop per-row revoke state for approvals no longer listed (the
+   * revoked row drops off after the post-confirm refresh) so a
+   * later re-approval of the same pair starts from a clean button.
+   * In-flight rows are kept even if a refresh momentarily omits them.
+   */
+  useEffect(() => {
+    if (effectiveApprovals === null) return;
+    const listed = new Set(effectiveApprovals.map((a) => a.id));
+    setRevokeStates((prev) => {
+      const entries = Object.entries(prev).filter(
+        ([id, state]) =>
+          listed.has(id) ||
+          state.status === 'signing' ||
+          state.status === 'confirming',
+      );
+      return entries.length === Object.keys(prev).length
+        ? prev
+        : Object.fromEntries(entries);
+    });
+  }, [effectiveApprovals]);
+
   /** Health score from live approvals: 100 minus penalties. */
   const securityScore = useMemo(() => {
     if (
@@ -795,8 +778,22 @@ export default function App() {
   async function handleRevokeRequest(
     approval: TokenApproval,
   ): Promise<void> {
-    if (!activeWallet) {
-      showToast('Enter a wallet address first.');
+    const gate = revokeGate({
+      isConnected,
+      connectedAddress: (wagmiAddress as Address | undefined) ?? null,
+      ownerAddress: approval.walletAddress ?? activeWallet,
+      ownerLabel: approval.walletLabel,
+    });
+    if (!gate.canRevoke) {
+      showToast(gate.hint);
+      return;
+    }
+    const current = revokeStates[approval.id];
+    if (
+      current?.status === 'signing' ||
+      current?.status === 'confirming' ||
+      current?.status === 'revoked'
+    ) {
       return;
     }
     const watch = findWatch(approval.token, approval.spender);
@@ -804,48 +801,46 @@ export default function App() {
       showToast('This approval is not in the live watchlist.');
       return;
     }
+    const setRow = (state: RevokeRowState) =>
+      setRevokeStates((prev) => ({ ...prev, [approval.id]: state }));
+    setRow({ status: 'signing' });
     try {
-      const nativePrice =
-        live.prices?.[watch.chain === 'bsc' ? 'BNB' : 'ETH'] ?? 0;
-      // In aggregated mode the revoke must come from the wallet that
-      // actually owns the approval, not the primary wallet.
-      const from = approval.walletAddress ?? activeWallet;
-      const tx = await prepareRevokeTx(watch, nativePrice, from);
-      setRevokeTarget({
-        tokenAddress: watch.tokenAddress as Address,
-        spenderAddress: watch.spenderAddress as Address,
-        chain: watch.chain,
-        token: approval.token,
-        spender: approval.spender,
+      const neededChain = CHAIN_ID_NUMBERS[approval.chain];
+      if (revokeNeedsChainSwitch(approval, wagmiChainId)) {
+        await switchChainAsync({
+          chainId: neededChain as 1 | 56 | 8453 | 42161 | 137,
+        });
+      }
+      const hash = await writeContractAsync(
+        buildRevokeWriteArgs(approval, watch),
+      );
+      setRow({ status: 'confirming', hash });
+      const receipt = await waitForTransactionReceipt(wagmiConfig, {
+        hash,
+        chainId: neededChain as 1 | 56 | 8453 | 42161 | 137,
       });
-      setRevokeSend({ status: 'idle' });
-      setPendingTx(tx);
+      if (receipt.status !== 'success') {
+        throw new Error('Revoke transaction reverted on-chain.');
+      }
+      setRow({ status: 'revoked', hash });
       showToast(
-        `Revoke preview ${approval.token} → ${approval.spender} ready — check the modal for details.`,
+        `Revoked ${approval.token} → ${approval.spender}: ${hash.slice(0, 10)}…${hash.slice(-8)}.`,
+        'success',
       );
-    } catch {
-      showToast('Failed to prepare the revoke preview — RPC not responding.');
+      // Re-read allowances so the revoked row drops off the list —
+      // single-wallet read and, in aggregated mode, the union too
+      // (cache-bypassing, so it cannot serve the pre-revoke row).
+      live.refreshApprovals();
+      if (isAggregated) aggregated.refresh();
+    } catch (error) {
+      const msg =
+        error instanceof Error &&
+        error.message === 'Revoke transaction reverted on-chain.'
+          ? error.message
+          : revokeErrorMessage(error);
+      setRow({ status: 'error', error: msg });
+      showToast(msg);
     }
-  }
-
-  /** Sends the real approve(spender, 0) from the connected wallet. */
-  function handleSendRevoke(): void {
-    if (!revokeTarget || !isConnected) return;
-    const neededChain = CHAIN_ID_NUMBERS[revokeTarget.chain];
-    if (wagmiChainId !== neededChain) {
-      showToast(
-        `Switch your wallet network to ${chainInfo(revokeTarget.chain).name} first (currently ${chainIdToName(wagmiChainId) ?? 'unknown'}).`,
-      );
-      return;
-    }
-    setRevokeSend({ status: 'pending' });
-    writeContract({
-      address: revokeTarget.tokenAddress,
-      abi: erc20Abi,
-      functionName: 'approve',
-      args: [revokeTarget.spenderAddress, 0n],
-      chainId: neededChain,
-    });
   }
 
   function openTokenDrawer(row: PortfolioRow): void {
@@ -1486,6 +1481,8 @@ export default function App() {
                     connectedAddress={
                       (wagmiAddress as Address | undefined) ?? null
                     }
+                    activeAddress={activeWallet}
+                    revokeStates={revokeStates}
                     onRevokeRequest={(a) => void handleRevokeRequest(a)}
                   />
                 ) : (
@@ -1619,24 +1616,6 @@ export default function App() {
         activity={walletActivity.data?.txs ?? null}
         activityLoading={walletActivity.loading}
         onNotify={(message, kind) => showToast(message, kind ?? 'info')}
-      />
-
-      <TxPreviewModal
-        tx={pendingTx}
-        canSend={isConnected}
-        sendState={revokeSend}
-        onSend={handleSendRevoke}
-        onClose={() => {
-          setPendingTx(null);
-          setRevokeTarget(null);
-          setRevokeSend({ status: 'idle' });
-        }}
-        onCopied={() =>
-          showToast(
-            'Summary copied — execute from your own wallet.',
-            'success',
-          )
-        }
       />
 
       <DetailDrawer

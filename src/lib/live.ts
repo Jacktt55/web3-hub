@@ -404,7 +404,7 @@ export const APPROVAL_WATCHLIST: readonly ApprovalWatch[] = [
     decimals: 6,
     chain: 'ethereum',
     spender: 'Aave Pool V3',
-    spenderAddress: '0x87870Bca3F3fD6335C3F4ce839Ef49dD3b25B3a1',
+    spenderAddress: '0x87870BCA3F3fD6335c3F4Ce839eF49DD3b25b3A1',
   },
   {
     token: 'WETH',

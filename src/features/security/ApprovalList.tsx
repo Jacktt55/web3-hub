@@ -1,6 +1,7 @@
 import { chainInfo } from '../../data';
 import { formatDateTime, shortenAddress } from '../../lib/format';
 import { findWatch, type ContractRiskResult } from '../../lib/live';
+import { revokeGate, type RevokeRowState } from '../../lib/revoke';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, TokenApproval } from '../../types';
 import Badge from '../../components/ui/Badge';
@@ -30,7 +31,14 @@ interface ApprovalListProps {
    * belonging to other watched wallets stay read-only.
    */
   connectedAddress?: Address | null;
-  /** Opens the revoke preview for this approval (preview only). */
+  /**
+   * Address whose allowances are shown in single-wallet mode — the
+   * approval owner when a row carries no aggregated wallet tag.
+   */
+  activeAddress?: Address | null;
+  /** Per-row revoke tx state, keyed by approval id. */
+  revokeStates?: Record<string, RevokeRowState>;
+  /** One-click revoke: switch chain if needed, then approve(spender, 0). */
   onRevokeRequest: (approval: TokenApproval) => void;
 }
 
@@ -38,9 +46,11 @@ interface ApprovalListProps {
  * Wallet approval checker — allowances read live on-chain for the
  * visitor's own wallet. Each row shows inline GoPlus (honeypot) and
  * Sourcify (source verification) badges for the token contract.
- * Revoke is prepared as a preview; with a connected owner wallet it
- * sends the real approve(spender, 0) — in read-only watch mode the
- * button is disabled with a "connect owner wallet" tooltip.
+ * Revoke is one-click: with the connected owner wallet it switches
+ * to the allowance's chain if needed and sends approve(spender, 0),
+ * with per-row Signing/Confirming/Revoked state. In read-only watch
+ * mode (or a connected wallet that is not the owner) the button is
+ * disabled with a "Connect wallet to revoke" tooltip.
  */
 export default function ApprovalList({
   approvals,
@@ -48,6 +58,8 @@ export default function ApprovalList({
   risks = null,
   isConnected = false,
   connectedAddress = null,
+  activeAddress = null,
+  revokeStates = {},
   onRevokeRequest,
 }: ApprovalListProps) {
   const { mask } = usePrivacy();
@@ -112,19 +124,28 @@ export default function ApprovalList({
               ? (risks?.[watch.tokenAddress.toLowerCase()] ?? null)
               : null;
             const honeypot = risk?.goplus?.isHoneypot ?? null;
-            // In aggregated mode the revoke can only come from the
-            // wallet that actually owns the approval.
-            const ownsApproval =
-              !a.walletAddress ||
-              connectedAddress === null ||
-              a.walletAddress.toLowerCase() ===
-                connectedAddress.toLowerCase();
-            const canRevoke = isConnected && ownsApproval;
-            const revokeHint = !isConnected
-              ? 'Connect the owner wallet to revoke — read-only mode cannot send transactions.'
-              : !ownsApproval
-                ? `This approval belongs to ${a.walletLabel ?? 'another wallet'} — connect that wallet to revoke.`
-                : 'Send approve(spender, 0) from the connected wallet';
+            // The revoke can only come from the wallet that owns
+            // the approval: the aggregated row's wallet, or the
+            // active address in single-wallet mode. A connected
+            // wallet that is not the owner stays read-only.
+            const { canRevoke, hint: revokeHint } = revokeGate({
+              isConnected,
+              connectedAddress,
+              ownerAddress: a.walletAddress ?? activeAddress,
+              ownerLabel: a.walletLabel,
+            });
+            const rowState = revokeStates[a.id];
+            const rowBusy =
+              rowState?.status === 'signing' ||
+              rowState?.status === 'confirming';
+            const rowLabel =
+              rowState?.status === 'signing'
+                ? 'Signing...'
+                : rowState?.status === 'confirming'
+                  ? 'Confirming...'
+                  : rowState?.status === 'revoked'
+                    ? 'Revoked'
+                    : 'Revoke';
             return (
               <li
                 key={a.id}
@@ -204,10 +225,19 @@ export default function ApprovalList({
                     {canRevoke ? (
                       <button
                         onClick={() => onRevokeRequest(a)}
-                        title={revokeHint}
-                        className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20"
+                        disabled={rowBusy || rowState?.status === 'revoked'}
+                        title={
+                          rowState?.status === 'error'
+                            ? rowState.error
+                            : revokeHint
+                        }
+                        className={
+                          rowState?.status === 'revoked'
+                            ? 'cursor-default rounded-lg border border-profit/40 bg-profit/10 px-3 py-1.5 text-xs font-semibold text-profit'
+                            : 'rounded-lg border border-loss/40 bg-loss/10 px-3 py-1.5 text-xs font-semibold text-loss transition-colors hover:bg-loss/20 disabled:cursor-wait disabled:opacity-70'
+                        }
                       >
-                        Revoke
+                        {rowLabel}
                       </button>
                     ) : (
                       <Tooltip text={revokeHint}>

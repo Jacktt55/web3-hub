@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Address, ChainId, TokenApproval } from '../types';
 import {
   fetchLiveApprovals,
@@ -38,10 +38,13 @@ interface PerWalletRead {
 /** address (lowercase) → last successful read + fetch time. */
 const walletReadCache = new Map<string, { at: number; read: PerWalletRead }>();
 
-async function readWallet(w: ResolvedWallet): Promise<PerWalletRead> {
+async function readWallet(
+  w: ResolvedWallet,
+  force = false,
+): Promise<PerWalletRead> {
   const key = w.address.toLowerCase();
   const cached = walletReadCache.get(key);
-  if (cached && Date.now() - cached.at < WALLET_CACHE_TTL_MS) {
+  if (!force && cached && Date.now() - cached.at < WALLET_CACHE_TTL_MS) {
     return cached.read;
   }
   const [native, tokens, approvals] = await Promise.all([
@@ -122,9 +125,14 @@ export interface AggregatedData {
   loading: boolean;
   /** Wallets whose reads failed entirely this round. */
   failed: { address: Address; label: string }[];
+  /**
+   * Re-read every wallet now, bypassing the 30s cache — used after
+   * a confirmed revoke so the allowances union reflects it at once.
+   */
+  refresh: () => void;
 }
 
-const EMPTY: AggregatedData = {
+const EMPTY: Omit<AggregatedData, 'refresh'> = {
   native: null,
   tokens: null,
   approvals: null,
@@ -136,7 +144,12 @@ export function useAggregatedData(
   wallets: readonly ResolvedWallet[],
   enabled: boolean,
 ): AggregatedData {
-  const [data, setData] = useState<AggregatedData>(EMPTY);
+  const [data, setData] =
+    useState<Omit<AggregatedData, 'refresh'>>(EMPTY);
+  const refreshRef = useRef<() => void>(() => {});
+  const refresh = useCallback(() => {
+    refreshRef.current();
+  }, []);
   /**
    * Last published approvals union. A refresh whose approvals read
    * was incomplete for ANY wallet must not publish a partial union
@@ -153,6 +166,7 @@ export function useAggregatedData(
 
   useEffect(() => {
     if (!enabled || wallets.length === 0) {
+      refreshRef.current = () => {};
       prevApprovalsRef.current = null;
       setData(EMPTY);
       return;
@@ -164,7 +178,7 @@ export function useAggregatedData(
     // Snapshot the list for this effect run.
     const list: ResolvedWallet[] = wallets.map((w) => ({ ...w }));
 
-    async function refresh(): Promise<void> {
+    async function refresh(force = false): Promise<void> {
       setData((d) => ({ ...d, loading: true }));
       // Batched concurrency: at most WALLET_CONCURRENCY wallets in
       // flight at once, so public RPC endpoints never see the full
@@ -175,7 +189,7 @@ export function useAggregatedData(
         const chunk = await Promise.allSettled(
           list
             .slice(i, i + WALLET_CONCURRENCY)
-            .map((w) => readWallet(w)),
+            .map((w) => readWallet(w, force)),
         );
         perWallet.push(...chunk);
       }
@@ -305,6 +319,7 @@ export function useAggregatedData(
       });
     }
 
+    refreshRef.current = () => void refresh(true);
     void refresh();
     const timer = window.setInterval(() => void refresh(), 60000);
     return () => {
@@ -314,5 +329,5 @@ export function useAggregatedData(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletsKey, enabled]);
 
-  return data;
+  return { ...data, refresh };
 }
