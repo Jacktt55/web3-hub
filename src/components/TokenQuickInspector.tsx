@@ -4,6 +4,10 @@ import { chainInfo } from '../data';
 import { formatDateTime, formatPct, shortenAddress } from '../lib/format';
 import { tokenColor } from '../lib/tokenColors';
 import { useSettings } from '../lib/settings';
+import {
+  historySourceLabel,
+  type HistorySource,
+} from '../lib/blockscout';
 import { usePrivacy } from '../lib/privacy';
 import { coinKeyForToken, type ChartRange } from '../lib/tokenChart';
 import type { PortfolioRow } from '../features/crypto/PortfolioTable';
@@ -22,6 +26,8 @@ interface TokenQuickInspectorProps {
   /** Live on-chain activity for the active wallet(s); null = not fetched yet. */
   activity: readonly LiveTx[] | null;
   activityLoading: boolean;
+  /** Data source for the activity rows (drives the "Live · …" label). */
+  activitySource?: HistorySource;
   /** Swap-simulation amount (owned by the parent, like the old drawer). */
   simAmount: string;
   onSimAmountChange: (value: string) => void;
@@ -48,6 +54,7 @@ export default function TokenQuickInspector({
   isAggregated,
   activity,
   activityLoading,
+  activitySource,
   simAmount,
   onSimAmountChange,
 }: TokenQuickInspectorProps) {
@@ -388,7 +395,9 @@ export default function TokenQuickInspector({
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
             Recent activity
           </h3>
-          <span className="text-xs text-muted">Live · Blockscout</span>
+          <span className="text-xs text-muted">
+            {historySourceLabel(activitySource)}
+          </span>
         </div>
         {activityLoading && activity === null ? (
           <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">

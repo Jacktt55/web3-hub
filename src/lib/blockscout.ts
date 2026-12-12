@@ -43,6 +43,15 @@ export {
  * no polling loops.
  */
 
+/** Where the data actually came from — drives the "Live · …" label. */
+export type HistorySource = 'blockscout' | 'alchemy' | 'alchemy+blockscout';
+
+export function historySourceLabel(source: HistorySource | undefined): string {
+  if (source === 'alchemy+blockscout') return 'Live · Blockscout + Alchemy';
+  if (source === 'alchemy') return 'Live · Alchemy';
+  return 'Live · Blockscout';
+}
+
 export interface ActivityResult {
   txs: LiveTx[];
   /** Per-chain failures (blocked/down) — shown honestly, never hidden. */
@@ -55,6 +64,8 @@ export interface ActivityResult {
    * `tokenDataMissing` and the view notes it honestly.
    */
   enrichmentIncomplete: ChainId[];
+  /** Rows are Blockscout; Alchemy enriches token legs when configured. */
+  source: HistorySource;
 }
 
 export interface NftResult {
@@ -63,6 +74,7 @@ export interface NftResult {
   totalFetched: number;
   errors: ChainFetchError[];
   unavailable: ChainId[];
+  source: HistorySource;
 }
 
 /* --------------------- direct Blockscout fetch --------------------- */
@@ -121,6 +133,21 @@ function reviveActivity(serialized: SerializedActivityResult): ActivityResult {
     errors: serialized.errors,
     unavailable: serialized.unavailable,
     enrichmentIncomplete: serialized.enrichmentIncomplete,
+    source:
+      serialized.source === 'alchemy+blockscout'
+        ? 'alchemy+blockscout'
+        : 'blockscout',
+  };
+}
+
+function reviveNfts(serialized: SerializedNftResult): NftResult {
+  return {
+    ...serialized,
+    source:
+      serialized.source === 'alchemy' ||
+      serialized.source === 'alchemy+blockscout'
+        ? serialized.source
+        : 'blockscout',
   };
 }
 
@@ -168,6 +195,7 @@ function serializeActivity(r: ActivityResult): SerializedActivityResult {
     errors: r.errors,
     unavailable: r.unavailable,
     enrichmentIncomplete: r.enrichmentIncomplete,
+    source: r.source,
   };
 }
 
@@ -177,19 +205,37 @@ function serializeActivity(r: ActivityResult): SerializedActivityResult {
  * route is unavailable, plus a direct retry for any chain the
  * server could not reach (datacenter-IP blocks) so the Vercel
  * deployment never shows less than the browser could fetch.
+ *
+ * Progressive: onPartial fires with the first usable rows (the
+ * /api result, or each direct chain as it lands) so the view
+ * renders immediately instead of holding a skeleton while the
+ * hybrid retry of blocked chains settles — those direct fetches
+ * can take tens of seconds against a struggling explorer.
+ * Partial errors for chains still being retried are withheld
+ * (they are not final yet); the settled result reports them
+ * honestly if the retry also fails.
  */
 async function fetchOneWalletActivity(
   wallet: WalletRef,
+  onPartial?: (partial: ActivityResult) => void,
 ): Promise<ActivityResult> {
   let apiResult: ActivityResult;
   try {
     apiResult = await fetchApiActivity(wallet);
   } catch {
     return reviveActivity(
-      await fetchWalletActivityCore([wallet], directDeps),
+      await fetchWalletActivityCore([wallet], {
+        ...directDeps,
+        onActivityPartial: onPartial
+          ? (p) => onPartial(reviveActivity(p))
+          : undefined,
+      }),
     );
   }
   if (apiResult.errors.length === 0) return apiResult;
+  if (onPartial && apiResult.txs.length > 0) {
+    onPartial({ ...apiResult, errors: [] });
+  }
 
   const retries = await Promise.allSettled(
     apiResult.errors.map((e) => fetchChainTxs(e.chain, wallet)),
@@ -206,6 +252,7 @@ async function fetchOneWalletActivity(
         enrichmentIncomplete: result.value.enrichmentComplete
           ? []
           : [chain],
+        source: 'blockscout',
       });
     } else {
       remainingErrors.push(apiResult.errors[i]);
@@ -224,12 +271,33 @@ async function fetchOneWalletActivity(
 /**
  * Merged live activity across wallets, newest first, capped at
  * 50. One wallet/chain failing never blanks the others.
+ * onPartial receives the merged-so-far result as wallets/chains
+ * land, for progressive first render.
  */
 export async function fetchWalletActivity(
   wallets: readonly WalletRef[],
+  onPartial?: (partial: ActivityResult) => void,
 ): Promise<ActivityResult> {
+  const slots: (ActivityResult | null)[] = wallets.map(() => null);
+  const emitMerged = () => {
+    if (!onPartial) return;
+    const present = slots.filter((s): s is ActivityResult => s !== null);
+    if (present.length === 0) return;
+    onPartial(
+      present.length === 1
+        ? present[0]
+        : reviveActivity(mergeActivityResults(present.map(serializeActivity))),
+    );
+  };
   const perWallet = await Promise.all(
-    wallets.map((w) => fetchOneWalletActivity(w)),
+    wallets.map(async (w, i) => {
+      const result = await fetchOneWalletActivity(w, (partial) => {
+        slots[i] = partial;
+        emitMerged();
+      });
+      slots[i] = result;
+      return result;
+    }),
   );
   if (perWallet.length === 1) return perWallet[0];
   return reviveActivity(mergeActivityResults(perWallet.map(serializeActivity)));
@@ -240,14 +308,25 @@ export async function fetchWalletActivity(
 async function fetchOneWalletNfts(
   wallet: WalletRef,
   isAggregated: boolean,
+  onPartial?: (partial: NftResult) => void,
 ): Promise<NftResult> {
   let apiResult: NftResult;
   try {
     apiResult = await fetchApiNfts(wallet, isAggregated);
   } catch {
-    return fetchWalletNftsCore([wallet], isAggregated, directDeps);
+    return reviveNfts(
+      await fetchWalletNftsCore([wallet], isAggregated, {
+        ...directDeps,
+        onNftPartial: onPartial
+          ? (p) => onPartial(reviveNfts(p))
+          : undefined,
+      }),
+    );
   }
   if (apiResult.errors.length === 0) return apiResult;
+  if (onPartial && apiResult.nfts.length > 0) {
+    onPartial({ ...apiResult, errors: [] });
+  }
 
   const retries = await Promise.allSettled(
     apiResult.errors.map((e) => fetchChainNfts(e.chain, wallet)),
@@ -265,30 +344,48 @@ async function fetchOneWalletNfts(
         totalFetched: result.value.length,
         errors: [],
         unavailable: [],
+        source: 'blockscout',
       });
     } else {
       remainingErrors.push(apiResult.errors[i]);
     }
   });
   if (recovered.length === 0) return apiResult;
-  return mergeNftResults([
-    { ...apiResult, errors: remainingErrors },
-    ...recovered,
-  ]);
+  return reviveNfts(
+    mergeNftResults([{ ...apiResult, errors: remainingErrors }, ...recovered]),
+  );
 }
 
 /**
  * Merged live NFTs across wallets. Render-capped so a whale
  * wallet cannot hang the page; the true fetched count is
- * reported alongside.
+ * reported alongside. onPartial mirrors activity's progressive
+ * first render.
  */
 export async function fetchWalletNfts(
   wallets: readonly WalletRef[],
   isAggregated: boolean,
+  onPartial?: (partial: NftResult) => void,
 ): Promise<NftResult> {
+  const slots: (NftResult | null)[] = wallets.map(() => null);
+  const emitMerged = () => {
+    if (!onPartial) return;
+    const present = slots.filter((s): s is NftResult => s !== null);
+    if (present.length === 0) return;
+    onPartial(
+      present.length === 1 ? present[0] : reviveNfts(mergeNftResults(present)),
+    );
+  };
   const perWallet = await Promise.all(
-    wallets.map((w) => fetchOneWalletNfts(w, isAggregated)),
+    wallets.map(async (w, i) => {
+      const result = await fetchOneWalletNfts(w, isAggregated, (partial) => {
+        slots[i] = partial;
+        emitMerged();
+      });
+      slots[i] = result;
+      return result;
+    }),
   );
   if (perWallet.length === 1) return perWallet[0];
-  return mergeNftResults(perWallet);
+  return reviveNfts(mergeNftResults(perWallet));
 }

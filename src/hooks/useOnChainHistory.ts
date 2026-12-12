@@ -47,12 +47,23 @@ export function useWalletActivity(
     retriesRef.current = 0;
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    // Progressive first render: partial results replace the
+    // skeleton as soon as usable rows land, while slower chains
+    // (hybrid retry) merge in afterwards. Once a settled result
+    // exists, partials are ignored so enrichment retries never
+    // shrink the visible list.
+    let settledOnce = false;
 
     const load = async (): Promise<void> => {
       setState((s) => ({ data: s.data, loading: true }));
       try {
-        const data = await fetchWalletActivity(wallets);
+        const data = await fetchWalletActivity(wallets, (partial) => {
+          if (!cancelled && !settledOnce) {
+            setState({ data: partial, loading: true });
+          }
+        });
         if (cancelled) return;
+        settledOnce = true;
         setState({ data, loading: false });
         if (
           data.enrichmentIncomplete.length > 0 &&
@@ -99,11 +110,19 @@ export function useWalletNfts(
   useEffect(() => {
     if (!enabled || wallets.length === 0) return;
     let cancelled = false;
+    let settledOnce = false;
     setState((s) => ({ data: s.data, loading: true }));
     void (async () => {
       try {
-        const data = await fetchWalletNfts(wallets, isAggregated);
-        if (!cancelled) setState({ data, loading: false });
+        const data = await fetchWalletNfts(wallets, isAggregated, (partial) => {
+          if (!cancelled && !settledOnce) {
+            setState({ data: partial, loading: true });
+          }
+        });
+        if (!cancelled) {
+          settledOnce = true;
+          setState({ data, loading: false });
+        }
       } catch {
         // fetchWalletNfts settles per chain and does not throw.
       } finally {

@@ -1754,6 +1754,7 @@ export default function App() {
             isAggregated={isAggregated}
             activity={walletActivity.data?.txs ?? null}
             activityLoading={walletActivity.loading}
+            activitySource={walletActivity.data?.source}
             simAmount={tokenSimAmount}
             onSimAmountChange={setTokenSimAmount}
           />

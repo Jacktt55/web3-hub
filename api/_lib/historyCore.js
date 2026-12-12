@@ -453,12 +453,25 @@ export function mergeActivityResults(results) {
     })),
     unavailable: [...unavailable],
     enrichmentIncomplete: [...enrichmentIncomplete],
+    // Rows always come from Blockscout; Alchemy only enriches legs.
+    ...(results.some((r) => r.source?.includes('alchemy'))
+      ? { source: 'alchemy+blockscout' }
+      : results.some((r) => r.source)
+        ? { source: 'blockscout' }
+        : {}),
   };
 }
 
 /**
  * Merged live activity across wallets × chains, newest first,
  * capped at 50. One chain failing never blanks the others.
+ *
+ * deps.onActivityPartial, when given, is called with the
+ * merged-so-far result each time a chain job settles with rows,
+ * so the browser can render the first usable result instead of
+ * holding a skeleton until the slowest chain (public instances
+ * have multi-second 500 stretches) settles. The final return
+ * value is unchanged.
  */
 export async function fetchWalletActivityCore(wallets, deps) {
   const unavailable = HISTORY_CHAINS.filter(
@@ -470,36 +483,40 @@ export async function fetchWalletActivityCore(wallets, deps) {
       if (blockscoutHost(chain) !== null) jobs.push({ chain, wallet });
     }
   }
+  const perJob = new Array(jobs.length).fill(null);
   const settled = await Promise.allSettled(
-    jobs.map((j) => fetchChainTxsCore(j.chain, j.wallet, deps)),
+    jobs.map(async (j, i) => {
+      try {
+        const value = await fetchChainTxsCore(j.chain, j.wallet, deps);
+        perJob[i] = {
+          txs: value.txs,
+          errors: [],
+          unavailable: [],
+          enrichmentIncomplete: value.enrichmentComplete ? [] : [j.chain],
+        };
+        if (deps.onActivityPartial && value.txs.length > 0) {
+          const partial = mergeActivityResults(perJob.filter(Boolean));
+          partial.unavailable = unavailable;
+          deps.onActivityPartial(partial);
+        }
+        return value;
+      } catch (e) {
+        perJob[i] = {
+          txs: [],
+          errors: [
+            {
+              chain: j.chain,
+              message: e instanceof Error ? e.message : 'Request failed',
+            },
+          ],
+          unavailable: [],
+          enrichmentIncomplete: [],
+        };
+        throw e;
+      }
+    }),
   );
-  const perJob = settled.map((result, i) => {
-    const { chain } = jobs[i];
-    if (result.status === 'fulfilled') {
-      return {
-        txs: result.value.txs,
-        errors: [],
-        unavailable: [],
-        enrichmentIncomplete: result.value.enrichmentComplete
-          ? []
-          : [chain],
-      };
-    }
-    return {
-      txs: [],
-      errors: [
-        {
-          chain,
-          message:
-            result.reason instanceof Error
-              ? result.reason.message
-              : 'Request failed',
-        },
-      ],
-      unavailable: [],
-      enrichmentIncomplete: [],
-    };
-  });
+  void settled;
   const merged = mergeActivityResults(perJob);
   merged.unavailable = unavailable;
   return merged;
@@ -801,6 +818,7 @@ export function mergeNftResults(results) {
     }
     for (const c of r.unavailable) unavailable.add(c);
   }
+  const sources = new Set(results.map((r) => r.source).filter(Boolean));
   return {
     nfts: all.slice(0, NFT_RENDER_CAP),
     totalFetched,
@@ -809,6 +827,14 @@ export function mergeNftResults(results) {
       message,
     })),
     unavailable: [...unavailable],
+    ...(sources.size > 0
+      ? {
+          source:
+            sources.has('alchemy') && sources.has('blockscout')
+              ? 'alchemy+blockscout'
+              : [...sources][0],
+        }
+      : {}),
   };
 }
 
@@ -816,6 +842,8 @@ export function mergeNftResults(results) {
  * Merged live NFTs across wallets × chains. deps.fetchChainNfts
  * overrides the per-chain source (Alchemy server-side); default is
  * Blockscout. Render-capped; true fetched count reported.
+ * deps.onNftPartial mirrors the activity progressive render: it
+ * receives the merged-so-far result whenever a chain lands NFTs.
  */
 export async function fetchWalletNftsCore(wallets, isAggregated, deps) {
   const unavailable = HISTORY_CHAINS.filter(
@@ -828,41 +856,43 @@ export async function fetchWalletNftsCore(wallets, isAggregated, deps) {
       if (blockscoutHost(chain) !== null) jobs.push({ chain, wallet });
     }
   }
-  const settled = await Promise.allSettled(
-    jobs.map(async (j) => {
-      const nfts = await fetchChain(j.chain, j.wallet, deps);
-      return nfts.map((n) =>
-        isAggregated
-          ? { ...n, walletAddress: j.wallet.address, walletLabel: j.wallet.label }
-          : n,
-      );
+  const perJob = new Array(jobs.length).fill(null);
+  await Promise.allSettled(
+    jobs.map(async (j, i) => {
+      try {
+        const raw = await fetchChain(j.chain, j.wallet, deps);
+        const nfts = raw.map((n) =>
+          isAggregated
+            ? { ...n, walletAddress: j.wallet.address, walletLabel: j.wallet.label }
+            : n,
+        );
+        perJob[i] = {
+          nfts,
+          totalFetched: nfts.length,
+          errors: [],
+          unavailable: [],
+        };
+        if (deps.onNftPartial && nfts.length > 0) {
+          const partial = mergeNftResults(perJob.filter(Boolean));
+          partial.unavailable = unavailable;
+          deps.onNftPartial(partial);
+        }
+      } catch (e) {
+        perJob[i] = {
+          nfts: [],
+          totalFetched: 0,
+          errors: [
+            {
+              chain: j.chain,
+              message: e instanceof Error ? e.message : 'Request failed',
+            },
+          ],
+          unavailable: [],
+        };
+        throw e;
+      }
     }),
   );
-  const perJob = settled.map((result, i) => {
-    const { chain } = jobs[i];
-    if (result.status === 'fulfilled') {
-      return {
-        nfts: result.value,
-        totalFetched: result.value.length,
-        errors: [],
-        unavailable: [],
-      };
-    }
-    return {
-      nfts: [],
-      totalFetched: 0,
-      errors: [
-        {
-          chain,
-          message:
-            result.reason instanceof Error
-              ? result.reason.message
-              : 'Request failed',
-        },
-      ],
-      unavailable: [],
-    };
-  });
   const merged = mergeNftResults(perJob);
   merged.unavailable = unavailable;
   return merged;

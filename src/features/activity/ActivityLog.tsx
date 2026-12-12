@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { chainInfo } from '../../data';
-import type { ActivityResult } from '../../lib/blockscout';
+import {
+  historySourceLabel,
+  type ActivityResult,
+} from '../../lib/blockscout';
 import { buildActivityValue } from '../../lib/activityValue';
 import { formatDateTime, shortenAddress, timeAgo } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
@@ -97,7 +100,10 @@ export default function ActivityLog({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-white">Activity Log</h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">Live · Blockscout</span>
+          <span className="text-xs text-muted">
+            {historySourceLabel(activity?.source)}
+            {loading && activity !== null ? ' · loading more chains…' : ''}
+          </span>
           {onExportReport && (
             <button
               onClick={onExportReport}

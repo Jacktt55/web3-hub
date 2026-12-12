@@ -94,6 +94,10 @@ export interface HistoryDeps {
     wallet: WalletRef,
     deps: HistoryDeps,
   ) => Promise<LiveNft[]>;
+  /** Progressive render: merged-so-far activity as chains land. */
+  onActivityPartial?: (partial: SerializedActivityResult) => void;
+  /** Progressive render: merged-so-far NFTs as chains land. */
+  onNftPartial?: (partial: SerializedNftResult) => void;
 }
 
 export const BLOCKSCOUT_HOSTS: Partial<Record<ChainId, string>>;

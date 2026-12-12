@@ -138,6 +138,10 @@ export async function fetchApiActivity(
     errors: json.errors,
     unavailable: json.unavailable,
     enrichmentIncomplete: json.enrichmentIncomplete,
+    source:
+      json.source === 'alchemy+blockscout'
+        ? 'alchemy+blockscout'
+        : 'blockscout',
   };
 }
 
@@ -162,6 +166,10 @@ export async function fetchApiNfts(
     totalFetched: json.totalFetched,
     errors: json.errors,
     unavailable: json.unavailable,
+    source:
+      json.source === 'alchemy' || json.source === 'alchemy+blockscout'
+        ? json.source
+        : 'blockscout',
   };
 }
 
