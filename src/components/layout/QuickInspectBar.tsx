@@ -2,6 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Eye, Loader2, ShieldCheck } from 'lucide-react';
 import { resolveAddressInput } from '../../lib/ens';
 import {
+  isPresetActive,
+  NOTABLE_WALLETS,
+  type NotableWalletPreset,
+  type PresetEntryRef,
+} from '../../lib/notableWallets';
+import {
   shouldClearQuickInspectStatus,
   type QuickInspectResult,
 } from '../../lib/quickInspect';
@@ -11,16 +17,22 @@ import Badge from '../ui/Badge';
 interface QuickInspectBarProps {
   /**
    * Adds/selects the resolved address in the watchlist and loads its
-   * portfolio. Returns inline feedback; nothing is saved on failure.
+   * portfolio. `presetLabel` names a notable-wallet preset and is
+   * stored as the label only for a newly added entry — an existing
+   * entry keeps the user's own label. Returns inline feedback;
+   * nothing is saved on failure.
    */
   onInspect: (
     address: Address,
     ensName: string | null,
+    presetLabel?: string,
   ) => QuickInspectResult;
   /** True in "All Tracked Wallets" combined view. */
   isAggregated: boolean;
   /** Addresses currently on screen (the active wallet set). */
   activeAddresses: readonly string[];
+  /** Saved watchlist entries, for ENS preset active-matching. */
+  watchlistEntries: readonly PresetEntryRef[];
 }
 
 /**
@@ -28,21 +40,31 @@ interface QuickInspectBarProps {
  * first-time visitor can paste any EVM address or .eth name and see
  * its live portfolio immediately — no Connect modal, no wallet, no
  * signature. Reuses the shared validation + ENS resolution flow;
- * errors and success are reported inline under the form.
+ * errors and success are reported inline under the form. A row of
+ * notable public wallet presets under the input runs the exact same
+ * handler in one click.
  */
 export default function QuickInspectBar({
   onInspect,
   isAggregated,
   activeAddresses,
+  watchlistEntries,
 }: QuickInspectBarProps) {
   const [input, setInput] = useState('');
-  const [resolving, setResolving] = useState(false);
+  /** 'form' or a preset id while that submit is resolving. */
+  const [resolvingKey, setResolvingKey] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   /** Wallet the green status refers to; cleared on scope switch. */
   const [inspectedAddress, setInspectedAddress] = useState<string | null>(
     null,
   );
+  /** ENS preset addresses resolved this session, for pill highlight. */
+  const [resolvedPresets, setResolvedPresets] = useState<
+    Record<string, string>
+  >({});
+
+  const resolving = resolvingKey !== null;
 
   // Switching to "All Tracked Wallets" or another wallet must not
   // leave a stale single-wallet status on screen. Derived at
@@ -56,27 +78,45 @@ export default function QuickInspectBar({
     ? ''
     : success;
 
-  async function handleSubmit(e: FormEvent): Promise<void> {
-    e.preventDefault();
-    if (resolving || input.trim() === '') return;
-    setResolving(true);
+  async function inspectValue(
+    value: string,
+    key: string,
+    preset?: NotableWalletPreset,
+  ): Promise<void> {
+    if (resolving || value.trim() === '') return;
+    setResolvingKey(key);
     setError('');
     setSuccess('');
-    const resolved = await resolveAddressInput(input);
+    const resolved = await resolveAddressInput(value);
     if (!resolved.ok) {
-      setResolving(false);
+      setResolvingKey(null);
       setError(resolved.error);
       return;
     }
-    const result = onInspect(resolved.address, resolved.ensName);
-    setResolving(false);
+    if (preset?.ensName) {
+      setResolvedPresets((prev) => ({
+        ...prev,
+        [preset.id]: resolved.address,
+      }));
+    }
+    const result = onInspect(
+      resolved.address,
+      resolved.ensName,
+      preset && !preset.ensName ? preset.label : undefined,
+    );
+    setResolvingKey(null);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     setSuccess(result.message);
     setInspectedAddress(resolved.address);
-    setInput('');
+    if (!preset) setInput('');
+  }
+
+  function handleSubmit(e: FormEvent): Promise<void> {
+    e.preventDefault();
+    return inspectValue(input, 'form');
   }
 
   return (
@@ -115,7 +155,7 @@ export default function QuickInspectBar({
           disabled={resolving || input.trim() === ''}
           className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
         >
-          {resolving ? (
+          {resolvingKey === 'form' ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               Resolving…
@@ -125,6 +165,38 @@ export default function QuickInspectBar({
           )}
         </button>
       </form>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-medium text-muted">
+          Notable Wallets:
+        </span>
+        {NOTABLE_WALLETS.map((preset) => {
+          const active = isPresetActive(
+            preset,
+            isAggregated,
+            activeAddresses,
+            watchlistEntries,
+            resolvedPresets,
+          );
+          const busy = resolvingKey === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={active}
+              disabled={resolving}
+              onClick={() => void inspectValue(preset.input, preset.id, preset)}
+              className={
+                active
+                  ? 'flex min-h-8 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+                  : 'flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 text-xs font-medium text-muted transition-colors hover:border-accent/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+              }
+            >
+              {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
       {error && (
         <p role="alert" className="mt-2 text-xs font-medium text-loss">
           {error}

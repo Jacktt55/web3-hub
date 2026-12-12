@@ -794,6 +794,7 @@ export default function App() {
   function handleQuickInspect(
     address: Address,
     ensName: string | null,
+    presetLabel?: string,
   ): QuickInspectResult {
     const plan = planQuickInspect(
       watchlist.entries,
@@ -810,15 +811,16 @@ export default function App() {
         message: `Showing ${plan.label} — already in your watchlist.`,
       };
     }
-    const added = watchlist.addEntry(address, '', ensName);
+    const added = watchlist.addEntry(address, presetLabel ?? '', ensName);
     if (!added.ok) {
       return { ok: false, error: added.error };
     }
     watchlist.select({ kind: 'entry', entryId: added.entry.id });
+    const displayName = ensName ?? presetLabel;
     return {
       ok: true,
-      message: ensName
-        ? `Inspecting ${ensName} (${shortenAddress(address)}) — live read-only portfolio loading.`
+      message: displayName
+        ? `Inspecting ${displayName} (${shortenAddress(address)}) — live read-only portfolio loading.`
         : `Inspecting ${shortenAddress(address)} — live read-only portfolio loading.`,
     };
   }
@@ -1061,6 +1063,7 @@ export default function App() {
                 onInspect={handleQuickInspect}
                 isAggregated={isAggregated}
                 activeAddresses={activeWallets.map((w) => w.address)}
+                watchlistEntries={watchlist.entries}
               />
               {activeWallet === null && (
                 <PublicWalletEmptyState
