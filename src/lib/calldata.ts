@@ -10,12 +10,12 @@ import type { Address } from '../types';
 import { translateStored } from '../i18n/translations';
 
 /**
- * Pre-flight calldata decoder — 100% client-side.
+ * Pre-flight calldata decoder, 100% client-side.
  *
  * Common 4-byte selectors are decoded locally with viem against a
  * built-in high-risk & standard DeFi ABI dictionary. Unknown selectors
  * fall back to the public 4byte directory (api.openchain.xyz). Nothing
- * here signs or broadcasts — it only explains what a transaction
+ * here signs or broadcasts, it only explains what a transaction
  * WOULD do, in plain language, before the visitor signs it elsewhere.
  */
 
@@ -46,7 +46,7 @@ export interface DecodedArg {
   /** Full value for addresses / long hex (shown on hover). */
   full?: string;
   isAddress?: boolean;
-  /** Red highlight — dangerous parameter (unlimited amount, operator…). */
+  /** Red highlight, dangerous parameter (unlimited amount, operator…). */
   dangerous?: boolean;
   note?: string;
 }
@@ -97,7 +97,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'approve(address,uint256)',
     abi: 'function approve(address spender, uint256 amount)',
     category: 'approval',
-    description: 'ERC-20 approval — allow the spender to use this token.',
+    description: 'ERC-20 approval: allow the spender to use this token.',
   },
   {
     key: 'increaseAllowance',
@@ -121,7 +121,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'permit(address,address,uint256,uint256,uint8,bytes32,bytes32)',
     abi: 'function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)',
     category: 'approval',
-    description: 'EIP-2612 permit — approval via signature, no separate approve transaction.',
+    description: 'EIP-2612 permit: approval via signature, no separate approve transaction.',
   },
   {
     key: 'permit2Approve',
@@ -129,7 +129,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'approve(address,address,uint160,uint48)',
     abi: 'function approve(address token, address spender, uint160 amount, uint48 expiration)',
     category: 'approval',
-    description: 'Uniswap Permit2 approval — allowance via the Permit2 contract.',
+    description: 'Uniswap Permit2 approval: allowance via the Permit2 contract.',
   },
   {
     key: 'transfer',
@@ -169,7 +169,7 @@ const FUNCTION_ENTRIES: readonly FunctionEntry[] = [
     signature: 'execute(bytes,bytes[],uint256)',
     abi: 'function execute(bytes commands, bytes[] inputs, uint256 deadline)',
     category: 'other',
-    description: 'Uniswap Universal Router execute — inner commands are not decoded here.',
+    description: 'Uniswap Universal Router execute: inner commands are not decoded here.',
   },
 ];
 
@@ -393,7 +393,7 @@ function decodeWithEntry(
     }
     case 'permit':
     case 'permit2Approve': {
-      // permit: (owner, spender, value, …) — permit2: (token, spender, amount, …)
+      // permit: (owner, spender, value, …), permit2: (token, spender, amount, …)
       // Both put spender at index 1 and amount at index 2.
       const token =
         entry.key === 'permit2Approve' ? asAddress(list[0]) : undefined;
@@ -605,15 +605,15 @@ export function computeVerdict(
   let critical = false;
   let caution = false;
 
-  // Plain native transfer — nothing to decode.
+  // Plain native transfer, nothing to decode.
   if (decoded.functionName === '(native transfer)') {
     if (target && !target.hasCode) {
       reasons.push(
-        'Native transfer to an EOA — no contract code at the destination address.',
+        'Native transfer to an EOA: no contract code at the destination address.',
       );
     } else {
       reasons.push(
-        'Plain native transfer without calldata — no function is called.',
+        'Plain native transfer without calldata: no function is called.',
       );
     }
     return { verdict: 'safe', title: 'SAFE TO PROCEED', reasons };
@@ -623,7 +623,7 @@ export function computeVerdict(
     if (!target.hasCode) {
       caution = true;
       reasons.push(
-        'Destination address is not a contract (EOA) but has calldata — this call will not execute any code.',
+        'Destination address is not a contract (EOA) but has calldata; this call will not execute any code.',
       );
     } else {
       if (target.honeypot === true) {
@@ -653,7 +653,7 @@ export function computeVerdict(
   if (decoded.approved === true) {
     critical = true;
     reasons.push(
-      'setApprovalForAll(true) — the operator can move ALL NFTs in this collection.',
+      'setApprovalForAll(true): the operator can move ALL NFTs in this collection.',
     );
   }
 
@@ -667,7 +667,7 @@ export function computeVerdict(
     } else {
       caution = true;
       reasons.push(
-        'Unlimited approval — amount is unlimited, even though the spender is verified.',
+        'Unlimited approval: amount is unlimited, even though the spender is verified.',
       );
     }
   }
@@ -690,7 +690,7 @@ export function computeVerdict(
     if (!spender.hasCode) {
       caution = true;
       reasons.push(
-        'Spender is an EOA (wallet), not a contract — it can move the approved tokens directly.',
+        'Spender is an EOA (wallet), not a contract; it can move the approved tokens directly.',
       );
     } else if (!spender.verified) {
       caution = true;
@@ -701,7 +701,7 @@ export function computeVerdict(
   if (!decoded.known) {
     caution = true;
     reasons.push(
-      'Unknown selector — the function is in neither the local dictionary nor the 4byte directory.',
+      'Unknown selector: the function is in neither the local dictionary nor the 4byte directory.',
     );
     if (valueWei > 0n) {
       caution = true;
@@ -713,7 +713,7 @@ export function computeVerdict(
 
   if (decoded.findings.some((f) => f.text.includes('Universal Router'))) {
     caution = true;
-    reasons.push('Universal Router execute — inner commands are not decoded.');
+    reasons.push('Universal Router execute: inner commands are not decoded.');
   }
 
   if (critical) {

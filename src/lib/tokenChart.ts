@@ -10,7 +10,7 @@
  * 1h/2h/4h/6h/12h/1d/2d/3d/1w/2w/3w/1M/2M/3M/6M/12M.
  *
  * Coin keys: native tokens map to `coingecko:<id>` (POL uses
- * `polygon-ecosystem-token` — the legacy `matic-network` id is no
+ * `polygon-ecosystem-token`, the legacy `matic-network` id is no
  * longer served, see src/lib/live.ts); ERC-20s map to
  * `{llamaChainSlug}:{contractAddress}`.
  */
@@ -55,7 +55,7 @@ export interface CoinKeyInput {
 /**
  * DefiLlama coin key for a portfolio row, or null when the token
  * cannot be addressed (unknown native symbol and no contract).
- * WETH keeps its contract key — it is an ERC-20, and
+ * WETH keeps its contract key, it is an ERC-20, and
  * `ethereum:0xc02a…` prices identically to `coingecko:ethereum`.
  */
 export function coinKeyForToken(input: CoinKeyInput): string | null {

@@ -37,7 +37,7 @@ import {
 import { fetchApiContractScan } from './apiClient';
 
 /**
- * Live data layer — DefiLlama coins/yields, viem gas, public RPCs,
+ * Live data layer, DefiLlama coins/yields, viem gas, public RPCs,
  * Sourcify, GoPlus. Every function throws on failure; callers fall
  * back to seed data or the localStorage cache. Nothing here
  * broadcasts a transaction.
@@ -46,7 +46,7 @@ import { fetchApiContractScan } from './apiClient';
 /**
  * CoinGecko ids for the price + 24h-change fetch. Polygon's native token
  * migrated from MATIC to POL: the legacy 'matic-network' id no longer
- * returns a price from DefiLlama (verified 2026-12-10 — the coin is
+ * returns a price from DefiLlama (verified 2026-12-10, the coin is
  * absent from the response), so 'polygon-ecosystem-token' is listed
  * AFTER it and wins the symbol mapping when present. The legacy id is
  * kept as a fallback in case the new id ever disappears.
@@ -125,7 +125,7 @@ async function fetchCoinGecko(): Promise<LivePrices> {
 }
 
 /**
- * Live token prices — primary source is the DefiLlama coins API
+ * Live token prices, primary source is the DefiLlama coins API
  * (no key, 60-second localStorage cache so refreshes and tab
  * switches do not spam it). The coins API serves no 24h change, so
  * changes come from CoinGecko best-effort; when DefiLlama is down
@@ -223,7 +223,7 @@ export async function fetchLiveGas(
     });
   }
 
-  // Bitcoin: no gasPrice RPC in scope — keep a flat estimate.
+  // Bitcoin: no gasPrice RPC in scope, keep a flat estimate.
   out.push({
     chain: 'bitcoin',
     gasPriceGwei: 0,
@@ -290,8 +290,8 @@ export async function fetchLiveYields(): Promise<YieldPool[]> {
   // Spec: top pools on Ethereum, Arbitrum and Base with TVL > $5M.
   // Sorted by TVL (not APY) on purpose: sorting by APY returns the
   // 12 most extreme pools (APYs of 35–260%+), every one of which is
-  // derived 'high' risk — so bestVerifiedApy found nothing and the
-  // Overview APY card went blank ("— / No pools") whenever live
+  // derived 'high' risk, so bestVerifiedApy found nothing and the
+  // Overview APY card went blank ("- / No pools") whenever live
   // yields loaded. TVL-sorted pools are the most meaningful ones
   // (Lido, Aave, Ethena…) with realistic single-digit APYs that the
   // verified filter can actually showcase.
@@ -461,7 +461,7 @@ export interface TokenBalance {
 
 /**
  * ERC-20 balances for the same watchlist tokens (balanceOf, no indexer).
- * Zero balances are included — the caller decides what to show.
+ * Zero balances are included, the caller decides what to show.
  */
 export async function fetchTokenBalances(
   owner: string,
@@ -489,7 +489,7 @@ export interface LiveApprovalsResult {
   approvals: TokenApproval[];
   /**
    * True only when EVERY watchlist pair was read successfully.
-   * False means at least one pair's RPC read failed — the caller
+   * False means at least one pair's RPC read failed, the caller
    * must NOT treat the (possibly empty) list as a verified "clean"
    * wallet; keep the previous list / show a pending state instead.
    */
@@ -497,7 +497,7 @@ export interface LiveApprovalsResult {
 }
 
 /**
- * Live allowances for the watchlist — an empty approvals list from a
+ * Live allowances for the watchlist, an empty approvals list from a
  * COMPLETE read means truly none. An incomplete read returns
  * complete: false and the caller must not publish the partial list
  * as the wallet's state.
@@ -532,7 +532,7 @@ export async function fetchLiveApprovals(
         lastUsed: '',
       });
     } catch {
-      // skip this pair on RPC failure — counted, not silently dropped
+      // skip this pair on RPC failure, counted, not silently dropped
       failed++;
     }
   }
@@ -541,7 +541,7 @@ export async function fetchLiveApprovals(
 
 /* --------------------------- Live scanner -------------------------- */
 /*
- * Contract risk scan — one shared core (api/_lib/contractScanCore.js)
+ * Contract risk scan, one shared core (api/_lib/contractScanCore.js)
  * behind two routes: the Vercel serverless proxy
  * (/api/contract-scan, server-side Sourcify/GoPlus/RPC so browser
  * CORS/rate-limits never bite) and the direct browser path
@@ -596,7 +596,7 @@ export async function fetchGoPlusSecurity(
   return fetchGoPlusCore(chain, address, scanDeps);
 }
 
-/** owner() (Ownable) via eth_call — null when the call fails. */
+/** owner() (Ownable) via eth_call, null when the call fails. */
 export async function fetchContractOwner(
   chain: ChainId,
   address: string,
@@ -626,7 +626,7 @@ export async function scanContractRisk(
     try {
       return await fetchApiContractScan(address, chain);
     } catch {
-      // Route unavailable or server scan failed — direct path
+      // Route unavailable or server scan failed, direct path
       // below has identical semantics.
     }
   }
@@ -634,7 +634,7 @@ export async function scanContractRisk(
 }
 
 /* --------------------- Transaction preparation --------------------- */
-/* Preview only — nothing here signs or broadcasts. The visitor     */
+/* Preview only, nothing here signs or broadcasts. The visitor     */
 /* executes from their own wallet after checking the details.      */
 
 export async function prepareRevokeTx(

@@ -18,7 +18,7 @@ export interface HistoryState<T> {
  * available, direct Blockscout otherwise). Fetches only while
  * `enabled` (the Activity view, Export modal, or token drawer is
  * open) so idle visitors never burn explorer rate limits. No
- * polling — one fetch per wallet-set change, 60s cache underneath.
+ * polling, one fetch per wallet-set change, 60s cache underneath.
  *
  * One exception: when transactions loaded but token-amount
  * enrichment failed (public explorers have HTTP 500 stretches),
@@ -76,7 +76,7 @@ export function useWalletActivity(
         // fetchWalletActivity settles per chain and does not throw;
         // this guard only keeps the UI out of a stuck loading state.
       } finally {
-        // Loading always clears — a skeleton must never stick.
+        // Loading always clears, a skeleton must never stick.
         if (!cancelled) {
           setState((s) => (s.loading ? { data: s.data, loading: false } : s));
         }
@@ -126,7 +126,7 @@ export function useWalletNfts(
       } catch {
         // fetchWalletNfts settles per chain and does not throw.
       } finally {
-        // Loading always clears — a skeleton must never stick.
+        // Loading always clears, a skeleton must never stick.
         if (!cancelled) {
           setState((s) => (s.loading ? { data: s.data, loading: false } : s));
         }

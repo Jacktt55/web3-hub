@@ -5,7 +5,7 @@ import type { ChainId } from '../types';
  * Real token logos from the TrustWallet assets repo (spot-checked
  * live 2026-12-12: ethereum/base/arbitrum/polygon/smartchain native
  * + ERC-20 logos return 200; DefiLlama's icon CDN 403s, so it is
- * not used). Contract paths need EIP-55 checksum casing — rows may
+ * not used). Contract paths need EIP-55 checksum casing, rows may
  * carry lowercase addresses, so checksum here. Any miss 404s and
  * the avatar falls back to the initial circle via onError.
  */
@@ -39,7 +39,7 @@ export function tokenIconUrl(
 /**
  * Blue-chip symbols whose contracts are so well-known that a yellow
  * "Not verified" badge (Sourcify simply has no entry) reads as a
- * false alarm. Honeypot/verified badges still show for these —
+ * false alarm. Honeypot/verified badges still show for these,
  * only the scary unverified state is suppressed.
  */
 const BLUE_CHIP_SYMBOLS = new Set(['USDT', 'USDC', 'WETH', 'WBTC', 'DAI']);

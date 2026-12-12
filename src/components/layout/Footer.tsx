@@ -51,7 +51,7 @@ const iconButtonClass =
   'flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-muted transition-colors hover:border-ink/40 hover:bg-ink/5 hover:text-ink';
 
 /**
- * Minimalist dark studio footer — wordmark, quick navigation,
+ * Minimalist dark studio footer, wordmark, quick navigation,
  * social icon buttons, copyright row, back-to-top. Presentation
  * only; navigation reuses the app view state.
  */

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 /**
  * Sleek 2px scroll-progress bar pinned to the very top edge of the
  * viewport. The fill is a full-width accent bar scaled on the X axis
- * (transform only — no layout work), driven by a rAF-throttled
+ * (transform only, no layout work), driven by a rAF-throttled
  * passive scroll listener, so it stays cheap on long pages.
  */
 export default function ScrollProgress() {

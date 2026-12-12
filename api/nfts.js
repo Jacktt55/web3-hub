@@ -11,7 +11,7 @@
  * api/_lib/historyCore.js. All-chains-failed answers 502
  * no-store so the browser falls back to direct Blockscout and
  * the CDN never caches an outage. A genuinely empty wallet is
- * a 200 with an empty list — never confused with failure.
+ * a 200 with an empty list, never confused with failure.
  */
 import {
   fetchAlchemyNfts,
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     sendJson(
       res,
       400,
-      { error: 'Invalid address — expected 0x followed by 40 hex characters.' },
+      { error: 'Invalid address: expected 0x followed by 40 hex characters.' },
       NO_STORE,
     );
     return;
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       }),
   };
   if (apiKey) {
-    // The key lives only in the upstream URL — never in
+    // The key lives only in the upstream URL, never in
     // responses, errors, or logs.
     const alchemyGet = (network, pathAndQuery) =>
       fetchJsonUpstream(

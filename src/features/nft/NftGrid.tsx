@@ -12,14 +12,14 @@ interface NftGridProps {
   onSelect: (nft: LiveNft) => void;
   /**
    * "All Tracked Wallets" mode: show the owning-wallet badge. Off in
-   * single-wallet mode — the owner is the active wallet by
+   * single-wallet mode, the owner is the active wallet by
    * definition, so a badge would be redundant.
    */
   showWalletBadges?: boolean;
 }
 
 /**
- * Layout-matched skeleton for the NFT grid — three square cards, same
+ * Layout-matched skeleton for the NFT grid, three square cards, same
  * dimensions as the real grid, so nothing shifts when NFTs load.
  */
 export function NftGridSkeleton() {
@@ -33,7 +33,7 @@ export function NftGridSkeleton() {
 }
 
 /**
- * Minimal 3-column square grid of REAL on-chain NFTs — artwork,
+ * Minimal 3-column square grid of REAL on-chain NFTs, artwork,
  * title, collection, and chain on the card face; contract, token
  * ID, and traits live in the detail drawer. Missing or broken
  * artwork renders a neutral placeholder tile, never fake art.
@@ -107,7 +107,7 @@ function NftCard({
         </p>
         {showWalletBadge && nft.walletAddress && nft.walletLabel && (
           <p
-            title={`${nft.walletLabel} — ${nft.walletAddress}`}
+            title={`${nft.walletLabel} · ${nft.walletAddress}`}
             className="mt-1 truncate text-[11px] font-medium text-muted"
           >
             {nft.walletLabel} · {shortenAddress(nft.walletAddress)}

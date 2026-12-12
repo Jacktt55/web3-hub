@@ -1,5 +1,5 @@
 /**
- * Types for api/_lib/contractScanCore.js — the shared contract
+ * Types for api/_lib/contractScanCore.js, the shared contract
  * risk scan imported by the browser bundle (src/lib/live.ts).
  */
 import type { ChainId, RiskLevel } from '../../src/types';

@@ -36,7 +36,7 @@ interface TokenPriceChartProps {
  * (or dragging a finger) draws a vertical crosshair and a floating
  * readout with the exact timestamp and historical price at that
  * point. Live data comes from DefiLlama; the fallback curve is the
- * deterministic illustrative series anchored on the live price —
+ * deterministic illustrative series anchored on the live price,
  * and the badge above the chart always says which one it is.
  */
 export default function TokenPriceChart({
@@ -53,7 +53,7 @@ export default function TokenPriceChart({
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   // Fetched here so the parent can remount this component per coin +
-  // range (key) — the initial state is 'loading' and the effect only
+  // range (key), the initial state is 'loading' and the effect only
   // resolves asynchronously, with no synchronous setState in it.
   const { points, status } = useTokenChart(
     coinKey,

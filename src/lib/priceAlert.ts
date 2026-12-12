@@ -15,13 +15,13 @@ import type { GasAlertPermission } from './gasAlert';
 import { translateStored } from '../i18n/translations';
 
 /**
- * Local browser price threshold alert — 100% client-side, sibling of
+ * Local browser price threshold alert, 100% client-side, sibling of
  * the gas alert (see gasAlert.ts). The user picks a token, a
  * condition (Above >= / Below <=) and a target price; the target is
  * stored USD-canonical (the live price map is USD) and converted to
  * the display currency only at the input/display edge. Evaluated
  * against the app's existing DefiLlama price state on every refresh
- * cycle — no extra price fetching.
+ * cycle, no extra price fetching.
  *
  * Edge-trigger semantics: fires exactly once when the live price
  * crosses the target while armed, then pauses (`triggeredAt` set and
@@ -96,7 +96,7 @@ function savePriceAlertSettings(settings: PriceAlertSettings): void {
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
-    // Storage unavailable — alert simply won't persist.
+    // Storage unavailable, alert simply won't persist.
   }
 }
 
@@ -115,7 +115,7 @@ export function isPriceCrossed(
 
 /**
  * Pure firing decision for one evaluation tick. Fires only while
- * enabled, not yet triggered, and the price has crossed — so a
+ * enabled, not yet triggered, and the price has crossed, so a
  * triggered (paused) alert never refires, including after reload.
  */
 export function shouldFirePriceAlert(
@@ -196,9 +196,9 @@ export function usePriceAlert(
   setCondition: (condition: PriceAlertCondition) => void;
   setTargetUsd: (targetUsd: number) => void;
   permission: GasAlertPermission;
-  /** Enabled and not yet triggered — waiting for a crossing. */
+  /** Enabled and not yet triggered, waiting for a crossing. */
   armed: boolean;
-  /** Enabled but already fired — paused until re-armed. */
+  /** Enabled but already fired, paused until re-armed. */
   triggered: boolean;
 } {
   const settings = useSyncExternalStore(
@@ -226,7 +226,7 @@ export function usePriceAlert(
           const p = await Notification.requestPermission();
           setPermission(p as GasAlertPermission);
         } catch {
-          // Permission prompt failed — toggle still saves; popover
+          // Permission prompt failed, toggle still saves; popover
           // explains notifications are blocked, toast still fires.
         }
       } else {

@@ -3,7 +3,7 @@
  *
  * Normalized live Activity Log for one wallet, newest first.
  * Blockscout's transaction list supplies the rows (method names,
- * decoded input, status — the classification source). When
+ * decoded input, status, the classification source). When
  * ALCHEMY_API_KEY is configured, Alchemy getAssetTransfers
  * supplies the token legs + approval metadata (fast, no
  * Cloudflare bot wall); without a key the route falls back
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     sendJson(
       res,
       400,
-      { error: 'Invalid address — expected 0x followed by 40 hex characters.' },
+      { error: 'Invalid address: expected 0x followed by 40 hex characters.' },
       NO_STORE,
     );
     return;
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
   };
   if (apiKey) {
     // Alchemy calls: 7s timeout (spec). The key lives only in the
-    // upstream URL — never in responses, errors, or logs.
+    // upstream URL, never in responses, errors, or logs.
     const alchemyRpc = (network, body) =>
       postJsonUpstream(`https://${network}.g.alchemy.com/v2/${apiKey}`, body, {
         timeoutMs: 7000,
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
     deps.fetchTokenInfo = async (chain, contract) => {
       const info = await fetchAlchemyTokenInfo(chain, contract, alchemyRpc);
       if (info.symbol !== null || !ALCHEMY_NETWORKS[chain]) return info;
-      // Alchemy had no metadata — Blockscout may still know it.
+      // Alchemy had no metadata, Blockscout may still know it.
       const host = {
         ethereum: 'eth.blockscout.com',
         base: 'base.blockscout.com',

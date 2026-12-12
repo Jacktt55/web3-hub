@@ -176,7 +176,7 @@ function KpiCard({
           <p className="mt-2.5 break-words num text-2xl font-semibold text-ink">
             {value}
           </p>
-          {/* Subtitles wrap instead of truncating — the APY card's
+          {/* Subtitles wrap instead of truncating, the APY card's
               "Top pool · …" line must never ellipsis mid-value. */}
           <p className="mt-1 text-xs leading-relaxed text-muted">{sub}</p>
           {action && <div className="mt-3">{action}</div>}
@@ -214,8 +214,8 @@ export default function App() {
 
   /**
    * Reset scroll to the top on sidebar page switches and Scan
-   * cross-link jumps (both change `view`). Unrelated state —
-   * popovers, data refreshes — never scrolls.
+   * cross-link jumps (both change `view`). Unrelated state,
+   * popovers, data refreshes, never scrolls.
    */
   useEffect(() => {
     scrollToTop();
@@ -233,7 +233,7 @@ export default function App() {
    * Centralized preferences (Settings drawer): base currency,
    * dust threshold, refresh interval, custom RPC. The dust
    * threshold is the single source of truth for both the Overview
-   * "Hide dust" toggle and the PortfolioTable filter — there is no
+   * "Hide dust" toggle and the PortfolioTable filter, there is no
    * separate boolean dust state anymore.
    */
   const { settings, setDustThreshold, formatMoney, formatMoneyCompact } =
@@ -264,7 +264,7 @@ export default function App() {
    * Manual sync: spin the icon and re-run every live refresh via the
    * hook (live.refreshAll). Each successful refresh re-stamps
    * live.lastUpdated, so the "updated" clock always reflects the
-   * actual last data update — no local timestamp override is kept,
+   * actual last data update, no local timestamp override is kept,
    * because a sticky override would freeze the clock at the click
    * time and shadow the polling updates forever.
    */
@@ -273,7 +273,7 @@ export default function App() {
   const [poolSimAmount, setPoolSimAmount] = useState('1000');
   const [poolSimMonths, setPoolSimMonths] = useState(12);
   /**
-   * Active wallet — the VISITOR's own address, saved in this browser
+   * Active wallet, the VISITOR's own address, saved in this browser
    * only. Null = no wallet entered yet. The app has no default wallet
    * and no personal data: it is a public tool.
    */
@@ -285,7 +285,7 @@ export default function App() {
     return isAddress(saved) ? (saved as Address) : null;
   });
 
-  /** Real connected wallet (wagmi) — takes precedence over manual. */
+  /** Real connected wallet (wagmi), takes precedence over manual. */
   const {
     address: wagmiAddress,
     chainId: wagmiChainId,
@@ -294,7 +294,7 @@ export default function App() {
   const { disconnect } = useDisconnect();
 
   /**
-   * Multi-wallet watchlist — saved addresses + selection (connected /
+   * Multi-wallet watchlist, saved addresses + selection (connected /
    * single entry / all aggregated). The resolved list is what every
    * view reads; the first entry is the "primary" wallet for the
    * single-wallet live hook (prices, gas, yields, Alchemy).
@@ -330,7 +330,7 @@ export default function App() {
   });
 
   /**
-   * Live on-chain history (Blockscout) — fetched lazily, only while
+   * Live on-chain history (Blockscout), fetched lazily, only while
    * a surface that shows it is open, so explorer rate limits are
    * never burned in the background. Activity feeds the Activity
    * Log, the token drawer's recent activity, and the export report.
@@ -371,7 +371,7 @@ export default function App() {
    * chain when needed, writeContract approve(spender, 0), wait for
    * the receipt, then re-read allowances. State is tracked per
    * approval row so one row's pending tx never blocks or mislabels
-   * another. Only the connected owner wallet can send — read-only
+   * another. Only the connected owner wallet can send, read-only
    * inspection never reaches here (button disabled in ApprovalList,
    * gate re-checked in the handler).
    */
@@ -430,7 +430,7 @@ export default function App() {
     if (!activeWallet) return [];
     // Aggregated mode: summed balances across all watched wallets,
     // with per-wallet attribution badges on each row. Alchemy overlay
-    // is skipped here — it only covers the connected wallet.
+    // is skipped here, it only covers the connected wallet.
     if (isAggregated) {
       if (!aggregated.native || !aggregated.tokens) return [];
       const rows: PortfolioRow[] = [];
@@ -620,7 +620,7 @@ export default function App() {
   }, [portfolioRows]);
 
   /**
-   * Overview APY card — verified, high-TVL pools only, so the card never
+   * Overview APY card, verified, high-TVL pools only, so the card never
    * showcases an extreme outlier APY from a thin or risky pool.
    */
   const bestPool = useMemo(
@@ -630,7 +630,7 @@ export default function App() {
 
   /**
    * Top-5 asset allocation by USD value, for the privacy-safe share
-   * card — percentages only, no exact balances leave the browser.
+   * card, percentages only, no exact balances leave the browser.
    */
   const shareAllocation = useMemo<ShareCardAllocation[]>(() => {
     const bySymbol = new Map<
@@ -648,7 +648,7 @@ export default function App() {
         bySymbol.set(row.symbol, {
           label: row.symbol,
           value,
-          // Token brand color (shared map) — the allocation bar and the
+          // Token brand color (shared map), the allocation bar and the
           // Holdings dots read the same color, so they cannot drift.
           color: tokenColor(row.symbol, chainInfo(row.chain).color),
         });
@@ -666,7 +666,7 @@ export default function App() {
   }, [portfolioRows]);
 
   /**
-   * Top holdings by USD value for the Overview hero list — the full
+   * Top holdings by USD value for the Overview hero list, the full
    * table lives in Crypto & DeFi; this is the quiet top-8 summary.
    */
   const topHoldings = useMemo(
@@ -686,12 +686,12 @@ export default function App() {
   /**
    * Exactly the rows the hero Holdings list renders (top-8, minus dust
    * when the threshold is on). The summary counter below derives from
-   * THIS array — never from portfolioRows — so the "X assets · Y
+   * THIS array, never from portfolioRows, so the "X assets · Y
    * chains" count and the rendered rows can never disagree again.
    * The dust threshold comes from Settings (shared with the
    * PortfolioTable filter); 0 = Off.
    * (Root cause of the old 7-vs-8 mismatch: the counter counted all
-   * portfolioRows while Holdings dropped the unpriced Polygon/POL row —
+   * portfolioRows while Holdings dropped the unpriced Polygon/POL row,
    * DefiLlama no longer serves a price for the legacy
    * coingecko:matic-network id, so the row had no priceUsd. The POL
    * price source is fixed in src/lib/live.ts; the counter derivation
@@ -768,7 +768,7 @@ export default function App() {
   }, [activeWallet, effectiveApprovals, effectiveApprovalsLive]);
 
   /**
-   * Approval exposure, computed from real data — never hardcoded.
+   * Approval exposure, computed from real data, never hardcoded.
    * Per approval: the USD value of the approved token the wallet
    * actually holds (balance × live price). Unlimited allowances
    * expose the full balance; concrete allowances (e.g. "10 BNB")
@@ -804,7 +804,7 @@ export default function App() {
   function handleApplyWallet(address: Address): void {
     setWallet(address);
     window.localStorage.setItem('web3hub-wallet', address);
-    // A manually applied address is the "connected" source — the
+    // A manually applied address is the "connected" source, the
     // switcher follows it so the views stay in sync.
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
@@ -878,7 +878,7 @@ export default function App() {
     };
   }
 
-  // Shared quick-inspect state — header search + preset strip.
+  // Shared quick-inspect state, header search + preset strip.
   const quickInspect = useQuickInspect({
     onInspect: handleQuickInspect,
     isAggregated,
@@ -921,7 +921,7 @@ export default function App() {
     [],
   );
   // Scan jumps from within the Security view don't change `view`,
-  // so the scroll-reset effect above won't fire — reset here too.
+  // so the scroll-reset effect above won't fire, reset here too.
   const handleScanContractFromAnyView = useCallback(
     (address: string, chain: ChainId): void => {
       if (view === 'security') scrollToTop();
@@ -989,7 +989,7 @@ export default function App() {
         }),
         'success',
       );
-      // Re-read allowances so the revoked row drops off the list —
+      // Re-read allowances so the revoked row drops off the list,
       // single-wallet read and, in aggregated mode, the union too
       // (cache-bypassing, so it cannot serve the pre-revoke row).
       live.refreshApprovals();
@@ -1020,7 +1020,7 @@ export default function App() {
   }
 
   /**
-   * Per-chain explorer links for one wallet address — shared by the
+   * Per-chain explorer links for one wallet address, shared by the
    * single-wallet and aggregate renderings of "History in Explorer".
    */
   function explorerLinksFor(address: Address): ReactNode {
@@ -1096,7 +1096,7 @@ export default function App() {
                     time:
                       live.lastUpdated?.toLocaleTimeString(
                         lang === 'id' ? 'id-ID' : 'en-GB',
-                      ) ?? '—',
+                      ) ?? '-',
                   })
                 : live.pricesCached || live.gasCached
                   ? t('app.status.cached')
@@ -1108,7 +1108,7 @@ export default function App() {
                 {t('app.status.manualRefresh')}
               </span>
             )}
-            {/* Manual sync — spins and re-runs every live refresh. */}
+            {/* Manual sync, spins and re-runs every live refresh. */}
             <button
               onClick={handleManualSync}
               disabled={syncing}
@@ -1120,7 +1120,7 @@ export default function App() {
                 className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
               />
             </button>
-            {/* Gas pill — mobile only; on sm+ it lives in the top header. */}
+            {/* Gas pill, mobile only; on sm+ it lives in the top header. */}
             <div className="sm:hidden">
               <GasPill
                 gasFees={live.gas}
@@ -1131,7 +1131,7 @@ export default function App() {
                 closeSignal={view}
               />
             </div>
-            {/* Active wallet address pill — right-aligned. */}
+            {/* Active wallet address pill, right-aligned. */}
             <div className="ml-auto">
               <WalletAddressPill address={activeWallet} />
             </div>
@@ -1140,7 +1140,7 @@ export default function App() {
           <div key={view} className="anim-view">
           {view === 'overview' && (
             <div className="space-y-4 sm:space-y-5">
-              {/* Notable Wallets presets — one click runs the same
+              {/* Notable Wallets presets, one click runs the same
                   quick-inspect handler as the header search. */}
               <NotableWalletStrip state={quickInspect} />
               {activeWallet === null && (
@@ -1149,7 +1149,7 @@ export default function App() {
                   onConnect={() => setWalletModalOpen(true)}
                 />
               )}
-              {/* Serene hero — Net Worth, allocation bar, top holdings. */}
+              {/* Serene hero, Net Worth, allocation bar, top holdings. */}
               <section className="bento-card anim-view rounded-xl border border-line bg-surface p-6 sm:p-8">
                 <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,460px)]">
                   <div className="min-w-0">
@@ -1165,10 +1165,10 @@ export default function App() {
                       <>
                         <p className="mt-2 break-words num text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
                           {activeWallet === null
-                            ? '—'
+                            ? '-'
                             : portfolioStats.hasPrice
                               ? mask(formatMoney(portfolioStats.total))
-                              : '—'}
+                              : '-'}
                         </p>
                         <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                           <span>
@@ -1334,7 +1334,7 @@ export default function App() {
                                         .map((h) => (
                                           <span
                                             key={h.walletAddress}
-                                            title={`${h.walletLabel} — ${h.walletAddress}`}
+                                            title={`${h.walletLabel} · ${h.walletAddress}`}
                                             className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-ink-2"
                                           >
                                             {h.walletLabel} ·{' '}
@@ -1357,7 +1357,7 @@ export default function App() {
                                   <span className="block font-mono text-sm tabular-nums text-ink">
                                     {r.value !== undefined
                                       ? mask(formatMoney(r.value))
-                                      : '—'}
+                                      : '-'}
                                   </span>
                                   <span className="block font-mono text-xs tabular-nums text-muted">
                                     {mask(
@@ -1402,7 +1402,7 @@ export default function App() {
                   value={
                     portfolioStats.changePct !== undefined
                       ? mask(formatPct(portfolioStats.changePct))
-                      : '—'
+                      : '-'
                   }
                   sub={
                     portfolioStats.changePct !== undefined
@@ -1418,7 +1418,7 @@ export default function App() {
                 />
                 <KpiCard
                   label={t('app.kpi.topMarketApy')}
-                  value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '—'}
+                  value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '-'}
                   sub={
                     bestPool
                       ? t('app.kpi.topPool', {
@@ -1443,7 +1443,7 @@ export default function App() {
                 <KpiCard
                   label={t('app.kpi.securityScore')}
                   value={
-                    securityScore !== null ? `${securityScore}/100` : '—'
+                    securityScore !== null ? `${securityScore}/100` : '-'
                   }
                   sub={
                     securityScore === null
@@ -1541,7 +1541,7 @@ export default function App() {
                                 >
                                   {change !== undefined
                                     ? t('app.prices.change24h', { change: mask(formatPct(change)) })
-                                    : '—'}
+                                    : '-'}
                                 </span>
                               </span>
                             </li>
@@ -1780,7 +1780,7 @@ export default function App() {
           )}
         </div>
 
-          {/* Minimalist studio footer — bottom of the main scroll container.
+          {/* Minimalist studio footer, bottom of the main scroll container.
               Quick-nav reuses view state (the view effect resets scroll
               instantly); re-clicking the active view smooth-scrolls up. */}
           <Footer
@@ -1864,9 +1864,9 @@ export default function App() {
         size={drawer?.kind === 'token' ? 'lg' : undefined}
         title={
           drawer?.kind === 'token'
-            ? `${drawer.row.symbol} — ${drawer.row.name}`
+            ? `${drawer.row.symbol} · ${drawer.row.name}`
             : drawer?.kind === 'pool'
-              ? `${formatProtocolName(drawer.pool.protocol)} — ${drawer.pool.pair}`
+              ? `${formatProtocolName(drawer.pool.protocol)} · ${drawer.pool.pair}`
               : drawer?.kind === 'nft'
                 ? drawer.nft.title
                 : t('app.drawer.detail')
@@ -1990,7 +1990,7 @@ export default function App() {
                     )}
                   </b>
                 ) : (
-                  '—'
+                  '-'
                 )}{' '}
                 {t('app.drawer.apyMayChange')}
               </p>

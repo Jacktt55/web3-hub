@@ -3,15 +3,15 @@ import { arbitrum, base, bsc, mainnet, polygon } from 'wagmi/chains';
 import { injected, walletConnect } from 'wagmi/connectors';
 
 /**
- * wagmi + viem config — real wallet connectivity.
+ * wagmi + viem config, real wallet connectivity.
  *
  * - Injected (MetaMask / wallet browser): always available, no key.
  * - WalletConnect: only when VITE_WALLETCONNECT_PROJECT_ID is set
- *   (Reown Cloud project id). Without it the option is hidden — the
+ *   (Reown Cloud project id). Without it the option is hidden, the
  *   app never invents a project id.
  * - Transports use the same public RPC endpoints as src/lib/rpc.ts.
  * - No wallet installed? The manual address entry (read-only inspection) in
- *   WalletModal stays as the fallback — read-only, no signing.
+ *   WalletModal stays as the fallback, read-only, no signing.
  */
 const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID as
   | string

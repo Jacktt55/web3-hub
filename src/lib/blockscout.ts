@@ -22,16 +22,16 @@ export {
 } from '../../api/_lib/historyCore.js';
 
 /**
- * Live on-chain history — Activity Log + NFT Hub data.
+ * Live on-chain history, Activity Log + NFT Hub data.
  *
  * Two routes to the same data, one shared core
  * (api/_lib/historyCore.js) so classification, token-leg
  * enrichment, caps, and honest error states are identical:
  *
- * 1. Vercel serverless routes (/api/activity, /api/nfts) —
+ * 1. Vercel serverless routes (/api/activity, /api/nfts),
  *    CDN-cached; Alchemy-backed token legs/NFTs when the
  *    deployment has ALCHEMY_API_KEY, Blockscout otherwise.
- * 2. Direct Blockscout from the browser — the fallback when
+ * 2. Direct Blockscout from the browser, the fallback when
  *    /api does not exist (GitHub Pages) or every upstream
  *    failed server-side. Also retried per-chain when the
  *    server could not reach a chain (base/arbitrum/polygon
@@ -43,7 +43,7 @@ export {
  * no polling loops.
  */
 
-/** Where the data actually came from — drives the "Live · …" label. */
+/** Where the data actually came from, drives the "Live · …" label. */
 export type HistorySource = 'blockscout' | 'alchemy' | 'alchemy+blockscout';
 
 export function historySourceLabel(source: HistorySource | undefined): string {
@@ -54,7 +54,7 @@ export function historySourceLabel(source: HistorySource | undefined): string {
 
 export interface ActivityResult {
   txs: LiveTx[];
-  /** Per-chain failures (blocked/down) — shown honestly, never hidden. */
+  /** Per-chain failures (blocked/down), shown honestly, never hidden. */
   errors: ChainFetchError[];
   /** Chains with no free public history API at all (BSC today). */
   unavailable: ChainId[];
@@ -209,7 +209,7 @@ function serializeActivity(r: ActivityResult): SerializedActivityResult {
  * Progressive: onPartial fires with the first usable rows (the
  * /api result, or each direct chain as it lands) so the view
  * renders immediately instead of holding a skeleton while the
- * hybrid retry of blocked chains settles — those direct fetches
+ * hybrid retry of blocked chains settles, those direct fetches
  * can take tens of seconds against a struggling explorer.
  * Partial errors for chains still being retried are withheld
  * (they are not final yet); the settled result reports them

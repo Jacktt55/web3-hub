@@ -11,10 +11,10 @@ import type { Address } from '../types';
 import { translateStored } from '../i18n/translations';
 
 /**
- * Multi-wallet watchlist — persisted in localStorage under a dedicated
+ * Multi-wallet watchlist, persisted in localStorage under a dedicated
  * key. Visitors save any number of public EVM addresses with a custom
  * label ("Main Vault", "Airdrop Burner", "Whale Watch") and switch
- * between them — or aggregate all of them — from the header switcher.
+ * between them, or aggregate all of them, from the header switcher.
  * Nothing here is a personal wallet of the app owner: every entry is
  * typed in by the visitor, and only public on-chain data is read.
  */
@@ -146,7 +146,7 @@ export function resolveActiveWallets(
   },
 ): ResolvedWallet[] {
   const { connectedAddress, manualAddress, entries } = opts;
-  /** Saved entry for an address, if any — its custom label / ENS name
+  /** Saved entry for an address, if any, its custom label / ENS name
    * must win over the generic "Manual/Connected Wallet" label. */
   const entryFor = (a: Address): WatchlistEntry | undefined =>
     entries.find((e) => e.address.toLowerCase() === a.toLowerCase());
@@ -162,7 +162,7 @@ export function resolveActiveWallets(
         },
       ];
     }
-    // Entry deleted since selection was saved — fall through.
+    // Entry deleted since selection was saved, fall through.
   }
   if (selection.kind === 'all') {
     const out: ResolvedWallet[] = [];
@@ -170,7 +170,7 @@ export function resolveActiveWallets(
     const push = (w: ResolvedWallet): void => {
       const key = w.address.toLowerCase();
       if (seen.has(key)) {
-        // Same wallet reached via another source — upgrade the
+        // Same wallet reached via another source, upgrade the
         // generic label to the saved entry's label / ENS name.
         const existing = out.find(
           (x) => x.address.toLowerCase() === key,
@@ -213,7 +213,7 @@ export function resolveActiveWallets(
       });
     }
     if (out.length > 0) return out;
-    // 'all' with no wallets at all — fall through to connected.
+    // 'all' with no wallets at all, fall through to connected.
   }
   if (connectedAddress) {
     const entry = entryFor(connectedAddress);
@@ -269,7 +269,7 @@ export function useWatchlist(): UseWatchlist {
         JSON.stringify(state),
       );
     } catch {
-      // Storage full / private mode — watchlist just doesn't persist.
+      // Storage full / private mode, watchlist just doesn't persist.
     }
   }, [state]);
 

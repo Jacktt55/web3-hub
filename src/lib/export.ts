@@ -1,11 +1,11 @@
 /**
- * Portfolio export builders + Blob download — pure, dependency-free.
+ * Portfolio export builders + Blob download, pure, dependency-free.
  *
  * Two safety rules, both applied to every CSV string cell:
- * 1. RFC-4180 escaping — a field containing a comma, a double quote,
+ * 1. RFC-4180 escaping, a field containing a comma, a double quote,
  *    or a newline is wrapped in double quotes and embedded double
  *    quotes are doubled.
- * 2. Formula-injection sanitization — a cell whose first non-space
+ * 2. Formula-injection sanitization, a cell whose first non-space
  *    character is `=`, `+`, `-`, or `@` gets a leading single quote
  *    (`'`), so a malicious airdrop token name such as
  *    `=cmd|' /C calc'!A0` can never execute as a spreadsheet formula
@@ -47,7 +47,7 @@ export interface ExportActivityInput {
   amount: string;
   value: string;
   status: string;
-  /** '' when the source has no hash — never invent one. */
+  /** '' when the source has no hash, never invent one. */
   txHash: string;
 }
 
@@ -70,7 +70,7 @@ const FORMULA_TRIGGERS = new Set(['=', '+', '-', '@']);
  * Prefix a leading single quote when the cell would otherwise be
  * interpreted as a formula. Leading spaces/tabs are ignored when
  * deciding (Excel trims them), but the original value is kept
- * intact — only the quote is added in front.
+ * intact, only the quote is added in front.
  */
 export function sanitizeCsvCell(value: string): string {
   const first = value.replace(/^[\s]+/, '')[0];
@@ -177,7 +177,7 @@ export interface PortfolioBackupInput {
 }
 
 /**
- * Full JSON backup — structured holdings, activity, and
+ * Full JSON backup, structured holdings, activity, and
  * non-sensitive preferences. It NEVER contains private keys, seed
  * phrases, or secrets: TrashGod Vault is read-only and never stores
  * them anywhere, so there is nothing of that kind to export.

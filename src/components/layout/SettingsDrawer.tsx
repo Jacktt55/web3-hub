@@ -207,7 +207,7 @@ function WatchlistRow({
 }
 
 /**
- * Settings slide-over — right side, max-w-md, backdrop blur, Esc /
+ * Settings slide-over, right side, max-w-md, backdrop blur, Esc /
  * backdrop click to close. Every control writes straight into the
  * centralized settings context (localStorage), so preferences apply
  * instantly and survive reloads. Labels follow the UI language.
@@ -240,7 +240,7 @@ export default function SettingsDrawer({
   const [rpcBusy, setRpcBusy] = useState(false);
   /**
    * URL whose probe failed in a way that leaves it possibly usable
-   * (network/CORS block, timeout, HTTP 5xx) — the drawer offers an
+   * (network/CORS block, timeout, HTTP 5xx), the drawer offers an
    * "Apply anyway" button for it. Null otherwise.
    */
   const [rpcFailedUrl, setRpcFailedUrl] = useState<string | null>(null);
@@ -289,14 +289,14 @@ export default function SettingsDrawer({
     setRpcBusy(false);
     if (!res.ok) {
       // Network/CORS blocks, timeouts and HTTP 5xx leave the
-      // endpoint possibly usable — offer to apply it anyway (the
+      // endpoint possibly usable, offer to apply it anyway (the
       // reads fall back to the defaults if it fails).
       if (res.canApplyAnyway && rpcInput.trim() !== '') {
         setRpcFailedUrl(rpcInput.trim());
       }
     }
     // The result message is rendered from the context RPC state
-    // (see rpcDetail below) — no second local copy, so the status
+    // (see rpcDetail below), no second local copy, so the status
     // line and the detail line can never disagree.
   }
 
@@ -348,7 +348,7 @@ export default function SettingsDrawer({
       setCopiedId(id);
       window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000);
     } catch {
-      // Clipboard unavailable — the address is still shown in full
+      // Clipboard unavailable, the address is still shown in full
       // on hover via the title attribute.
     }
   }
@@ -375,7 +375,7 @@ export default function SettingsDrawer({
   /**
    * The full RPC status message, rendered exactly once in the detail
    * line below the field. Derived from the persisted context state
-   * (rpcStatus / rpcError / rpcChainId) — not a second local copy —
+   * (rpcStatus / rpcError / rpcChainId), not a second local copy,
    * so it can never disagree with the short indicator next to
    * Reset, and it survives the drawer being reopened. No detail
    * line while testing; the short indicator covers that state.

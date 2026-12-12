@@ -19,7 +19,7 @@ import { useSettings } from '../../lib/settings';
 import type { GasFee } from '../../types';
 
 interface GasPillProps {
-  /** Gas rows for the pill — live when the hook has answered. */
+  /** Gas rows for the pill, live when the hook has answered. */
   gasFees?: readonly GasFee[];
   /** True when at least one gas row comes from a live RPC read. */
   gasLive?: boolean;
@@ -29,7 +29,7 @@ interface GasPillProps {
   prices?: Record<string, number> | null;
   /** In-app toast sink for a fired Price Alert. */
   onPriceAlert?: (message: string) => void;
-  /** Changes on sidebar navigation — auto-closes the popover. */
+  /** Changes on sidebar navigation, auto-closes the popover. */
   closeSignal?: unknown;
 }
 
@@ -52,10 +52,10 @@ function gasLevel(gwei: number): GasLevel {
 }
 
 /**
- * Live gas pill — ETH gwei + congestion dot. Click opens the gas
+ * Live gas pill, ETH gwei + congestion dot. Click opens the gas
  * alert popover (target threshold, persisted locally). Rendered in
  * two places (top header on sm+ screens, Live status row on mobile)
- * — the gas-alert hook is safe to mount twice: its notification
+ *, the gas-alert hook is safe to mount twice: its notification
  * cooldown is re-read from localStorage on every check, so two
  * instances can never fire the same alert twice.
  */
@@ -76,18 +76,18 @@ export default function GasPill({
   const gasState: 'live' | 'cached' =
     gasLive && !gasCached ? 'live' : 'cached';
 
-  /** Local gas threshold alert — watches the live ETH gas feed. */
+  /** Local gas threshold alert, watches the live ETH gas feed. */
   const gasAlert = useGasAlert(
     ethGas ? ethGas.gasPriceGwei : null,
     gasLive,
   );
-  /** Local price threshold alert — watches the live DefiLlama prices. */
+  /** Local price threshold alert, watches the live DefiLlama prices. */
   const priceAlert = usePriceAlert(prices, onPriceAlert);
   const [alertTab, setAlertTab] = useState<'gas' | 'price'>('gas');
   const [targetText, setTargetText] = useState('');
 
   // Seed the target input (display currency) when the popover opens
-  // or the display currency changes — not on every keystroke, so
+  // or the display currency changes, not on every keystroke, so
   // typing is never fought by re-formatting.
   useEffect(() => {
     const display = targetUsdToDisplay(

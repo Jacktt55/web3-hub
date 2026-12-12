@@ -51,7 +51,7 @@ type Item =
     };
 
 /**
- * Quick command palette — Ctrl+K / Cmd+K or the Topbar trigger.
+ * Quick command palette, Ctrl+K / Cmd+K or the Topbar trigger.
  * Type to filter the 5 views and the Open Settings / Export Portfolio
  * Report actions, or paste any 0x EVM address to inspect it
  * immediately. Arrow keys + Enter to pick, Esc to close.
@@ -138,7 +138,7 @@ export default function CommandPalette({
         out.push({ kind: 'view', view: v.id, label, hint });
       }
     }
-    // Settings action — matches "settings" / "preferences" / empty query.
+    // Settings action, matches "settings" / "preferences" / empty query.
     if (
       q === '' ||
       'settings'.includes(q) ||
@@ -154,7 +154,7 @@ export default function CommandPalette({
         hint: t('layout.palette.openSettingsHint'),
       });
     }
-    // Export report action — matches "export" / "report" / "download" / empty query.
+    // Export report action, matches "export" / "report" / "download" / empty query.
     if (
       q === '' ||
       'export'.includes(q) ||

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Address Book / Safe Contract Labels — 100% client-side,
+ * Address Book / Safe Contract Labels, 100% client-side,
  * localStorage-backed. The user names any contract/spender address
  * they meet (Activity counterparty, allowance spender, scanned
  * contract) and tags it Safe / Trusted / Watch / Risky; the label
@@ -34,7 +34,7 @@ export const ADDRESS_LABEL_MAX_LENGTH = 32;
 
 /**
  * Badge color per status, mapped to the shared Badge variants:
- * Safe green, Trusted blue (distinct from Safe — vouched-for
+ * Safe green, Trusted blue (distinct from Safe, vouched-for
  * protocol vs personally verified), Watch amber, Risky red.
  */
 export const ADDRESS_LABEL_BADGE_VARIANT: Record<
@@ -111,7 +111,7 @@ function persistAddressLabels(map: AddressLabelMap): void {
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
-    // Storage unavailable — labels simply won't persist.
+    // Storage unavailable, labels simply won't persist.
   }
 }
 

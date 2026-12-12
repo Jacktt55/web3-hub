@@ -1,7 +1,7 @@
 import type { ChainInfo, GasFee } from '../types';
 
 /**
- * Public reference data — chain metadata only.
+ * Public reference data, chain metadata only.
  * No personal data and no seeded figures live here: prices and gas
  * are read live at runtime (CoinGecko + public RPCs), and until the
  * first live read lands the UI shows honest loading states.

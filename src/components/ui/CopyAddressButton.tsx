@@ -35,7 +35,7 @@ export default function CopyAddressButton({
   return (
     <button
       onClick={(e) => {
-        // Never bubble into a clickable token row — a copy tap must
+        // Never bubble into a clickable token row, a copy tap must
         // not open the token drawer by accident.
         e.stopPropagation();
         void copy();

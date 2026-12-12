@@ -1,5 +1,5 @@
 /**
- * Quick-inspect submit planning — pure decision logic for the
+ * Quick-inspect submit planning, pure decision logic for the
  * Overview quick-inspect bar. Given the current watchlist entries
  * and a resolved address, decide whether to select the existing
  * entry, add a new one, or refuse honestly (watchlist full).
@@ -50,8 +50,8 @@ export type QuickInspectResult =
 
 /**
  * The green success status names one inspected wallet. It must
- * not linger after the visitor switches scope — to "All Tracked
- * Wallets" or to a different wallet — where it would describe a
+ * not linger after the visitor switches scope, to "All Tracked
+ * Wallets" or to a different wallet, where it would describe a
  * wallet that is no longer (only) on screen. It survives the
  * selection change the quick-inspect submit itself causes,
  * because the inspected address is then the active one.

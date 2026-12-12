@@ -50,11 +50,11 @@ export const en = {
   'features.activity.scanContractTitle':
     'Scan contract {address} on {chain}',
   'features.activity.enrichmentNote':
-    'Token amounts for {chain} could not be loaded right now — affected rows say “Token amount unavailable” instead of showing a blank. Retrying automatically.',
+    'Token amounts for {chain} could not be loaded right now. Affected rows say “Token amount unavailable” instead of showing a blank. Retrying automatically.',
   'features.activity.errorNote':
-    '{chain} history could not be loaded right now ({message}) — other chains are unaffected.',
+    '{chain} history could not be loaded right now ({message}), other chains are unaffected.',
   'features.activity.unavailableNote':
-    '{chain} has no free public history API, so its transactions are not listed here — use the explorer links below for the full {chain} history.',
+    '{chain} has no free public history API, so its transactions are not listed here. Use the explorer links below for the full {chain} history.',
   // Value-line fragments produced by lib/activityValue, mapped here
   'features.activity.value.tokenAmountUnavailable':
     'Token amount unavailable',
@@ -88,7 +88,7 @@ export const en = {
   // Token portfolio
   'features.portfolio.title': 'Token Portfolio',
   'features.portfolio.emptyTitle':
-    'Token Portfolio — explore without a wallet',
+    'Token Portfolio: explore without a wallet',
   'features.portfolio.liveBadge': 'LIVE · DefiLlama',
   'features.portfolio.waitingPrices': 'Waiting for live prices',
   'features.portfolio.assetsShown': '{count} assets · {shown} shown',
@@ -102,7 +102,7 @@ export const en = {
   'features.portfolio.scanTitle': 'Scan {symbol} contract on {chain}',
   'features.portfolio.noMatch': 'No assets match “{query}”.',
   'features.portfolio.noneShown':
-    'No assets shown — try turning off the small-balance filter.',
+    'No assets shown, try turning off the small-balance filter.',
 
   // DeFi yield
   'features.yield.title': 'DeFi Yield',
@@ -119,28 +119,28 @@ export const en = {
   'features.yield.unaudited': 'Unaudited',
   'features.yield.auditBadge': '{audit} • {risk} Risk',
   'features.yield.footnote':
-    'Audit badge = audited protocol + APY-derived risk score — not a full audit report.',
+    'Audit badge = audited protocol + APY-derived risk score, not a full audit report.',
 
   // NFT grid + lookup
   'features.nft.noArtwork': 'No artwork in metadata',
   'features.nft.lookup.title': 'Check NFT',
   'features.nft.lookup.description':
-    'Paste an ERC-721 contract address and token ID — metadata is read on-chain (tokenURI) and shown below.',
+    'Paste an ERC-721 contract address and token ID. Metadata is read on-chain (tokenURI) and shown below.',
   'features.nft.lookup.contractPlaceholder': 'Contract address 0x…',
   'features.nft.lookup.viewNft': 'View NFT',
   'features.nft.lookup.reading': 'Reading…',
   'features.nft.lookup.errorInvalidContract':
-    'Invalid contract address — must be 0x followed by 40 hex characters.',
+    'Invalid contract address: must be 0x followed by 40 hex characters.',
   'features.nft.lookup.errorTokenId': 'Token ID must be a number.',
   'features.nft.lookup.errorNotFound':
-    'Metadata not found — make sure this contract is ERC-721 and the token ID exists.',
+    'Metadata not found, make sure this contract is ERC-721 and the token ID exists.',
   'features.nft.lookup.errorFailed':
-    'Failed to read metadata — RPC / IPFS not responding.',
+    'Failed to read metadata: RPC / IPFS not responding.',
   'features.nft.lookup.tokenLine': 'Token #{tokenId} · {chain}',
   'features.nft.lookup.viewDetails': 'View details',
   'features.nft.lookup.detailsTitle': 'NFT details',
   'features.nft.lookup.drawerNote':
-    'Metadata read on-chain via tokenURI — not demo data.',
+    'Metadata read on-chain via tokenURI, not demo data.',
   'features.nft.lookup.traits': 'Traits',
 
   // Approval checker
@@ -151,13 +151,13 @@ export const en = {
   'features.security.approvals.description':
     "Token approvals to spenders, read directly from the chain (watchlist token × spender). Revoke ones you no longer use to reduce your wallet's attack surface.",
   'features.security.approvals.emptyClean':
-    'No active approvals — wallet is clean.',
+    'No active approvals, wallet is clean.',
   'features.security.approvals.emptyCleanNote':
     'Read on-chain from watchlist token × spender.',
   'features.security.approvals.emptyNotRead':
     'On-chain read has not succeeded yet.',
   'features.security.approvals.emptyNotReadNote':
-    'RPC not responding — try refreshing the page.',
+    'RPC not responding, try refreshing the page.',
   'features.security.approvals.allowance': 'Allowance: {amount}',
   'features.security.approvals.lastUsed': 'Last used {when}',
   'features.security.approvals.notRecorded': 'not recorded',
@@ -171,23 +171,23 @@ export const en = {
   'features.security.approvals.confirming': 'Confirming...',
   'features.security.approvals.revoked': 'Revoked',
   'features.security.approvals.hintConnect':
-    'Connect wallet to revoke — read-only mode cannot send transactions.',
+    'Connect wallet to revoke: read-only mode cannot send transactions.',
   'features.security.approvals.hintOwnerMismatch':
-    'Connect wallet to revoke — this approval belongs to {owner} ({ownerAddress}), not the connected wallet {connected}.',
+    'Connect wallet to revoke: this approval belongs to {owner} ({ownerAddress}), not the connected wallet {connected}.',
   'features.security.approvals.hintSend':
     'Send approve(spender, 0) from the connected wallet',
 
   // Contract risk scanner
   'features.security.scanner.title': 'Contract Risk Checker',
   'features.security.scanner.description':
-    'Paste a contract address to check honeypot risk, buy/sell tax, liquidity, and ownership — live via RPC, Sourcify, and GoPlus.',
+    'Paste a contract address to check honeypot risk, buy/sell tax, liquidity, and ownership, live via RPC, Sourcify, and GoPlus.',
   'features.security.scanner.scan': 'Scan',
   'features.security.scanner.scanning': 'Scanning…',
   'features.security.scanner.examples': 'Examples:',
   'features.security.scanner.errorInvalid':
-    'Invalid address — must be 0x followed by 40 hex characters.',
+    'Invalid address: must be 0x followed by 40 hex characters.',
   'features.security.scanner.errorFailed':
-    'Live check failed — RPC / API not responding.',
+    'Live check failed: RPC / API not responding.',
   'features.security.scanner.verificationUnknown':
     'Verification unknown · Sourcify unreachable',
   'features.security.scanner.honeypotDetected': 'Honeypot detected',
@@ -219,11 +219,11 @@ export const en = {
   'features.security.scanner.sourceHint':
     'Source verification on Sourcify v2.',
   'features.security.scanner.goplusDown':
-    'GoPlus is not responding right now — the honeypot, tax, and liquidity pills show "Unknown". The bytecode, verification, and owner() checks above are still live from RPC.',
+    'GoPlus is not responding right now. The honeypot, tax, and liquidity pills show "Unknown". The bytecode, verification, and owner() checks above are still live from RPC.',
   'features.security.scanner.disclaimer':
-    'The risk score is computed from bytecode + verification; a honeypot cannot be proven 100% from static data — always check for yourself before interacting with a new token.',
+    'The risk score is computed from bytecode + verification; a honeypot cannot be proven 100% from static data; always check for yourself before interacting with a new token.',
   'features.security.scanner.notContract':
-    'This address is not a contract (EOA or not deployed yet) — there is no bytecode at this address.',
+    'This address is not a contract (EOA or not deployed yet): there is no bytecode at this address.',
 } as const;
 
 export const id: Record<keyof typeof en, string> = {
@@ -272,11 +272,11 @@ export const id: Record<keyof typeof en, string> = {
   'features.activity.scanContractTitle':
     'Pindai kontrak {address} di {chain}',
   'features.activity.enrichmentNote':
-    'Jumlah token untuk {chain} tidak bisa dimuat saat ini — baris yang terdampak menampilkan “Jumlah token tidak tersedia”, bukan kosong. Mencoba lagi secara otomatis.',
+    'Jumlah token untuk {chain} tidak bisa dimuat saat ini. Baris yang terdampak menampilkan “Jumlah token tidak tersedia”, bukan kosong. Mencoba lagi secara otomatis.',
   'features.activity.errorNote':
-    'Riwayat {chain} tidak bisa dimuat saat ini ({message}) — chain lain tidak terpengaruh.',
+    'Riwayat {chain} tidak bisa dimuat saat ini ({message}), chain lain tidak terpengaruh.',
   'features.activity.unavailableNote':
-    '{chain} tidak punya API riwayat publik gratis, jadi transaksinya tidak ditampilkan di sini — gunakan tautan explorer di bawah untuk riwayat {chain} selengkapnya.',
+    '{chain} tidak punya API riwayat publik gratis, jadi transaksinya tidak ditampilkan di sini. Gunakan tautan explorer di bawah untuk riwayat {chain} selengkapnya.',
   'features.activity.value.tokenAmountUnavailable':
     'Jumlah token tidak tersedia',
   'features.activity.value.tokenAmountUnavailableSuffix':
@@ -308,7 +308,7 @@ export const id: Record<keyof typeof en, string> = {
   // Token portfolio
   'features.portfolio.title': 'Portofolio Token',
   'features.portfolio.emptyTitle':
-    'Portofolio Token — jelajahi tanpa wallet',
+    'Portofolio Token: jelajahi tanpa wallet',
   'features.portfolio.liveBadge': 'LIVE · DefiLlama',
   'features.portfolio.waitingPrices': 'Menunggu harga live',
   'features.portfolio.assetsShown': '{count} aset · {shown} ditampilkan',
@@ -322,7 +322,7 @@ export const id: Record<keyof typeof en, string> = {
   'features.portfolio.scanTitle': 'Pindai kontrak {symbol} di {chain}',
   'features.portfolio.noMatch': 'Tidak ada aset yang cocok dengan “{query}”.',
   'features.portfolio.noneShown':
-    'Tidak ada aset ditampilkan — coba matikan filter saldo kecil.',
+    'Tidak ada aset ditampilkan, coba matikan filter saldo kecil.',
 
   // DeFi yield
   'features.yield.title': 'Yield DeFi',
@@ -339,28 +339,28 @@ export const id: Record<keyof typeof en, string> = {
   'features.yield.unaudited': 'Belum teraudit',
   'features.yield.auditBadge': '{audit} • Risiko {risk}',
   'features.yield.footnote':
-    'Badge audit = protokol teraudit + skor risiko dari APY — bukan laporan audit lengkap.',
+    'Badge audit = protokol teraudit + skor risiko dari APY, bukan laporan audit lengkap.',
 
   // NFT grid + lookup
   'features.nft.noArtwork': 'Tidak ada gambar di metadata',
   'features.nft.lookup.title': 'Cek NFT',
   'features.nft.lookup.description':
-    'Tempel alamat kontrak ERC-721 dan token ID — metadata dibaca on-chain (tokenURI) dan ditampilkan di bawah.',
+    'Tempel alamat kontrak ERC-721 dan token ID. Metadata dibaca on-chain (tokenURI) dan ditampilkan di bawah.',
   'features.nft.lookup.contractPlaceholder': 'Alamat kontrak 0x…',
   'features.nft.lookup.viewNft': 'Lihat NFT',
   'features.nft.lookup.reading': 'Membaca…',
   'features.nft.lookup.errorInvalidContract':
-    'Alamat kontrak tidak valid — harus 0x diikuti 40 karakter hex.',
+    'Alamat kontrak tidak valid: harus 0x diikuti 40 karakter hex.',
   'features.nft.lookup.errorTokenId': 'Token ID harus berupa angka.',
   'features.nft.lookup.errorNotFound':
-    'Metadata tidak ditemukan — pastikan kontrak ini ERC-721 dan token ID-nya ada.',
+    'Metadata tidak ditemukan, pastikan kontrak ini ERC-721 dan token ID-nya ada.',
   'features.nft.lookup.errorFailed':
-    'Gagal membaca metadata — RPC / IPFS tidak merespons.',
+    'Gagal membaca metadata: RPC / IPFS tidak merespons.',
   'features.nft.lookup.tokenLine': 'Token #{tokenId} · {chain}',
   'features.nft.lookup.viewDetails': 'Lihat detail',
   'features.nft.lookup.detailsTitle': 'Detail NFT',
   'features.nft.lookup.drawerNote':
-    'Metadata dibaca on-chain via tokenURI — bukan data demo.',
+    'Metadata dibaca on-chain via tokenURI, bukan data demo.',
   'features.nft.lookup.traits': 'Atribut',
 
   // Approval checker
@@ -371,13 +371,13 @@ export const id: Record<keyof typeof en, string> = {
   'features.security.approvals.description':
     'Approval token ke spender, dibaca langsung dari chain (token watchlist × spender). Revoke yang sudah tidak dipakai untuk mengurangi permukaan serangan wallet kamu.',
   'features.security.approvals.emptyClean':
-    'Tidak ada approval aktif — wallet bersih.',
+    'Tidak ada approval aktif, wallet bersih.',
   'features.security.approvals.emptyCleanNote':
     'Dibaca on-chain dari token watchlist × spender.',
   'features.security.approvals.emptyNotRead':
     'Pembacaan on-chain belum berhasil.',
   'features.security.approvals.emptyNotReadNote':
-    'RPC tidak merespons — coba muat ulang halaman.',
+    'RPC tidak merespons, coba muat ulang halaman.',
   'features.security.approvals.allowance': 'Allowance: {amount}',
   'features.security.approvals.lastUsed': 'Terakhir dipakai {when}',
   'features.security.approvals.notRecorded': 'tidak tercatat',
@@ -393,23 +393,23 @@ export const id: Record<keyof typeof en, string> = {
   'features.security.approvals.confirming': 'Mengonfirmasi...',
   'features.security.approvals.revoked': 'Sudah direvoke',
   'features.security.approvals.hintConnect':
-    'Hubungkan wallet untuk revoke — mode read-only tidak bisa mengirim transaksi.',
+    'Hubungkan wallet untuk revoke: mode read-only tidak bisa mengirim transaksi.',
   'features.security.approvals.hintOwnerMismatch':
-    'Hubungkan wallet untuk revoke — approval ini milik {owner} ({ownerAddress}), bukan wallet yang terhubung {connected}.',
+    'Hubungkan wallet untuk revoke: approval ini milik {owner} ({ownerAddress}), bukan wallet yang terhubung {connected}.',
   'features.security.approvals.hintSend':
     'Kirim approve(spender, 0) dari wallet yang terhubung',
 
   // Contract risk scanner
   'features.security.scanner.title': 'Pemeriksa Risiko Kontrak',
   'features.security.scanner.description':
-    'Tempel alamat kontrak untuk memeriksa risiko honeypot, pajak beli/jual, likuiditas, dan kepemilikan — live via RPC, Sourcify, dan GoPlus.',
+    'Tempel alamat kontrak untuk memeriksa risiko honeypot, pajak beli/jual, likuiditas, dan kepemilikan, live via RPC, Sourcify, dan GoPlus.',
   'features.security.scanner.scan': 'Pindai',
   'features.security.scanner.scanning': 'Memindai…',
   'features.security.scanner.examples': 'Contoh:',
   'features.security.scanner.errorInvalid':
-    'Alamat tidak valid — harus 0x diikuti 40 karakter hex.',
+    'Alamat tidak valid: harus 0x diikuti 40 karakter hex.',
   'features.security.scanner.errorFailed':
-    'Pemeriksaan live gagal — RPC / API tidak merespons.',
+    'Pemeriksaan live gagal: RPC / API tidak merespons.',
   'features.security.scanner.verificationUnknown':
     'Verifikasi tidak diketahui · Sourcify tidak terjangkau',
   'features.security.scanner.honeypotDetected': 'Honeypot terdeteksi',
@@ -442,9 +442,9 @@ export const id: Record<keyof typeof en, string> = {
   'features.security.scanner.sourceHint':
     'Verifikasi kode sumber di Sourcify v2.',
   'features.security.scanner.goplusDown':
-    'GoPlus sedang tidak merespons — pill honeypot, pajak, dan likuiditas menampilkan "Tidak diketahui". Pemeriksaan bytecode, verifikasi, dan owner() di atas tetap live dari RPC.',
+    'GoPlus sedang tidak merespons. Pill honeypot, pajak, dan likuiditas menampilkan "Tidak diketahui". Pemeriksaan bytecode, verifikasi, dan owner() di atas tetap live dari RPC.',
   'features.security.scanner.disclaimer':
-    'Skor risiko dihitung dari bytecode + verifikasi; honeypot tidak bisa dibuktikan 100% dari data statis — selalu periksa sendiri sebelum berinteraksi dengan token baru.',
+    'Skor risiko dihitung dari bytecode + verifikasi; honeypot tidak bisa dibuktikan 100% dari data statis; selalu periksa sendiri sebelum berinteraksi dengan token baru.',
   'features.security.scanner.notContract':
-    'Alamat ini bukan kontrak (EOA atau belum di-deploy) — tidak ada bytecode di alamat ini.',
+    'Alamat ini bukan kontrak (EOA atau belum di-deploy): tidak ada bytecode di alamat ini.',
 };

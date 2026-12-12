@@ -91,7 +91,7 @@ interface ExportReportModalProps {
 }
 
 /**
- * Portfolio Export & Snapshot Tracker — centered glassmorphic modal.
+ * Portfolio Export & Snapshot Tracker, centered glassmorphic modal.
  * Export Data: Holdings CSV, Activity CSV, and a full JSON backup,
  * all downloaded client-side as Blobs (no server round-trip). Every
  * CSV string cell passes through the formula-injection sanitizer in

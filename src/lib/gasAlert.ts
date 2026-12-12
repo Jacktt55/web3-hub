@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { translateStored } from '../i18n/translations';
 
 /**
- * Local browser gas threshold alert — 100% client-side.
+ * Local browser gas threshold alert, 100% client-side.
  * The user sets a target gas price (gwei); when the live ETH gas
  * polling loop reports a price at or below the target, a browser
  * Notification fires (at most once per 30 minutes per threshold
@@ -55,7 +55,7 @@ function saveGasAlertSettings(settings: GasAlertSettings): void {
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
-    // Storage unavailable — alert simply won't persist.
+    // Storage unavailable, alert simply won't persist.
   }
 }
 
@@ -111,7 +111,7 @@ export function useGasAlert(
           const p = await Notification.requestPermission();
           setPermission(p as GasAlertPermission);
         } catch {
-          // Permission prompt failed — the toggle still saves; the
+          // Permission prompt failed, the toggle still saves; the
           // popover explains that notifications are blocked.
         }
       } else {
@@ -144,7 +144,7 @@ export function useGasAlert(
     // The last-fired timestamp is re-read from localStorage on every
     // check (never a mount-time ref): the gas pill is mounted twice
     // (top header on desktop, Live status row on mobile), so a stale
-    // ref — or a "fresh crossing" bypass — would let both instances
+    // ref, or a "fresh crossing" bypass, would let both instances
     // fire the same alert. A fresh crossing within the cooldown
     // window intentionally does not re-notify.
     const cooledDown = now - loadLastNotifiedAt() >= GAS_ALERT_COOLDOWN_MS;

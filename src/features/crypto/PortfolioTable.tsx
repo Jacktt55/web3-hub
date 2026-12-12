@@ -47,7 +47,7 @@ interface PortfolioTableProps {
   wallet: Address | null;
   /** Merged native + token rows; null while the first read is pending. */
   rows: readonly PortfolioRow[] | null;
-  /** Topbar search query — filters by symbol or name. */
+  /** Topbar search query, filters by symbol or name. */
   query?: string;
   live?: boolean;
   /** GoPlus + Sourcify risk per token contract (lowercase address). */
@@ -64,7 +64,7 @@ interface PortfolioTableProps {
 /**
  * Multi-chain token portfolio for the visitor's own wallet:
  * native balances + ERC-20 watchlist balances, read live on-chain.
- * No seeded holdings — without a wallet the table shows an empty state.
+ * No seeded holdings, without a wallet the table shows an empty state.
  */
 export default function PortfolioTable({
   wallet,
@@ -78,7 +78,7 @@ export default function PortfolioTable({
   onScanContract,
 }: PortfolioTableProps) {
   /**
-   * Dust filter — the SAME threshold state as the Overview "Hide
+   * Dust filter, the SAME threshold state as the Overview "Hide
    * dust" toggle and the Settings drawer (one source of truth).
    * The checkbox below turns the filter on at $10 / off.
    */
@@ -169,7 +169,7 @@ export default function PortfolioTable({
               {t('features.portfolio.totalValue')}
             </span>
             <span className="font-mono text-xl font-bold tabular-nums text-ink">
-              {hasPrice ? mask(formatMoney(total)) : '—'}
+              {hasPrice ? mask(formatMoney(total)) : '-'}
             </span>
           </p>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
@@ -297,7 +297,7 @@ export default function PortfolioTable({
                               {r.walletBreakdown.slice(0, 3).map((h) => (
                                 <span
                                   key={h.walletAddress}
-                                  title={`${h.walletLabel} — ${h.walletAddress}`}
+                                  title={`${h.walletLabel} · ${h.walletAddress}`}
                                   className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-ink-2"
                                 >
                                   {h.walletLabel} ·{' '}
@@ -328,7 +328,7 @@ export default function PortfolioTable({
                   <td className="py-4 pr-2 text-right font-mono tabular-nums">
                     {r.priceUsd !== undefined
                       ? mask(formatMoney(r.priceUsd))
-                      : '—'}
+                      : '-'}
                   </td>
                   <td className="py-4 pr-2 text-right font-mono tabular-nums">
                     {mask(
@@ -339,7 +339,7 @@ export default function PortfolioTable({
                   </td>
                   <td className="py-4 pr-2 text-right">
                     <span className="block font-mono font-semibold tabular-nums text-ink">
-                      {r.value !== undefined ? mask(formatMoney(r.value)) : '—'}
+                      {r.value !== undefined ? mask(formatMoney(r.value)) : '-'}
                     </span>
                     {r.value !== undefined && total > 0 && (
                       <span className="mt-1 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-surface-2">
@@ -363,7 +363,7 @@ export default function PortfolioTable({
                   >
                     {r.change24h !== undefined
                       ? formatPct(r.change24h)
-                      : '—'}
+                      : '-'}
                   </td>
                 </tr>
               );

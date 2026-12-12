@@ -2,13 +2,13 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../i18n/useLanguage';
 
 interface TooltipProps {
-  /** Plain-language explanation, 1–2 short sentences — never a paragraph. */
+  /** Plain-language explanation, 1–2 short sentences, never a paragraph. */
   text: string;
   children: ReactNode;
 }
 
 /**
- * Small "?" tooltip — opens on hover (desktop) or click/tap (touch).
+ * Small "?" tooltip, opens on hover (desktop) or click/tap (touch).
  * The popover wraps to a readable width and flips its horizontal
  * alignment to the trigger's side of the screen, so it never spills
  * past the viewport edge on mobile.

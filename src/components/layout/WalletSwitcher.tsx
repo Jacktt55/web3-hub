@@ -41,7 +41,7 @@ export interface WalletSwitcherProps {
 /**
  * Compact wallet switcher pill in the top header. One click switches
  * between the connected browser wallet, any saved watchlist address
- * (with rename / delete), and the aggregated "All Wallets" mode —
+ * (with rename / delete), and the aggregated "All Wallets" mode,
  * plus a quick inline form to add a new address + label.
  */
 export default function WalletSwitcher({
@@ -68,7 +68,7 @@ export default function WalletSwitcher({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
-  /** Add-address input — the bottom quick action scrolls to + focuses it. */
+  /** Add-address input, the bottom quick action scrolls to + focuses it. */
   const addInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-close on sidebar navigation (render-adjust pattern).
@@ -137,7 +137,7 @@ export default function WalletSwitcher({
             ? shortenAddress(manualAddress)
             : null;
   // Entries added without a custom label carry their shortened
-  // address as the label — don't render the same address twice.
+  // address as the label, don't render the same address twice.
   const pillAddress =
     rawPillAddress && pillLabel !== rawPillAddress ? rawPillAddress : null;
 
@@ -217,7 +217,7 @@ export default function WalletSwitcher({
             </div>
 
             <div className="max-h-[50vh] overflow-y-auto p-2">
-              {/* All Tracked Wallets (aggregated) — first option, only when 2+ wallets exist */}
+              {/* All Tracked Wallets (aggregated), first option, only when 2+ wallets exist */}
               {totalWallets >= 2 && (
                 <button
                   onClick={() => {
@@ -465,7 +465,7 @@ export default function WalletSwitcher({
               </div>
             </div>
 
-            {/* Quick action — jumps to the add-address form above. */}
+            {/* Quick action, jumps to the add-address form above. */}
             <button
               onClick={() => {
                 addInputRef.current?.scrollIntoView({
@@ -480,7 +480,7 @@ export default function WalletSwitcher({
               {t('layout.switcher.watchAddAddress')}
             </button>
 
-            {/* Manage Watchlist — opens the Settings drawer. */}
+            {/* Manage Watchlist, opens the Settings drawer. */}
             <button
               onClick={() => {
                 setOpen(false);

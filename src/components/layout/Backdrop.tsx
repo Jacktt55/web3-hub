@@ -1,5 +1,5 @@
 /**
- * Fixed, non-interactive editorial backdrop — a subtle technical grid,
+ * Fixed, non-interactive editorial backdrop, a subtle technical grid,
  * two soft ambient corner glows (muted amber / slate-indigo), and a
  * faint SVG grain overlay. It sits at z-0 behind the app wrapper
  * (relative z-10) and has pointer-events disabled, so it can never

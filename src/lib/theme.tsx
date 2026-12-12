@@ -24,7 +24,7 @@ function loadTheme(): Theme {
 }
 
 /**
- * UI theme provider — persisted in localStorage
+ * UI theme provider, persisted in localStorage
  * (trashvault_theme_v1, default dark). The inline script in
  * index.html applies data-theme before first paint; this provider
  * keeps it in sync on toggle. Switching theme only flips CSS
@@ -40,7 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // Storage full / private mode — theme just doesn't persist.
+      // Storage full / private mode, theme just doesn't persist.
     }
   }, [theme]);
 

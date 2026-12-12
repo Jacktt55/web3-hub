@@ -22,7 +22,7 @@ const STATUS_KEY: Record<AddressLabelStatus, TranslationKey> = {
 };
 
 /**
- * Saved-label badge for an address — renders nothing until the
+ * Saved-label badge for an address, renders nothing until the
  * user has labeled it. Color coding is consistent everywhere:
  * Safe green, Trusted blue, Watch amber, Risky red.
  */

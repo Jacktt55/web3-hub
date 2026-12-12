@@ -88,7 +88,7 @@ type ScanOutcome =
  * Live: bytecode + Sourcify verification (RPC) + owner() call, plus
  * GoPlus token_security (honeypot, buy/sell tax, DEX presence,
  * locked-holder share). A pill that cannot be verified shows
- * "Unknown" — never a guessed green/red.
+ * "Unknown", never a guessed green/red.
  */
 export default function ContractScanner({
   scanRequest = null,
@@ -97,7 +97,7 @@ export default function ContractScanner({
   /**
    * Pending cross-link scan (Scan button on a Holdings / Token
    * Portfolio / Activity row). When set, the form pre-fills and the
-   * live scan runs immediately — no second click.
+   * live scan runs immediately, no second click.
    */
   scanRequest?: ScanRequest | null;
   /** Called once the request has been picked up, so it fires once. */

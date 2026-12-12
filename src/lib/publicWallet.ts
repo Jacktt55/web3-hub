@@ -1,7 +1,7 @@
 import type { Address } from '../types';
 
 /**
- * Well-known public address — vitalik.eth. Used ONLY by the
+ * Well-known public address, vitalik.eth. Used ONLY by the
  * "Inspect Public Wallet (vitalik.eth)" empty state so first-time
  * visitors can explore 100% live on-chain balances, yields, NFTs,
  * activity, and security scans without connecting their own wallet.

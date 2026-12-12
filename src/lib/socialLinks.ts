@@ -1,5 +1,5 @@
 /**
- * Centralized social/contact links for the footer — edit here only.
+ * Centralized social/contact links for the footer, edit here only.
  */
 export const SOCIAL_LINKS = {
   x: 'https://x.com/trashgodddd',

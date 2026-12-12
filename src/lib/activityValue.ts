@@ -12,14 +12,14 @@ import { translateStored } from '../i18n/translations';
  * Rules (user-approved plan):
  * - ERC-20 movements show amount + symbol; a fiat value is added
  *   only when the app already knows the token's price (the live
- *   price map) — prices are never invented.
+ *   price map), prices are never invented.
  * - Swaps show both sides when the legs are clear; complex
  *   multi-hop movements are summarized, never fabricated.
  * - Approvals show the allowance + token symbol; revokes show the
  *   token. Unknown symbol/decimals degrade to the truncated
  *   contract address instead of a guessed symbol or a raw
  *   base-unit integer.
- * - Zero shows no "+" sign; "—" only when nothing moved at all.
+ * - Zero shows no "+" sign; "-" only when nothing moved at all.
  * - When the explorer says a token moved but its amount could
  *   not be loaded (`tokenDataMissing`), the row says so instead
  *   of masquerading as a no-value transaction.
@@ -145,7 +145,7 @@ export function buildActivityValue(
   if (legs.length === 0) {
     return tx.tokenDataMissing
       ? translateStored('lib.activity.tokenUnavailable')
-      : '—';
+      : '-';
   }
   // Some legs loaded but the token side is missing (e.g. a swap
   // whose native payment is known): show what is real and say

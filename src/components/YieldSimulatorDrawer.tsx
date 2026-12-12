@@ -33,7 +33,7 @@ interface YieldSimulatorDrawerProps {
 }
 
 /**
- * Interactive yield + impermanent-loss simulator — slide-over drawer
+ * Interactive yield + impermanent-loss simulator, slide-over drawer
  * pre-filled with the pool's live APY, chain, protocol and pair.
  * Pure client-side math (see src/lib/defiMath.ts); simulation only,
  * never a transaction.

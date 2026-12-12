@@ -11,7 +11,7 @@ type Range = '24H' | '7D' | '30D' | 'ALL';
 
 const RANGES: readonly Range[] = ['24H', '7D', '30D', 'ALL'];
 
-/** Points per range — denser for longer ranges. */
+/** Points per range, denser for longer ranges. */
 const RANGE_POINTS: Record<Range, number> = {
   '24H': 25,
   '7D': 29,
@@ -23,7 +23,7 @@ const RANGE_POINTS: Record<Range, number> = {
  * Drift vs the live 24h change. Only 24H is a real read: the app has
  * no price-history endpoint (DefiLlama returns current price + 24h
  * change only), so longer ranges extrapolate the same live move with
- * a wider deterministic wobble — illustrative, not fetched history.
+ * a wider deterministic wobble, illustrative, not fetched history.
  * The toggle group carries a tooltip saying so.
  */
 const RANGE_DRIFT: Record<Range, number> = {
@@ -44,14 +44,14 @@ const RANGE_WOBBLE: Record<Range, number> = {
 interface PortfolioSparklineProps {
   /** Current portfolio total (USD). */
   total: number;
-  /** Live 24h change in percent — the only real history anchor. */
+  /** Live 24h change in percent, the only real history anchor. */
   changePct: number;
 }
 
 /**
  * Lightweight custom SVG sparkline (no chart library): gradient
- * fill under a smoothed curve — emerald #10b981 for a positive
- * delta, red #ef4444 for negative — with JetBrains Mono pill
+ * fill under a smoothed curve, emerald #10b981 for a positive
+ * delta, red #ef4444 for negative, with JetBrains Mono pill
  * toggles (24H / 7D / 30D / ALL) that rebuild the curve and the
  * delta readout from the same live anchors.
  */

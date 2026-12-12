@@ -1,12 +1,12 @@
 import type { ChainId, LiveTx } from '../types';
 
 /**
- * "Scan Contract" cross-links — shared target logic for the compact
+ * "Scan Contract" cross-links, shared target logic for the compact
  * Scan buttons on Holdings, Token Portfolio and Activity rows.
  *
  * A button is only offered when the target is known to be a contract
  * on a chain the Security Scanner can actually read. EOAs, native
- * gas tokens and unknown targets get no button — never a guess.
+ * gas tokens and unknown targets get no button, never a guess.
  */
 
 /** Chains the Contract Scan form supports (RPC + Sourcify + GoPlus). */
@@ -63,13 +63,13 @@ export function holdingScanTarget(row: {
 /**
  * Activity rows: scan the contract the transaction interacted with.
  * Priority is most-specific first:
- *   1. approve/revoke — the token contract the approval targets;
- *   2. contract creation — the newly created contract;
+ *   1. approve/revoke, the token contract the approval targets;
+ *   2. contract creation, the newly created contract;
  *   3. `to` when the explorer flags it as a contract
  *      (`is_contract`), e.g. swap routers and token contracts;
  *   4. the token contract of a token movement inside the tx.
  * A plain transfer to an EOA (is_contract false, nothing else)
- * returns null — no button, no guessing.
+ * returns null, no button, no guessing.
  */
 export function activityScanTarget(
   tx: Pick<

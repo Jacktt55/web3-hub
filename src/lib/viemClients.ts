@@ -3,7 +3,7 @@ import { arbitrum, base, bsc, mainnet, polygon } from 'viem/chains';
 import type { ChainId } from '../types';
 
 /**
- * viem public clients over the public RPCs — no API key, no Node
+ * viem public clients over the public RPCs, no API key, no Node
  * polyfills in Vite. Used for real gas prices (getGasPrice) and any
  * other read-only call the app needs.
  *
@@ -19,7 +19,7 @@ import type { ChainId } from '../types';
  * catch any failure. Other chains have no custom-URL setting.
  *
  * Each entry keeps its own chain-specific client type (Base has
- * deposit transactions, so the clients are not interchangeable) —
+ * deposit transactions, so the clients are not interchangeable),
  * the map is a union, not a single narrowed type.
  */
 const DEFAULT_ETHEREUM_TRANSPORTS = [
@@ -39,7 +39,7 @@ function buildEthereumClient(customUrl: string | null) {
   });
 }
 
-/** Current Ethereum client — rebuilt when the custom RPC changes. */
+/** Current Ethereum client, rebuilt when the custom RPC changes. */
 let ethereumClient = buildEthereumClient(null);
 
 /** Swap the Ethereum client to (or back from) a custom RPC URL. */
@@ -47,7 +47,7 @@ export function setCustomEthereumRpcClient(url: string | null): void {
   ethereumClient = buildEthereumClient(url);
 }
 
-/** Current Ethereum mainnet client (custom-RPC aware) — ENS reads use it. */
+/** Current Ethereum mainnet client (custom-RPC aware), ENS reads use it. */
 export function getEthereumClient() {
   return ethereumClient;
 }

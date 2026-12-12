@@ -2,7 +2,7 @@ import type { TranslationKey } from '../i18n/translations';
 import type { View } from '../types';
 
 /**
- * Client-side view router — no external router dependency.
+ * Client-side view router, no external router dependency.
  * Views are plain state in App; this module is the single source of
  * truth for view ids and their label/description translation keys
  * (strings live in src/i18n/fragments/layout.ts).

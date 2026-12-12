@@ -28,7 +28,7 @@ interface ShareCardModalProps {
 }
 
 /**
- * Privacy-safe share card — "Export Flex Card" modal. Renders a crisp
+ * Privacy-safe share card, "Export Flex Card" modal. Renders a crisp
  * 1200×630 PNG on a native HTML5 canvas (no screenshot libraries).
  * Exact value is hidden by default; the toggle reveals it, unless
  * Privacy Mode is on (then it stays hidden). The shown total follows

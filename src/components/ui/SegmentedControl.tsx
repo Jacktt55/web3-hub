@@ -1,5 +1,5 @@
 /**
- * Minimal segmented control — one pill container, one active state.
+ * Minimal segmented control, one pill container, one active state.
  * Used for the Crypto, NFT, and Security tab bars so all three views
  * share the same quiet tab language.
  */
@@ -15,7 +15,7 @@ interface SegmentedControlProps<T extends string> {
   ariaLabel: string;
   /**
    * 'grid2' lays options out in a 2-column grid with compact
-   * nowrap labels — for long labels (e.g. IDR dust thresholds)
+   * nowrap labels, for long labels (e.g. IDR dust thresholds)
    * that would squeeze or overflow a single inline row.
    */
   layout?: 'inline' | 'grid2';

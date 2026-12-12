@@ -24,7 +24,7 @@ import type { ResolvedWallet } from '../lib/watchlist';
  * every 60s, same cadence as useLiveData.
  */
 
-/** Max wallets read concurrently — public RPCs 429 fast when hammered. */
+/** Max wallets read concurrently, public RPCs 429 fast when hammered. */
 const WALLET_CONCURRENCY = 2;
 /** Short per-wallet memory cache so re-renders don't re-fire RPC reads. */
 const WALLET_CACHE_TTL_MS = 30_000;
@@ -58,7 +58,7 @@ async function readWallet(
 }
 
 /**
- * Canonical holding identity — the ONLY dedupe key. A native asset
+ * Canonical holding identity, the ONLY dedupe key. A native asset
  * is its chain (`ethereum:native`); an ERC-20 is its chain plus its
  * lowercase contract address (`bsc:0x55d3…`). Symbol is never part
  * of the key, so a spoofed/scam token with an identical symbol
@@ -73,7 +73,7 @@ export function canonicalHoldingKey(
   if (isNative) return `${chain}:native`;
   const contract = (contractAddress ?? '').toLowerCase();
   if (contract !== '') return `${chain}:${contract}`;
-  // Defensive fallback for a token read with no contract address —
+  // Defensive fallback for a token read with no contract address,
   // keyed by symbol so it still dedupes instead of colliding.
   return `${chain}:symbol:${(fallbackSymbol ?? '').toLowerCase()}`;
 }
@@ -126,7 +126,7 @@ export interface AggregatedData {
   /** Wallets whose reads failed entirely this round. */
   failed: { address: Address; label: string }[];
   /**
-   * Re-read every wallet now, bypassing the 30s cache — used after
+   * Re-read every wallet now, bypassing the 30s cache, used after
    * a confirmed revoke so the allowances union reflects it at once.
    */
   refresh: () => void;
@@ -154,7 +154,7 @@ export function useAggregatedData(
    * Last published approvals union. A refresh whose approvals read
    * was incomplete for ANY wallet must not publish a partial union
    * (it would undercount and could falsely claim a wallet is clean)
-   * — the previous union is kept instead, and the failing wallet is
+   *, the previous union is kept instead, and the failing wallet is
    * listed in `failed`.
    */
   const prevApprovalsRef = useRef<AggregatedApproval[] | null>(null);
@@ -171,7 +171,7 @@ export function useAggregatedData(
       setData(EMPTY);
       return;
     }
-    // New wallet set — drop the previous union so a stale list from
+    // New wallet set, drop the previous union so a stale list from
     // a different wallet set is never shown for these wallets.
     prevApprovalsRef.current = null;
     let cancelled = false;
@@ -228,7 +228,7 @@ export function useAggregatedData(
           approvals: walletApprovalsResult,
         } = r.value;
         // An incomplete approvals read for this wallet must not
-        // contribute a partial list to the union — the wallet is
+        // contribute a partial list to the union, the wallet is
         // reported as failed and its approvals are excluded from
         // this round (the previous union is kept below).
         if (!walletApprovalsResult.complete) {

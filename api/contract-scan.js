@@ -3,7 +3,7 @@
  *
  * Server-side proxy for the Contract Scan: bytecode (eth_getCode)
  * + owner() via public RPCs, Sourcify verification, and GoPlus
- * token_security — so browser CORS/rate-limits never trigger a
+ * token_security, so browser CORS/rate-limits never trigger a
  * spurious "Live check failed". Honest failure semantics are
  * identical to the client path (shared core):
  *   - RPC failure on every endpoint -> 502 no-store (the browser
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
     sendJson(
       res,
       400,
-      { error: 'Invalid address — expected 0x followed by 40 hex characters.' },
+      { error: 'Invalid address: expected 0x followed by 40 hex characters.' },
       NO_STORE,
     );
     return;
@@ -123,7 +123,7 @@ export default async function handler(req, res) {
     sendJson(
       res,
       400,
-      { error: `Invalid chain — expected one of: ${SCAN_CHAINS.join(', ')}.` },
+      { error: `Invalid chain. Expected one of: ${SCAN_CHAINS.join(', ')}.` },
       NO_STORE,
     );
     return;
@@ -138,7 +138,7 @@ export default async function handler(req, res) {
     sendJson(
       res,
       502,
-      { error: 'Live check failed — RPC / API not responding.' },
+      { error: 'Live check failed: RPC / API not responding.' },
       NO_STORE,
     );
   }

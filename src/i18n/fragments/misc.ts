@@ -28,30 +28,30 @@ export const en = {
   // ---- Calldata decoder ----
   'misc.calldata.title': 'Pre-Flight Tx / Calldata Decoder',
   'misc.calldata.description':
-    'Paste the target address + raw calldata before you sign — the app decodes the function, flags dangerous parameters (unlimited approval, setApprovalForAll), and checks the reputation of the target and spender via Sourcify + GoPlus. All decoding is local; nothing is signed from here.',
+    'Paste the target address + raw calldata before you sign. The app decodes the function, flags dangerous parameters (unlimited approval, setApprovalForAll), and checks the reputation of the target and spender via Sourcify + GoPlus. All decoding is local; nothing is signed from here.',
   'misc.calldata.chain': 'Chain',
   'misc.calldata.targetPlaceholder': 'Target contract (to): 0x…',
   'misc.calldata.targetAria': 'Target contract address',
   'misc.calldata.valuePlaceholder': 'Value (ETH): 0',
   'misc.calldata.valueAria': 'Native value in ETH',
   'misc.calldata.dataPlaceholder':
-    'Raw calldata (data): 0x… — leave empty for a plain native transfer',
+    'Raw calldata (data): 0x…; leave empty for a plain native transfer',
   'misc.calldata.dataAria': 'Raw calldata',
   'misc.calldata.checking': 'Checking…',
   'misc.calldata.decodeCheck': 'Decode & Check',
   'misc.calldata.examples': 'Examples:',
   'misc.calldata.sampleApproveUnlimited': 'approve unlimited',
   'misc.calldata.errorInvalidTarget':
-    'Invalid target address — must be 0x followed by 40 hex characters.',
+    'Invalid target address: must be 0x followed by 40 hex characters.',
   'misc.calldata.errorInvalidCalldata':
     'Calldata is not valid hex (must be 0x + an even number of hex characters).',
   'misc.calldata.errorInvalidValue':
-    'Invalid native value — use a decimal number, e.g. 0.01.',
+    'Invalid native value, use a decimal number, e.g. 0.01.',
   'misc.calldata.unknownFunction': 'Unknown function',
   'misc.calldata.localDictionary': 'Local dictionary',
   'misc.calldata.fourByteDirectory': '4byte directory',
   'misc.calldata.candidatesPrefix': 'Candidates from the 4byte directory:',
-  'misc.calldata.candidatesSuffix': '— none match this calldata.',
+  'misc.calldata.candidatesSuffix': '(none match this calldata).',
   'misc.calldata.innerCalls': 'Calls inside the multicall',
   'misc.calldata.unknownLower': 'unknown',
   'misc.calldata.approvalBadge': 'Approval',
@@ -61,12 +61,12 @@ export const en = {
   'misc.calldata.operator': 'Operator',
   'misc.calldata.spenderOperator': 'Spender / Operator',
   'misc.calldata.noSpenderNote':
-    'This function does not extract a spender / operator address — no extra reputation check.',
+    'This function does not extract a spender / operator address, no extra reputation check.',
   'misc.calldata.disclaimer':
-    'This decoder only reads and explains — it signs nothing. A honeypot cannot be proven 100% from static data; always check for yourself before interacting with a new contract.',
+    'This decoder only reads and explains. It signs nothing. A honeypot cannot be proven 100% from static data; always check for yourself before interacting with a new contract.',
   'misc.calldata.repCode': 'Code',
   'misc.calldata.repContractBytecode': 'Contract (has bytecode)',
-  'misc.calldata.repEoa': 'EOA — not a contract',
+  'misc.calldata.repEoa': 'EOA, not a contract',
   'misc.calldata.repSource': 'Source',
   'misc.calldata.repVerified': 'Verified · Sourcify',
   'misc.calldata.repNotVerified': 'Not verified',
@@ -76,7 +76,7 @@ export const en = {
   'misc.calldata.repBuySellTax': 'Buy / Sell Tax',
   'misc.calldata.repOwner': 'Owner',
   'misc.calldata.repNoResponse':
-    'Reputation check did not respond (RPC / GoPlus / Sourcify) — the verdict uses only the data available.',
+    'Reputation check did not respond (RPC / GoPlus / Sourcify), the verdict uses only the data available.',
 
   // ---- Token quick inspector ----
   'misc.inspector.combinedBalance': 'Combined balance',
@@ -112,7 +112,7 @@ export const en = {
   'misc.chart.liveHistory': 'Live history · DefiLlama',
   'misc.chart.illustrativeTrend': 'Illustrative trend',
   'misc.chart.illustrativeTitle':
-    'No price history available for this token on DefiLlama — this curve is extrapolated from the live price and 24h change, like the portfolio sparkline.',
+    'No price history available for this token on DefiLlama. This curve is extrapolated from the live price and 24h change, like the portfolio sparkline.',
   'misc.chart.loadingHistory': 'Loading history…',
   'misc.chart.noHistory': 'No history',
   'misc.chart.loadingPriceHistory': 'Loading price history',
@@ -123,11 +123,11 @@ export const en = {
   'misc.chart.lowHigh': 'Low {low} · High {high}',
 
   // ---- Yield simulator drawer ----
-  'misc.yield.simulateTitle': 'Simulate — {protocol} · {pair}',
+  'misc.yield.simulateTitle': 'Simulate: {protocol} · {pair}',
   'misc.yield.simulatePool': 'Simulate Pool',
   'misc.yield.choosePool': 'Choose a pool to simulate.',
   'misc.yield.apyLive': 'APY {apy}% · live',
-  'misc.yield.stablePairBadge': 'Stablecoin Pair — Minimal IL',
+  'misc.yield.stablePairBadge': 'Stablecoin Pair · Minimal IL',
   'misc.yield.categoryLending': 'lending',
   'misc.yield.categoryLp': 'lp',
   'misc.yield.categoryStaking': 'staking',
@@ -140,9 +140,9 @@ export const en = {
   'misc.yield.locked': '0% (locked)',
   'misc.yield.priceChangeAria': 'Simulated token price change in percent',
   'misc.yield.stableNote':
-    'Stablecoin Pair — Minimal IL: both sides of the pair are pegged to $1, so prices do not move and impermanent loss ≈ 0.',
+    'Stablecoin Pair · Minimal IL: both sides of the pair are pegged to $1, so prices do not move and impermanent loss ≈ 0.',
   'misc.yield.singleAssetNote':
-    'Single-asset pool ({category}) — no AMM impermanent loss. Price moves affect the position and HODL equally; the only difference is the yield.',
+    'Single-asset pool ({category}), no AMM impermanent loss. Price moves affect the position and HODL equally; the only difference is the yield.',
   'misc.yield.ammNote':
     '50/50 AMM model: relative price change of the first token vs the second token in the pair.',
   'misc.yield.yieldEarned': 'Yield Earned',
@@ -152,12 +152,12 @@ export const en = {
   'misc.yield.netPosition': 'Net position',
   'misc.yield.hodlValue': 'HODL value',
   'misc.yield.verdictPositive':
-    'Yield covers the impermanent loss — the LP position beats HODL in this scenario.',
+    'Yield covers the impermanent loss, the LP position beats HODL in this scenario.',
   'misc.yield.verdictNegative':
-    'Impermanent loss is larger than the yield — HODL wins in this scenario.',
+    'Impermanent loss is larger than the yield. HODL wins in this scenario.',
   'misc.yield.enterValidDeposit': 'Enter a valid deposit to see the simulation.',
   'misc.yield.disclaimer':
-    'Simulation only, not financial advice. APY changes over time, and IL is computed with the standard constant-product formula — real pools may use different curves.',
+    'Simulation only, not financial advice. APY changes over time, and IL is computed with the standard constant-product formula. Real pools may use different curves.',
 } as const;
 
 export const id: Record<keyof typeof en, string> = {
@@ -185,30 +185,30 @@ export const id: Record<keyof typeof en, string> = {
   // ---- Calldata decoder ----
   'misc.calldata.title': 'Decoder Tx / Calldata Pra-Tanda Tangan',
   'misc.calldata.description':
-    'Tempel alamat target + calldata mentah sebelum menandatangani — aplikasi men-decode fungsinya, menandai parameter berbahaya (approval tak terbatas, setApprovalForAll), dan memeriksa reputasi target dan spender lewat Sourcify + GoPlus. Semua decoding lokal; tidak ada yang ditandatangani dari sini.',
+    'Tempel alamat target + calldata mentah sebelum menandatangani. Aplikasi men-decode fungsinya, menandai parameter berbahaya (approval tak terbatas, setApprovalForAll), dan memeriksa reputasi target dan spender lewat Sourcify + GoPlus. Semua decoding lokal; tidak ada yang ditandatangani dari sini.',
   'misc.calldata.chain': 'Chain',
   'misc.calldata.targetPlaceholder': 'Kontrak target (to): 0x…',
   'misc.calldata.targetAria': 'Alamat kontrak target',
   'misc.calldata.valuePlaceholder': 'Nilai (ETH): 0',
   'misc.calldata.valueAria': 'Nilai native dalam ETH',
   'misc.calldata.dataPlaceholder':
-    'Calldata mentah (data): 0x… — kosongkan untuk transfer native biasa',
+    'Calldata mentah (data): 0x…; kosongkan untuk transfer native biasa',
   'misc.calldata.dataAria': 'Calldata mentah',
   'misc.calldata.checking': 'Memeriksa…',
   'misc.calldata.decodeCheck': 'Decode & Periksa',
   'misc.calldata.examples': 'Contoh:',
   'misc.calldata.sampleApproveUnlimited': 'approve tak terbatas',
   'misc.calldata.errorInvalidTarget':
-    'Alamat target tidak valid — harus 0x diikuti 40 karakter hex.',
+    'Alamat target tidak valid: harus 0x diikuti 40 karakter hex.',
   'misc.calldata.errorInvalidCalldata':
     'Calldata bukan hex yang valid (harus 0x + jumlah karakter hex genap).',
   'misc.calldata.errorInvalidValue':
-    'Nilai native tidak valid — pakai angka desimal, mis. 0.01.',
+    'Nilai native tidak valid, pakai angka desimal, mis. 0.01.',
   'misc.calldata.unknownFunction': 'Fungsi tidak diketahui',
   'misc.calldata.localDictionary': 'Kamus lokal',
   'misc.calldata.fourByteDirectory': 'direktori 4byte',
   'misc.calldata.candidatesPrefix': 'Kandidat dari direktori 4byte:',
-  'misc.calldata.candidatesSuffix': '— tidak ada yang cocok dengan calldata ini.',
+  'misc.calldata.candidatesSuffix': '(tidak ada yang cocok dengan calldata ini).',
   'misc.calldata.innerCalls': 'Call di dalam multicall',
   'misc.calldata.unknownLower': 'tidak diketahui',
   'misc.calldata.approvalBadge': 'Approval',
@@ -218,12 +218,12 @@ export const id: Record<keyof typeof en, string> = {
   'misc.calldata.operator': 'Operator',
   'misc.calldata.spenderOperator': 'Spender / Operator',
   'misc.calldata.noSpenderNote':
-    'Fungsi ini tidak mengekstrak alamat spender / operator — tidak ada pemeriksaan reputasi tambahan.',
+    'Fungsi ini tidak mengekstrak alamat spender / operator, tidak ada pemeriksaan reputasi tambahan.',
   'misc.calldata.disclaimer':
-    'Decoder ini hanya membaca dan menjelaskan — tidak menandatangani apa pun. Honeypot tidak bisa dibuktikan 100% dari data statis; selalu periksa sendiri sebelum berinteraksi dengan kontrak baru.',
+    'Decoder ini hanya membaca dan menjelaskan, tidak menandatangani apa pun. Honeypot tidak bisa dibuktikan 100% dari data statis; selalu periksa sendiri sebelum berinteraksi dengan kontrak baru.',
   'misc.calldata.repCode': 'Kode',
   'misc.calldata.repContractBytecode': 'Kontrak (punya bytecode)',
-  'misc.calldata.repEoa': 'EOA — bukan kontrak',
+  'misc.calldata.repEoa': 'EOA, bukan kontrak',
   'misc.calldata.repSource': 'Sumber',
   'misc.calldata.repVerified': 'Terverifikasi · Sourcify',
   'misc.calldata.repNotVerified': 'Tidak terverifikasi',
@@ -233,7 +233,7 @@ export const id: Record<keyof typeof en, string> = {
   'misc.calldata.repBuySellTax': 'Pajak Beli / Jual',
   'misc.calldata.repOwner': 'Pemilik',
   'misc.calldata.repNoResponse':
-    'Pemeriksaan reputasi tidak merespons (RPC / GoPlus / Sourcify) — verdict hanya memakai data yang tersedia.',
+    'Pemeriksaan reputasi tidak merespons (RPC / GoPlus / Sourcify), verdict hanya memakai data yang tersedia.',
 
   // ---- Token quick inspector ----
   'misc.inspector.combinedBalance': 'Saldo gabungan',
@@ -269,7 +269,7 @@ export const id: Record<keyof typeof en, string> = {
   'misc.chart.liveHistory': 'Riwayat live · DefiLlama',
   'misc.chart.illustrativeTrend': 'Tren ilustratif',
   'misc.chart.illustrativeTitle':
-    'Tidak ada riwayat harga token ini di DefiLlama — kurva ini diekstrapolasi dari harga live dan perubahan 24 jam, seperti sparkline portofolio.',
+    'Tidak ada riwayat harga token ini di DefiLlama. Kurva ini diekstrapolasi dari harga live dan perubahan 24 jam, seperti sparkline portofolio.',
   'misc.chart.loadingHistory': 'Memuat riwayat…',
   'misc.chart.noHistory': 'Tidak ada riwayat',
   'misc.chart.loadingPriceHistory': 'Memuat riwayat harga',
@@ -279,11 +279,11 @@ export const id: Record<keyof typeof en, string> = {
   'misc.chart.lowHigh': 'Terendah {low} · Tertinggi {high}',
 
   // ---- Yield simulator drawer ----
-  'misc.yield.simulateTitle': 'Simulasi — {protocol} · {pair}',
+  'misc.yield.simulateTitle': 'Simulasi: {protocol} · {pair}',
   'misc.yield.simulatePool': 'Simulasi Pool',
   'misc.yield.choosePool': 'Pilih pool untuk disimulasikan.',
   'misc.yield.apyLive': 'APY {apy}% · live',
-  'misc.yield.stablePairBadge': 'Pasangan Stablecoin — IL Minimal',
+  'misc.yield.stablePairBadge': 'Pasangan Stablecoin · IL Minimal',
   'misc.yield.categoryLending': 'lending',
   'misc.yield.categoryLp': 'lp',
   'misc.yield.categoryStaking': 'staking',
@@ -296,9 +296,9 @@ export const id: Record<keyof typeof en, string> = {
   'misc.yield.locked': '0% (terkunci)',
   'misc.yield.priceChangeAria': 'Perubahan harga token simulasi dalam persen',
   'misc.yield.stableNote':
-    'Pasangan Stablecoin — IL Minimal: kedua sisi pasangan terikat ke $1, jadi harga tidak bergerak dan impermanent loss ≈ 0.',
+    'Pasangan Stablecoin · IL Minimal: kedua sisi pasangan terikat ke $1, jadi harga tidak bergerak dan impermanent loss ≈ 0.',
   'misc.yield.singleAssetNote':
-    'Pool aset tunggal ({category}) — tidak ada impermanent loss AMM. Pergerakan harga memengaruhi posisi dan HODL sama besar; bedanya hanya yield-nya.',
+    'Pool aset tunggal ({category}), tidak ada impermanent loss AMM. Pergerakan harga memengaruhi posisi dan HODL sama besar; bedanya hanya yield-nya.',
   'misc.yield.ammNote':
     'Model AMM 50/50: perubahan harga relatif token pertama vs token kedua dalam pasangan.',
   'misc.yield.yieldEarned': 'Yield yang Didapat',
@@ -308,10 +308,10 @@ export const id: Record<keyof typeof en, string> = {
   'misc.yield.netPosition': 'Posisi bersih',
   'misc.yield.hodlValue': 'Nilai HODL',
   'misc.yield.verdictPositive':
-    'Yield menutupi impermanent loss — posisi LP mengalahkan HODL dalam skenario ini.',
+    'Yield menutupi impermanent loss, posisi LP mengalahkan HODL dalam skenario ini.',
   'misc.yield.verdictNegative':
-    'Impermanent loss lebih besar dari yield — HODL menang dalam skenario ini.',
+    'Impermanent loss lebih besar dari yield. HODL menang dalam skenario ini.',
   'misc.yield.enterValidDeposit': 'Masukkan deposit yang valid untuk melihat simulasi.',
   'misc.yield.disclaimer':
-    'Hanya simulasi, bukan saran keuangan. APY berubah seiring waktu, dan IL dihitung dengan rumus constant-product standar — pool asli mungkin memakai kurva berbeda.',
+    'Hanya simulasi, bukan saran keuangan. APY berubah seiring waktu, dan IL dihitung dengan rumus constant-product standar. Pool asli mungkin memakai kurva berbeda.',
 };

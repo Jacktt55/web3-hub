@@ -19,14 +19,14 @@ import { setCustomEthereumRpc, testRpcUrl, type RpcTestFailureKind } from './rpc
 import { setCustomEthereumRpcClient } from './viemClients';
 
 /**
- * Centralized preferences — ONE localStorage namespace for every
+ * Centralized preferences, ONE localStorage namespace for every
  * user-facing setting (currency, dust threshold, refresh interval,
  * custom RPC). Other persisted app state keeps its own keys and is
  * never touched by the settings reset:
- * - trashgod_vault_watchlist_v1 (watchlist — kept on reset)
- * - web3hub-privacy-mode (privacy — kept on reset)
- * - web3hub-gas-alert (gas alert — kept on reset)
- * - web3hub-cache-* (live-data caches — kept on reset)
+ * - trashgod_vault_watchlist_v1 (watchlist, kept on reset)
+ * - web3hub-privacy-mode (privacy, kept on reset)
+ * - web3hub-gas-alert (gas alert, kept on reset)
+ * - web3hub-cache-* (live-data caches, kept on reset)
  */
 
 export const SETTINGS_STORAGE_KEY = 'trashgod_vault_settings_v1';
@@ -69,7 +69,7 @@ export interface ApplyRpcResult {
    * possibly usable (network/CORS block, timeout, HTTP 5xx): the
    * drawer may offer an "Apply anyway" path. False for failures
    * that prove the URL is wrong (invalid URL, bad JSON-RPC payload,
-   * wrong chain) — applying those can never help.
+   * wrong chain), applying those can never help.
    */
   canApplyAnyway?: boolean;
 }
@@ -169,12 +169,12 @@ interface SettingsContextValue {
    * 5xx). Safe by construction: both RPC layers try the custom
    * endpoint first and fall back to the public endpoints on any
    * read failure, so an unreachable custom URL can never blank
-   * the app — it just costs one failed attempt per read.
+   * the app, it just costs one failed attempt per read.
    */
   applyCustomRpcUnverified: (url: string) => void;
   /**
    * Clear a dangling RPC error. Only clears when no custom URL is
-   * stored — a stored endpoint's error state is real and stays
+   * stored, a stored endpoint's error state is real and stays
    * until the endpoint is fixed or reset.
    */
   clearRpcError: () => void;
@@ -201,7 +201,7 @@ interface SettingsContextValue {
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 /**
- * Settings provider — owns the single persisted settings object,
+ * Settings provider, owns the single persisted settings object,
  * the live/fallback FX rates, and the custom-RPC lifecycle. Mounted
  * once in main.tsx; every consumer reads via useSettings().
  */
@@ -237,20 +237,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         JSON.stringify(payload),
       );
     } catch {
-      // Storage full / private mode — settings just don't persist.
+      // Storage full / private mode, settings just don't persist.
     }
   }, [settings, fxRates, fxUpdatedAt]);
 
   // Apply the custom RPC to both RPC layers whenever it changes.
   // The layers themselves fall back to the public endpoints when the
   // custom one fails, so an unreachable custom URL can never blank
-  // the app — the drawer just reports the error state.
+  // the app, the drawer just reports the error state.
   useEffect(() => {
     setCustomEthereumRpc(settings.customRpcUrl);
     setCustomEthereumRpcClient(settings.customRpcUrl);
   }, [settings.customRpcUrl]);
 
-  // Live FX fetch — free keyless endpoint, 8s timeout, cached for
+  // Live FX fetch, free keyless endpoint, 8s timeout, cached for
   // an hour. Any failure keeps the fallback/static rates; the app
   // never shows NaN or crashes on FX.
   const refreshFx = useCallback(async (): Promise<void> => {
@@ -276,7 +276,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setFxUpdatedAt(Date.now());
       setFxSource('live');
     } catch {
-      // Offline / blocked — keep the fallback rates.
+      // Offline / blocked, keep the fallback rates.
     } finally {
       window.clearTimeout(timer);
     }
@@ -394,7 +394,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setRpcStatus('default');
     setRpcChainId(null);
     setRpcError(null);
-    // FX cache is not a user preference — keep the last-known rates.
+    // FX cache is not a user preference, keep the last-known rates.
   }, []);
 
   const formatMoney = useCallback(

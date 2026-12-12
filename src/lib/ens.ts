@@ -44,7 +44,7 @@ export async function resolveAddressInput(
     return {
       ok: false,
       error:
-        'Invalid address — enter 0x followed by 40 hex characters, or an ENS name like vitalik.eth.',
+        'Invalid address: enter 0x followed by 40 hex characters, or an ENS name like vitalik.eth.',
     };
   }
   let name: string;

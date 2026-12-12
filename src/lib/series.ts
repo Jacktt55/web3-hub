@@ -1,12 +1,12 @@
 /**
- * Shared SVG-series helpers — the deterministic "illustrative trend"
+ * Shared SVG-series helpers, the deterministic "illustrative trend"
  * math and the Catmull-Rom smoothing used by both the portfolio
  * sparkline and the Token Quick Inspector's fallback chart.
  *
  * The deterministic series is anchored exactly at both ends: the
  * first point is the value implied by the drift, the last point is
  * the current value. The wobble is a sum of sines under a sin(πt)
- * envelope, so it fades to zero at both anchors — the 24H delta
+ * envelope, so it fades to zero at both anchors, the 24H delta
  * readout is exactly the live change. It is ILLUSTRATIVE, never
  * fetched history: any UI that renders it must say so.
  */
@@ -16,7 +16,7 @@ export interface SvgPt {
   y: number;
 }
 
-/** Deterministic PRNG (mulberry32) — same inputs always draw the same curve. */
+/** Deterministic PRNG (mulberry32), same inputs always draw the same curve. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -36,7 +36,7 @@ export function mulberry32(seed: number): () => number {
  * @param points number of points to generate (>= 2)
  * @param driftMultiplier how many times the 24h change the range spans
  * @param wobblePct wobble amplitude as % of the current value
- * @param seed deterministic seed — same seed, same curve
+ * @param seed deterministic seed, same seed, same curve
  */
 export function buildDeterministicSeries(
   current: number,

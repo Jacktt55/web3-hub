@@ -40,12 +40,12 @@ interface ApprovalListProps {
   isConnected?: boolean;
   /**
    * Connected wagmi address. In aggregated mode a revoke is only
-   * possible when the approval's wallet IS this address — approvals
+   * possible when the approval's wallet IS this address, approvals
    * belonging to other watched wallets stay read-only.
    */
   connectedAddress?: Address | null;
   /**
-   * Address whose allowances are shown in single-wallet mode — the
+   * Address whose allowances are shown in single-wallet mode, the
    * approval owner when a row carries no aggregated wallet tag.
    */
   activeAddress?: Address | null;
@@ -56,7 +56,7 @@ interface ApprovalListProps {
 }
 
 /**
- * Wallet approval checker — allowances read live on-chain for the
+ * Wallet approval checker, allowances read live on-chain for the
  * visitor's own wallet. Each row shows inline GoPlus (honeypot) and
  * Sourcify (source verification) badges for the token contract.
  * Revoke is one-click: with the connected owner wallet it switches

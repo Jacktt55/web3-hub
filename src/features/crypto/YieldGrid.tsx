@@ -16,7 +16,7 @@ import Tooltip from '../../components/ui/Tooltip';
  * Protocols whose audits are published and widely referenced.
  * The badge reads "Audited/Unaudited • <Risk> Risk" from the shared
  * classifyPoolRisk() below, colored by the risk level. This is a
- * heuristic, not a full audit report — the drawer says so.
+ * heuristic, not a full audit report, the drawer says so.
  */
 const AUDITED_PROTOCOLS = new Set([
   'aave',
@@ -54,7 +54,7 @@ const RISK_LABEL_KEY: Record<YieldPool['risk'], TranslationKey> = {
 export interface PoolRiskClassification {
   /** Protocol is on the audited list above. */
   audited: boolean;
-  /** The pool's APY-derived risk — the one value every display reads. */
+  /** The pool's APY-derived risk, the one value every display reads. */
   risk: YieldPool['risk'];
   /** Badge color for that risk (low green / medium amber / high red). */
   variant: (typeof RISK_BADGE)[YieldPool['risk']];
@@ -86,7 +86,7 @@ function classifyPoolRisk(
   );
   const riskWord = t(RISK_LABEL_KEY[pool.risk]);
   const riskLabel = riskWord.charAt(0).toUpperCase() + riskWord.slice(1);
-  // Unaudited never reads green ("safe") — amber/neutral at best,
+  // Unaudited never reads green ("safe"), amber/neutral at best,
   // even when the APY-derived risk itself is low.
   const variant =
     !audited && RISK_BADGE[pool.risk] === 'green'
@@ -117,7 +117,7 @@ export function poolAuditBadge(
 interface YieldGridProps {
   pools: readonly YieldPool[];
   live?: boolean;
-  /** Topbar search query — filters by protocol or pair. */
+  /** Topbar search query, filters by protocol or pair. */
   query?: string;
   /** Opens the pool detail drawer. */
   onSelect: (pool: YieldPool) => void;
@@ -126,11 +126,11 @@ interface YieldGridProps {
 }
 
 /**
- * DeFi yield & risk comparator — clean, airy table. One pool per
+ * DeFi yield & risk comparator, clean, airy table. One pool per
  * row, generous py-4 rows, subtle hover highlight. The Simulate
  * action appears on row hover/focus (always visible on touch).
  * Deposit simulation moved into the pool detail drawer and the
- * simulator drawer — the inline per-card calculator is gone.
+ * simulator drawer, the inline per-card calculator is gone.
  */
 export default function YieldGrid({
   pools,

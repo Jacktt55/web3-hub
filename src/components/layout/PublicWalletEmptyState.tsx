@@ -20,7 +20,7 @@ interface PublicWalletEmptyStateProps {
  * Onboarding card shown whenever no wallet is connected and no watch
  * address is active. One click loads a well-known public address
  * (vitalik.eth) so visitors can immediately explore live balances,
- * yields, NFTs, activity, and security scans — 100% real on-chain
+ * yields, NFTs, activity, and security scans, 100% real on-chain
  * data, read-only, no wallet needed.
  */
 export default function PublicWalletEmptyState({

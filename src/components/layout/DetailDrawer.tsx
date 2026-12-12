@@ -8,11 +8,11 @@ interface DetailDrawerProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  /** Panel width — 'lg' is the Token Quick Inspector (max-w-lg). */
+  /** Panel width, 'lg' is the Token Quick Inspector (max-w-lg). */
   size?: 'md' | 'lg';
 }
 
-/** Generic slide-over panel from the right — details, receipts, previews. */
+/** Generic slide-over panel from the right, details, receipts, previews. */
 export default function DetailDrawer({
   open,
   onClose,
@@ -23,7 +23,7 @@ export default function DetailDrawer({
   const { t } = useLanguage();
   // Esc closes the drawer (backdrop click already does). Capture
   // phase so it fires reliably even if a child control stops
-  // keydown propagation — this covers every drawer built on this
+  // keydown propagation, this covers every drawer built on this
   // shell (Settings, Asset Detail, NFT Detail, Yield Simulator).
   useEffect(() => {
     if (!open) return;

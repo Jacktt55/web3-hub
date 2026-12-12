@@ -10,7 +10,7 @@ interface ToastProps {
   toast: ToastData | null;
 }
 
-/** Bottom-right toast — rendered by App, auto-dismissed by the caller. */
+/** Bottom-right toast, rendered by App, auto-dismissed by the caller. */
 export default function Toast({ toast }: ToastProps) {
   if (!toast) return null;
   return (

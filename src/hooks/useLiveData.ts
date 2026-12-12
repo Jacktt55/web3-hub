@@ -53,7 +53,7 @@ export interface LiveData {
   gasCached: boolean;
   /**
    * GoPlus + Sourcify risk per watchlist token contract (lowercase
-   * address) — null while the first check is pending. Wallet
+   * address), null while the first check is pending. Wallet
    * independent: token risk is a property of the contract, not the
    * visitor, so it is fetched once per mount.
    */
@@ -62,7 +62,7 @@ export interface LiveData {
   refreshApprovals: () => void;
   /**
    * Re-run every live refresh once (prices, gas, yields, approvals,
-   * balances). Used by the manual sync button — every successful
+   * balances). Used by the manual sync button, every successful
    * refresh re-stamps lastUpdated, so the "updated" clock always
    * reflects the actual last data update.
    */
@@ -76,7 +76,7 @@ export interface LiveData {
  * Wallet-scoped reads (approvals, balances) only run when a visitor
  * has entered a wallet address. Any failure keeps the previous live
  * value or falls back to the localStorage cache of real fetched data
- * (15m prices / 10m gas) — there is no seed/mock data anywhere; until
+ * (15m prices / 10m gas), there is no seed/mock data anywhere; until
  * the first live read lands, gas/yield surfaces show loading states.
  * When a real wallet is connected AND VITE_ALCHEMY_API_KEY is set,
  * ERC-20 balances also come from Alchemy; NFTs and activity come
@@ -142,7 +142,7 @@ export function useLiveData(
     let cancelled = false;
     const timers: number[] = [];
     /**
-     * Run once immediately, then repeat on an interval — unless the
+     * Run once immediately, then repeat on an interval, unless the
      * interval is 0 (Manual only), in which case it runs once and
      * never repeats; the manual refresh button is the only trigger.
      */
@@ -151,7 +151,7 @@ export function useLiveData(
       if (ms > 0) timers.push(window.setInterval(fn, ms));
     };
 
-    // A new wallet means new on-chain reads — drop the old ones.
+    // A new wallet means new on-chain reads, drop the old ones.
     setApprovals(null);
     setApprovalsLive(false);
     setNativeBalances(null);
@@ -214,7 +214,7 @@ export function useLiveData(
             }
             return [...byChain.values()];
           });
-          // Cached rows are NOT live — gasLive stays strictly-live so
+          // Cached rows are NOT live, gasLive stays strictly-live so
           // the Topbar pill and the Gas Tracker badge never claim
           // "live" for a fallback snapshot.
           setGasLive(false);
@@ -243,7 +243,7 @@ export function useLiveData(
         const { approvals: a, complete } = await fetchLiveApprovals(wallet);
         if (cancelled) return;
         if (!complete) {
-          // Incomplete read (an RPC failed mid-scan) — the list may
+          // Incomplete read (an RPC failed mid-scan), the list may
           // be missing real approvals, so it must never be published
           // as a verified "clean" wallet. Drop to pending instead;
           // the next 60s poll retries. Both the KPI card and the
@@ -257,7 +257,7 @@ export function useLiveData(
         setApprovalsLive(true);
         setLastUpdated(new Date());
       } catch {
-        // RPC unreachable — pending, never a false-clean empty list.
+        // RPC unreachable, pending, never a false-clean empty list.
         if (!cancelled) {
           setApprovals(null);
           setApprovalsLive(false);
@@ -312,7 +312,7 @@ export function useLiveData(
         setAlchemyTokens(t);
         setLastUpdated(new Date());
       } catch {
-        // Alchemy down — keep the RPC watchlist, never blank the table.
+        // Alchemy down, keep the RPC watchlist, never blank the table.
         if (!cancelled) setAlchemyTokens([]);
       }
     }
@@ -333,7 +333,7 @@ export function useLiveData(
     };
   }, [wallet, connected, chainId, refreshIntervalSec]);
 
-  // Token risk for the approval watchlist — fetched once per mount
+  // Token risk for the approval watchlist, fetched once per mount
   // (GoPlus + Sourcify per token contract; independent of wallet).
   useEffect(() => {
     let cancelled = false;

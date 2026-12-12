@@ -1,5 +1,5 @@
 /**
- * Tiny localStorage cache for live data — the rate-limit fallback.
+ * Tiny localStorage cache for live data, the rate-limit fallback.
  * When a public endpoint answers 429 (or is offline), the app serves
  * the last good value within its TTL instead of going blank or
  * showing a stale seed. Cache lives in the visitor's own browser.
@@ -11,7 +11,7 @@ export function saveCache<T>(key: string, data: T): void {
       JSON.stringify({ at: Date.now(), data }),
     );
   } catch {
-    // storage full / unavailable — cache is best-effort
+    // storage full / unavailable, cache is best-effort
   }
 }
 

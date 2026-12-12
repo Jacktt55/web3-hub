@@ -1,11 +1,11 @@
 import type { AlchemyTokenBalance } from '../types';
 
 /**
- * Alchemy read-only API — real ERC-20 balances for a connected
+ * Alchemy read-only API, real ERC-20 balances for a connected
  * wallet. Active ONLY when a real wallet is connected AND
  * VITE_ALCHEMY_API_KEY is present (set in Vercel env vars); otherwise
  * the direct-RPC watchlist is used. NFTs/activity never depend on
- * this key — they come from public Blockscout instances.
+ * this key, they come from public Blockscout instances.
  * The key is a public client key inlined at build time by Vite; it
  * is never pasted into chat, files, or memory.
  */

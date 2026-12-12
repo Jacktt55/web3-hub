@@ -103,7 +103,7 @@ export default function ActivityLog({
   /**
    * lib/activityValue composes the value line with English fragments
    * ("Approve unlimited X", "· token amount unavailable", "+2 more").
-   * Map those known fragments through t() here — amounts, symbols
+   * Map those known fragments through t() here, amounts, symbols
    * and signs pass through untouched, and the English keys reproduce
    * the original line exactly.
    */

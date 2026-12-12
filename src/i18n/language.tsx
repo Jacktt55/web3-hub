@@ -24,7 +24,7 @@ function loadLang(): Lang {
 }
 
 /**
- * UI language provider — persisted in localStorage
+ * UI language provider, persisted in localStorage
  * (trashvault_lang_v1, default English). Switching language only
  * re-renders strings: wallet/inspected state and cached on-chain
  * data are untouched, nothing refetches. Read via useLanguage()
@@ -37,7 +37,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
-      // Storage full / private mode — language just doesn't persist.
+      // Storage full / private mode, language just doesn't persist.
     }
     document.documentElement.lang = lang === 'id' ? 'id' : 'en';
   }, [lang]);

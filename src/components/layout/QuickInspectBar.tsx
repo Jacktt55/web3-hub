@@ -18,7 +18,7 @@ export function ReadOnlyTrustPill({ className = '' }: { className?: string }) {
 
 /**
  * Sleek centered header search: paste any 0x/.eth and press Enter
- * (or Inspect) to load its live portfolio — no Connect modal, no
+ * (or Inspect) to load its live portfolio, no Connect modal, no
  * wallet, no signature. The Ctrl+K shortcut lives inside the bar
  * as a clickable kbd chip opening the command palette.
  * Error/success feedback renders as a dismissible auto-hiding
@@ -86,7 +86,7 @@ export function QuickInspectSearch({
 
 /**
  * Quick-inspect feedback as a dismissible toast that auto-hides
- * after 3.5s — rendered fixed (outside the sticky header) so the
+ * after 3.5s, rendered fixed (outside the sticky header) so the
  * header height stays compact. The wrapper is pointer-events-none
  * and only the dismiss button takes clicks, so it never blocks
  * the page or traps focus. Status-clear-on-wallet-switch is
@@ -131,7 +131,7 @@ export function QuickInspectToast({ state }: { state: QuickInspectState }) {
 }
 
 /**
- * Compact Notable Wallets preset strip atop the Overview — one
+ * Compact Notable Wallets preset strip atop the Overview, one
  * click runs the same quick-inspect handler as the header search.
  * The trust pill sits at the end of the strip on smaller screens
  * (in the header it only fits on very wide viewports).

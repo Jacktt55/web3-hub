@@ -1,5 +1,5 @@
 /**
- * USD-canonical portfolio snapshots — persisted in localStorage.
+ * USD-canonical portfolio snapshots, persisted in localStorage.
  *
  * Net Worth is always stored in USD, never in the display currency,
  * so FX rate fluctuations can never distort historical PnL: a
@@ -68,12 +68,12 @@ function persist(list: PortfolioSnapshot[]): void {
       JSON.stringify(list),
     );
   } catch {
-    // Storage full / private mode — snapshots just don't persist.
+    // Storage full / private mode, snapshots just don't persist.
   }
 }
 
 /**
- * Save a snapshot (newest first). Capped at 30 — the oldest is
+ * Save a snapshot (newest first). Capped at 30, the oldest is
  * dropped first when full. Returns the new list.
  */
 export function saveSnapshot(

@@ -26,9 +26,9 @@ export async function fetchWithTimeout(url, { timeoutMs, ...init } = {}) {
  * JSON GET with a strict per-attempt timeout + retries on
  * 5xx/network/timeout (public explorers have 500 stretches and
  * whale addresses answer slowly; a retry often hits a warm
- * upstream cache — same 3-attempt policy as the browser path.
+ * upstream cache, same 3-attempt policy as the browser path.
  * 4xx never retries). The error message names the upstream
- * status class only — never the URL, which may carry the
+ * status class only, never the URL, which may carry the
  * Alchemy key.
  */
 export async function fetchJsonUpstream(

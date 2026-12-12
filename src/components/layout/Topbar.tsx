@@ -13,7 +13,7 @@ import WalletSwitcher, {
 
 interface TopbarProps {
   view: View;
-  /** Gas rows for the pill — live when the hook has answered. */
+  /** Gas rows for the pill, live when the hook has answered. */
   gasFees?: readonly GasFee[];
   /** True when at least one gas row comes from a live RPC read. */
   gasLive?: boolean;
@@ -47,7 +47,7 @@ interface TopbarProps {
  * popovers auto-close on sidebar navigation (closeSignal = view).
  *
  * Mobile (<768px): title + icon controls on row one, the search
- * bar full-width on row two — no header overflow, touch targets
+ * bar full-width on row two, no header overflow, touch targets
  * stay ≥40px. The gas pill lives in the Live status row below on
  * small screens (same component, no logic duplicated).
  */
@@ -77,7 +77,7 @@ export default function Topbar({
             {t(meta.labelKey)}
           </h1>
 
-          {/* Centered quick-inspect search — md+ inline in the bar. */}
+          {/* Centered quick-inspect search, md+ inline in the bar. */}
           <div className="mx-auto hidden min-w-[240px] max-w-md flex-1 items-center md:flex">
             <QuickInspectSearch
               state={quickInspect}
@@ -86,7 +86,7 @@ export default function Topbar({
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap md:ml-0">
-            {/* Live gas pill — sm+ only; on mobile it lives in the
+            {/* Live gas pill, sm+ only; on mobile it lives in the
                 Live status row under the header. */}
             <div className="hidden shrink-0 sm:block">
               <GasPill
@@ -99,7 +99,7 @@ export default function Topbar({
               />
             </div>
 
-            {/* Language toggle — compact EN | ID pill, shrink-0 so
+            {/* Language toggle, compact EN | ID pill, shrink-0 so
                 the centered search keeps its min width. */}
             <div
               role="group"
@@ -123,7 +123,7 @@ export default function Topbar({
               ))}
             </div>
 
-            {/* Theme toggle — Sun in dark mode, Moon in light. */}
+            {/* Theme toggle, Sun in dark mode, Moon in light. */}
             <button
               onClick={toggleTheme}
               title={
@@ -146,7 +146,7 @@ export default function Topbar({
               )}
             </button>
 
-            {/* Privacy mode toggle — masks all fiat/token balances. */}
+            {/* Privacy mode toggle, masks all fiat/token balances. */}
             <button
               onClick={togglePrivacy}
               title={
@@ -173,7 +173,7 @@ export default function Topbar({
               )}
             </button>
 
-            {/* Settings gear — next to the Privacy toggle, on mobile too. */}
+            {/* Settings gear, next to the Privacy toggle, on mobile too. */}
             <button
               onClick={onOpenSettings}
               title={t('layout.topbar.settings')}
@@ -183,7 +183,7 @@ export default function Topbar({
               <Settings className="h-4 w-4" />
             </button>
 
-            {/* Multi-wallet switcher — connected / watchlist / aggregated. */}
+            {/* Multi-wallet switcher, connected / watchlist / aggregated. */}
             <WalletSwitcher
               {...watchlist}
               closeSignal={view}
@@ -193,7 +193,7 @@ export default function Topbar({
           </div>
         </div>
 
-        {/* Mobile search row — full width, no overflow. */}
+        {/* Mobile search row, full width, no overflow. */}
         <div className="pb-3 md:hidden">
           <QuickInspectSearch
             state={quickInspect}

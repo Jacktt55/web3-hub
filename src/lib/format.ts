@@ -23,7 +23,7 @@ const usdTiny = new Intl.NumberFormat('en-US', {
 
 /** Round a USD total to whole cents. Two views that sum the same
  * rows from live prices ticking between renders can otherwise show
- * a 1-cent gap from float noise / a price tick — rounding both
+ * a 1-cent gap from float noise / a price tick, rounding both
  * totals to cents at the computation site keeps them in agreement. */
 export function roundToCents(n: number): number {
   if (!Number.isFinite(n)) return 0;
@@ -42,7 +42,7 @@ export interface FxRates {
   IDR: number;
 }
 
-/** Static fallback rates (used when the live FX fetch fails — the
+/** Static fallback rates (used when the live FX fetch fails, the
  * app must keep working and never show NaN). Refreshed in code only
  * when the fallback itself is clearly stale. */
 export const FALLBACK_FX_RATES: FxRates = { EUR: 0.92, IDR: 16200 };
@@ -54,7 +54,7 @@ export const CURRENCIES: { id: BaseCurrency; label: string }[] = [
 ];
 
 /** Convert a USD value to the display currency. Falls back to the
- * raw USD value when the rate is missing/invalid — never NaN. */
+ * raw USD value when the rate is missing/invalid, never NaN. */
 export function convertUsd(
   valueUsd: number,
   currency: BaseCurrency,
@@ -81,7 +81,7 @@ export function formatMoney(
   currency: BaseCurrency = 'USD',
   rates: FxRates = FALLBACK_FX_RATES,
 ): string {
-  if (!Number.isFinite(valueUsd)) return `${currencySymbol(currency)}—`;
+  if (!Number.isFinite(valueUsd)) return `${currencySymbol(currency)}-`;
   const converted = convertUsd(valueUsd, currency, rates);
   const wholeRupiah = currency === 'IDR';
   const fractionDigits =
@@ -106,7 +106,7 @@ export function formatMoneyCompact(
   currency: BaseCurrency = 'USD',
   rates: FxRates = FALLBACK_FX_RATES,
 ): string {
-  if (!Number.isFinite(valueUsd)) return '—';
+  if (!Number.isFinite(valueUsd)) return '-';
   const converted = convertUsd(valueUsd, currency, rates);
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -116,16 +116,16 @@ export function formatMoneyCompact(
   }).format(converted);
 }
 
-/** $33,643.12 — amounts >= $0.01 use 2 decimals, smaller use 4 or 6. */
+/** $33,643.12, amounts >= $0.01 use 2 decimals, smaller use 4 or 6. */
 export function formatUsd(n: number): string {
-  if (!Number.isFinite(n)) return '$—';
+  if (!Number.isFinite(n)) return '$-';
   if (n !== 0 && Math.abs(n) < 0.0001) return usdTiny.format(n);
   return Math.abs(n) < 0.01 && n !== 0 ? usdSmall.format(n) : usd.format(n);
 }
 
-/** 1.2M / 840K / 12.4B — compact numbers for TVL and supplies. */
+/** 1.2M / 840K / 12.4B, compact numbers for TVL and supplies. */
 export function formatCompact(n: number): string {
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   return new Intl.NumberFormat('en-US', {
     notation: 'compact',
     maximumFractionDigits: 1,
@@ -134,7 +134,7 @@ export function formatCompact(n: number): string {
 
 /** +1.23% / -0.45% with an explicit sign. */
 export function formatPct(n: number): string {
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 }
 
@@ -143,7 +143,7 @@ export function isAddress(value: string | null | undefined): boolean {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
 }
 
-/** 0xd8dA…6045 — shortened address, standardized 6…4 everywhere. */
+/** 0xd8dA…6045, shortened address, standardized 6…4 everywhere. */
 export function shortenAddress(address: string): string {
   if (address.length <= 10) return address;
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -238,7 +238,7 @@ export function formatProtocolName(slug: string): string {
   if (raw === '') return raw;
   const special = PROTOCOL_SPECIAL_CASES[raw.toLowerCase()];
   if (special) return special;
-  // Already human-formatted (contains a space) — leave as-is.
+  // Already human-formatted (contains a space), leave as-is.
   if (/\s/.test(raw)) return raw;
   return raw
     .split('-')
@@ -258,7 +258,7 @@ export function formatProtocolName(slug: string): string {
     .join(' ');
 }
 
-/** 1.2345 — bigint token units to a human amount (up to 4 decimals). */
+/** 1.2345, bigint token units to a human amount (up to 4 decimals). */
 export function formatUnits(value: bigint, decimals: number): string {
   const divisor = 10n ** BigInt(decimals);
   const whole = value / divisor;
@@ -272,7 +272,7 @@ export function formatUnits(value: bigint, decimals: number): string {
   return fracStr === '' ? whole.toString() : `${whole}.${fracStr}`;
 }
 
-/** "19 Nov 2026, 08:01" — short, locale-neutral timestamp. */
+/** "19 Nov 2026, 08:01", short, locale-neutral timestamp. */
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -286,7 +286,7 @@ export function formatDateTime(iso: string): string {
   });
 }
 
-/** "2h ago" / "3d ago" — coarse relative time. */
+/** "2h ago" / "3d ago", coarse relative time. */
 export function timeAgo(iso: string): string {
   const then = new Date(iso).getTime();
   const diff = Date.now() - then;
@@ -305,7 +305,7 @@ export function timeAgo(iso: string): string {
  * Human token amount from raw base units, with sensible precision:
  * grouped thousands, at most 2 decimals for large amounts, up to 6
  * for sub-unit amounts, and "<0.000001" for positive dust instead
- * of a misleading "0". Returns null when decimals are unknown —
+ * of a misleading "0". Returns null when decimals are unknown,
  * a raw base-unit integer would misrepresent the amount.
  */
 export function formatTokenAmount(

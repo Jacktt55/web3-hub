@@ -15,7 +15,7 @@ export interface TokenChartData {
 }
 
 /**
- * Fallback curve shape per timeframe — the same drift/wobble the
+ * Fallback curve shape per timeframe, the same drift/wobble the
  * portfolio sparkline uses, so the two illustrative curves agree.
  */
 const FALLBACK_DRIFT: Record<ChartRange, number> = {
@@ -33,7 +33,7 @@ const FALLBACK_WOBBLE: Record<ChartRange, number> = {
  * Price history for one token. Tries the live DefiLlama chart; on
  * failure or an empty response (unindexed token) it falls back to
  * the deterministic illustrative series anchored on the live price
- * and 24h change — and the caller must label that fallback honestly,
+ * and 24h change, and the caller must label that fallback honestly,
  * because it is extrapolated, not fetched history.
  */
 export function useTokenChart(

@@ -1,5 +1,5 @@
 /**
- * Shared token brand colors — single source of truth for every place a
+ * Shared token brand colors, single source of truth for every place a
  * token needs a color (Overview allocation bar, Holdings dots, portfolio
  * avatar). Keyed by token symbol so the bar and the dots can never drift
  * apart; unknown symbols fall back to the chain color (or the accent).

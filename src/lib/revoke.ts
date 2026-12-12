@@ -6,7 +6,7 @@ import type { Address, TokenApproval } from '../types';
 import { translateStored } from '../i18n/translations';
 
 /**
- * One-click ERC-20 allowance revoke — pure helpers for the Security
+ * One-click ERC-20 allowance revoke, pure helpers for the Security
  * Scanner → Allowances flow. Kept side-effect free so the gating
  * predicate, write arguments, and error classification can be
  * verified headlessly; the actual wagmi send lives in App.
@@ -41,7 +41,7 @@ export function revokeGate(args: {
   if (!isConnected || !connectedAddress) {
     return {
       canRevoke: false,
-      hint: 'Connect wallet to revoke — read-only mode cannot send transactions.',
+      hint: 'Connect wallet to revoke: read-only mode cannot send transactions.',
     };
   }
   if (
@@ -50,7 +50,7 @@ export function revokeGate(args: {
   ) {
     return {
       canRevoke: false,
-      hint: `Connect wallet to revoke — this approval belongs to ${
+      hint: `Connect wallet to revoke: this approval belongs to ${
         ownerLabel ?? shortenAddress(ownerAddress)
       } (${shortenAddress(ownerAddress)}), not the connected wallet ${shortenAddress(connectedAddress)}.`,
     };
@@ -72,7 +72,7 @@ export function buildRevokeWriteArgs(
   watch: ApprovalWatch,
 ) {
   return {
-    // getAddress normalizes EIP-55 casing — viem rejects a
+    // getAddress normalizes EIP-55 casing, viem rejects a
     // wrongly-cased address at encode time.
     address: getAddress(watch.tokenAddress),
     abi: erc20Abi,
@@ -90,7 +90,7 @@ export function revokeNeedsChainSwitch(
   return walletChainId !== CHAIN_ID_NUMBERS[approval.chain];
 }
 
-/** Human message for a failed switch/sign/send — never throws. */
+/** Human message for a failed switch/sign/send, never throws. */
 export function revokeErrorMessage(error: unknown): string {
   const message =
     error instanceof Error ? error.message : String(error ?? '');

@@ -24,7 +24,7 @@ interface SidebarProps {
 }
 
 /**
- * Slim desktop sidebar — monochrome icons + crisp labels, one quiet
+ * Slim desktop sidebar, monochrome icons + crisp labels, one quiet
  * active pill. No footer clutter: wallet switching lives in the
  * Topbar pill, Docs/Settings were placeholders.
  */
@@ -95,7 +95,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
 }
 
 /**
- * Minimal mobile bottom tab bar (h-14) — the only navigation on
+ * Minimal mobile bottom tab bar (h-14), the only navigation on
  * small screens. Five monochrome icons + tiny labels, accent for
  * the active tab.
  */

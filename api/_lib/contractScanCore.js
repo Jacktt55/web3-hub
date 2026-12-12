@@ -1,5 +1,5 @@
 /**
- * Shared contract-risk scan core — used by BOTH the Vercel
+ * Shared contract-risk scan core, used by BOTH the Vercel
  * serverless route (api/contract-scan.js, server-side proxy so
  * browser CORS/rate-limits never bite) and the browser bundle
  * (src/lib/live.ts fallback for GitHub Pages, which has no
@@ -98,7 +98,7 @@ export async function scanContractBase(address, chain, deps) {
     risk: 'medium',
     flags: [
       verificationUnknown
-        ? 'Source verification unknown — Sourcify unreachable'
+        ? 'Source verification unknown: Sourcify unreachable'
         : 'Source not verified on Sourcify',
       'Check bytecode & owner before interacting',
     ],
@@ -144,7 +144,7 @@ export function parseGoPlusSecurity(json, address) {
 }
 
 /**
- * GoPlus token_security (public, no key). Null on any failure —
+ * GoPlus token_security (public, no key). Null on any failure,
  * the caller shows the local live checks instead of pretending
  * the data exists.
  */
@@ -161,7 +161,7 @@ export async function fetchGoPlusCore(chain, address, deps) {
   }
 }
 
-/** owner() (Ownable) via eth_call — null when the call fails. */
+/** owner() (Ownable) via eth_call, null when the call fails. */
 export async function fetchContractOwnerCore(chain, address, deps) {
   try {
     const raw = await deps.rpcCall(chain, 'eth_call', [
@@ -178,7 +178,7 @@ export async function fetchContractOwnerCore(chain, address, deps) {
 /**
  * Full contract risk check: bytecode + Sourcify in parallel with
  * owner() and GoPlus. Throws only when the base scan cannot run
- * (RPC down) — callers render a live-error state, never "EOA".
+ * (RPC down), callers render a live-error state, never "EOA".
  */
 export async function scanContractCore(address, chain, deps) {
   const [base, owner, goplus] = await Promise.all([

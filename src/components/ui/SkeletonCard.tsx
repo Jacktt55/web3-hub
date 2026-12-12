@@ -6,7 +6,7 @@ interface SkeletonCardProps {
   className?: string;
 }
 
-/** Loading placeholder — shown while a feature fetches live data. */
+/** Loading placeholder, shown while a feature fetches live data. */
 export default function SkeletonCard({
   lines = 3,
   className = '',

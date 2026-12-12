@@ -1,5 +1,5 @@
 /**
- * Notable public wallet presets for the Quick-Inspect bar — well-known
+ * Notable public wallet presets for the Quick-Inspect bar, well-known
  * public addresses anyone can inspect read-only with one click.
  * ENS presets resolve at click time through the shared ENS flow (the
  * resolved address is never hardcoded here, so label persistence
@@ -14,9 +14,9 @@ export interface NotableWalletPreset {
   label: string;
   /** What the Quick-Inspect handler resolves: an ENS name or 0x address. */
   input: string;
-  /** Set for ENS presets — matched against saved entries' ensName. */
+  /** Set for ENS presets, matched against saved entries' ensName. */
   ensName?: string;
-  /** Set for named-address presets — matched against the active wallet. */
+  /** Set for named-address presets, matched against the active wallet. */
   address?: string;
 }
 
@@ -58,7 +58,7 @@ export interface PresetEntryRef {
  * address; ENS presets match through a saved entry carrying that
  * ensName whose address is active, or through an address resolved
  * earlier this session. Aggregated ("All Tracked Wallets") view
- * highlights nothing — no single preset is "the" wallet on screen.
+ * highlights nothing, no single preset is "the" wallet on screen.
  */
 export function isPresetActive(
   preset: NotableWalletPreset,

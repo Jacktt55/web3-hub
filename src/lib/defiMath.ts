@@ -1,5 +1,5 @@
 /**
- * DeFi yield + impermanent loss math — pure, client-side, no network.
+ * DeFi yield + impermanent loss math, pure, client-side, no network.
  *
  * Two position models:
  * - LP (constant-product AMM, 50/50): the deposit is split equally
@@ -7,7 +7,7 @@
  *   factor r, HODL = D·(1+r)/2 and the LP position = D·√r, so the
  *   impermanent loss is IL = 2√r/(1+r) − 1.
  * - Single-asset (lending / staking / vault): the deposit is one
- *   token, so a price move scales the position and HODL equally —
+ *   token, so a price move scales the position and HODL equally,
  *   there is no AMM impermanent loss, only yield on top.
  */
 
@@ -80,7 +80,7 @@ export interface SimulationInput {
   priceChangePct: number;
   /** LP pool (constant-product AMM) vs single-asset pool. */
   isLp: boolean;
-  /** Stablecoin pair — price change is locked at 0%. */
+  /** Stablecoin pair, price change is locked at 0%. */
   isStable: boolean;
 }
 

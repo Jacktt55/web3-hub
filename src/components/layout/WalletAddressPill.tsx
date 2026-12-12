@@ -14,7 +14,7 @@ interface WalletAddressPillProps {
  * Sleek monospace pill for the active wallet address, shown next to
  * the Live status bar. One click copies the full address; the icon
  * flips to a check + "Copied" for 2s. Privacy Mode masks the
- * displayed address (••••••) — the copy itself is an explicit user
+ * displayed address (••••••), the copy itself is an explicit user
  * action, so it still copies the real address.
  */
 export default function WalletAddressPill({

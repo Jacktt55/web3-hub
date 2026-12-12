@@ -15,7 +15,7 @@ export interface QuickInspectProps {
   /**
    * Adds/selects the resolved address in the watchlist and loads its
    * portfolio. `presetLabel` names a notable-wallet preset and is
-   * stored as the label only for a newly added entry — an existing
+   * stored as the label only for a newly added entry, an existing
    * entry keeps the user's own label. Returns inline feedback;
    * nothing is saved on failure.
    */

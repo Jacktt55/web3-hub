@@ -12,7 +12,7 @@ interface GasTrackerProps {
   live?: boolean;
   /** True when rows come from the localStorage cache (rate-limit). */
   cached?: boolean;
-  /** Topbar search query — filters by chain name. */
+  /** Topbar search query, filters by chain name. */
   query?: string;
 }
 
@@ -32,7 +32,7 @@ export default function GasTracker({
   const { mask } = usePrivacy();
   /**
    * Live badge names the REAL polling cadence (Settings →
-   * Auto-Refresh Interval) instead of a hardcoded "15s" — the gas
+   * Auto-Refresh Interval) instead of a hardcoded "15s", the gas
    * loop follows that interval, so the badge must too. Manual-only
    * mode shows "Manual" because nothing polls in the background.
    */

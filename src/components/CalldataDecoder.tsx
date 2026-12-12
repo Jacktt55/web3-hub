@@ -146,9 +146,9 @@ function ReputationCard({
 }
 
 /**
- * Pre-Flight Tx / Calldata Decoder — tempel alamat target + calldata
+ * Pre-Flight Tx / Calldata Decoder, tempel alamat target + calldata
  * mentah, dan aplikasi menjelaskan fungsi apa yang dipanggil, argumen
- * berbahayanya, serta reputasi target dan spender — SEBELUM kamu
+ * berbahayanya, serta reputasi target dan spender, SEBELUM kamu
  * menandatangani apa pun. Semua decoding lokal (viem); hanya lookup
  * selector tak dikenal dan pemeriksaan reputasi yang memakai API publik.
  */
@@ -447,7 +447,7 @@ export default function CalldataDecoder() {
                       ? t('misc.calldata.fourByteDirectory')
                       : t('common.unknown')}
                 </Badge>
-                <Badge variant="muted">{decoded.selector || '—'}</Badge>
+                <Badge variant="muted">{decoded.selector || '-'}</Badge>
               </span>
             </div>
             {decoded.signature && (

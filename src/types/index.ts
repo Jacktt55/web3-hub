@@ -1,5 +1,5 @@
 /**
- * Web3 Hub — shared typed data models.
+ * Web3 Hub, shared typed data models.
  * Strict TypeScript: no `any`, no enums (erasableSyntaxOnly), all fields
  * explicit. Every feature module imports its models from here.
  */
@@ -7,7 +7,7 @@
 /** EVM-style address. */
 export type Address = `0x${string}`;
 
-/** Supported chains (seed set — extend as live coverage grows). */
+/** Supported chains (seed set, extend as live coverage grows). */
 export type ChainId =
   | 'ethereum'
   | 'bsc'
@@ -28,7 +28,7 @@ export interface ChainInfo {
 }
 
 /* ------------------------------------------------------------------ */
-/* Pillar 1 — Crypto & DeFi (public market data)                       */
+/* Pillar 1, Crypto & DeFi (public market data)                       */
 /* ------------------------------------------------------------------ */
 
 export type GasStatus = 'live' | 'estimate' | 'snapshot';
@@ -61,16 +61,16 @@ export interface YieldPool {
 }
 
 /* ------------------------------------------------------------------ */
-/* Pillar 2 — NFT Utility & Showcase (100% live on-chain data)         */
+/* Pillar 2, NFT Utility & Showcase (100% live on-chain data)         */
 /* ------------------------------------------------------------------ */
 
 /**
  * One real NFT owned by a watched address, read live from the
  * chain's Blockscout instance. No mock items exist anywhere in the
- * app — an empty result renders an honest empty state.
+ * app, an empty result renders an honest empty state.
  */
 export interface LiveNft {
-  /** `${chain}:${contract}:${tokenId}` — stable React key. */
+  /** `${chain}:${contract}:${tokenId}`, stable React key. */
   id: string;
   title: string;
   collection: string;
@@ -128,7 +128,7 @@ export interface LiveTokenTransfer {
  * Approval details for approve/revoke transactions, decoded from
  * the transaction input plus the token contract's own metadata.
  * Symbol/decimals stay null when the explorer cannot resolve the
- * token — never guessed.
+ * token, never guessed.
  */
 export interface LiveApproval {
   /** Token contract the approval targets (the tx `to`). */
@@ -156,7 +156,7 @@ export interface LiveTx {
   to: string | null;
   /**
    * Whether the explorer flags `to` as a contract (`is_contract`).
-   * Null when the explorer did not say — the Scan cross-link treats
+   * Null when the explorer did not say, the Scan cross-link treats
    * unknown as "no button", never a guess.
    */
   toIsContract: boolean | null;
@@ -177,7 +177,7 @@ export interface LiveTx {
   /**
    * The explorer says this tx contains a token transfer
    * (`transaction_types` includes `token_transfer`), so an empty
-   * `tokenTransfers` means enrichment missed it — not that
+   * `tokenTransfers` means enrichment missed it, not that
    * nothing moved.
    */
   hasTokenTransfer: boolean;
@@ -185,7 +185,7 @@ export interface LiveTx {
    * Token movement exists (`hasTokenTransfer`) but its amount
    * could not be loaded (enrichment fetch failed or the transfer
    * fell outside the fetched pages). The UI must say so instead
-   * of rendering the genuinely-no-value "—".
+   * of rendering the genuinely-no-value "-".
    */
   tokenDataMissing: boolean;
   /** Approval details for approve/revoke kinds, else null. */
@@ -210,7 +210,7 @@ export interface AlchemyTokenBalance {
 
 
 /* ------------------------------------------------------------------ */
-/* Pillar 3 — Web3 Security                                            */
+/* Pillar 3, Web3 Security                                            */
 /* ------------------------------------------------------------------ */
 
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';

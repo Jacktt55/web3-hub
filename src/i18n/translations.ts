@@ -5,7 +5,7 @@ import { en as featuresEn, id as featuresId } from './fragments/features';
 import { en as miscEn, id as miscId } from './fragments/misc';
 
 /**
- * Bilingual UI dictionary (English / Indonesian) — no external i18n
+ * Bilingual UI dictionary (English / Indonesian), no external i18n
  * dependency. Strings live in per-area fragments under ./fragments;
  * each fragment types its Indonesian map as Record<keyof typeof en,
  * string>, so key parity between en/id is enforced by the compiler.

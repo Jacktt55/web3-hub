@@ -17,7 +17,7 @@ interface LookupResult {
 }
 
 /**
- * Public NFT lookup — any visitor can check any ERC-721 by pasting its
+ * Public NFT lookup, any visitor can check any ERC-721 by pasting its
  * contract address + token ID. Metadata is read on-chain (tokenURI)
  * and fetched from its metadata URL. Nothing here is a personal gallery.
  */

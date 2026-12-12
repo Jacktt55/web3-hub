@@ -13,7 +13,7 @@ import type { ActivityResult, NftResult } from './blockscout';
  * /api/nfts, /api/contract-scan). On the Vercel deployment these
  * answer with CDN-cached, Alchemy-backed (when configured) data;
  * on GitHub Pages they do not exist, so every call here throws
- * and callers fall back to the direct Blockscout/RPC paths —
+ * and callers fall back to the direct Blockscout/RPC paths,
  * Pages keeps working fully.
  *
  * Responses are cached in memory for 60s (matching the routes'
@@ -71,7 +71,7 @@ function cacheApiJson(path: string, value: unknown): void {
 
 /**
  * Revive one serialized tx (bigint strings -> bigint). When a
- * wallet override is given its local label wins — labels are
+ * wallet override is given its local label wins, labels are
  * local to this browser and the server never knows them.
  */
 export function reviveTx(raw: SerializedTx, wallet?: WalletRef): LiveTx {
@@ -120,7 +120,7 @@ function isNftShape(v: unknown): v is SerializedNftResult {
 
 /**
  * Activity for one wallet via /api/activity. Throws when the
- * route is unavailable (Pages) or every upstream failed — the
+ * route is unavailable (Pages) or every upstream failed, the
  * caller then uses the direct Blockscout path. Per-chain errors
  * inside a 200 are preserved for the caller's hybrid retry.
  */
@@ -175,7 +175,7 @@ export async function fetchApiNfts(
 
 /**
  * Contract scan via /api/contract-scan. Throws when the route is
- * unavailable or the server-side base scan failed — the caller
+ * unavailable or the server-side base scan failed, the caller
  * falls back to the direct scan with identical semantics.
  */
 export async function fetchApiContractScan(

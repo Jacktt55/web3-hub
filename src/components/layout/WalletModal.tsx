@@ -32,14 +32,14 @@ interface NativeBalance {
 }
 
 /**
- * Connect Wallet — two ways in, same read-only promise:
+ * Connect Wallet, two ways in, same read-only promise:
  *
  * 1. Real wallet (wagmi/viem): MetaMask / wallet browser (injected),
  *    WalletConnect bila VITE_WALLETCONNECT_PROJECT_ID di-set. Membaca
- *    alamat, chain, dan saldo native yang terhubung — TIDAK ada signing
+ *    alamat, chain, dan saldo native yang terhubung, TIDAK ada signing
  *    dan TIDAK ada yang bisa move funds.
  * 2. Read-only inspection: type any EVM address (no installed
- *    wallet needed) — data is read live on-chain from that address.
+ *    wallet needed), data is read live on-chain from that address.
  */
 export default function WalletModal({
   open,
@@ -436,7 +436,7 @@ export default function WalletModal({
                   {t('layout.walletModal.checkingBalances')}
                 </p>
               ) : balances === null ? (
-                <p className="mt-1.5 text-sm text-muted">—</p>
+                <p className="mt-1.5 text-sm text-muted">-</p>
               ) : balances.length === 0 ? (
                 <p className="mt-1.5 text-sm text-muted">
                   {t('layout.walletModal.unreadableBalances')}

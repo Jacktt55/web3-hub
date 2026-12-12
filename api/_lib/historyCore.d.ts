@@ -1,5 +1,5 @@
 /**
- * Types for api/_lib/historyCore.js — the shared Activity/NFT
+ * Types for api/_lib/historyCore.js, the shared Activity/NFT
  * core imported by the browser bundle. Serialized shapes mirror
  * src/types LiveTx/LiveNft with bigint amounts as decimal
  * strings; src/lib/apiClient.ts revives them.

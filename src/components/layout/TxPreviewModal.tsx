@@ -16,7 +16,7 @@ interface TxPreviewModalProps {
   tx: PreparedTx | null;
   onClose: () => void;
   onCopied: () => void;
-  /** True when a real wallet is connected — the revoke can be sent. */
+  /** True when a real wallet is connected, the revoke can be sent. */
   canSend?: boolean;
   /** Live send status, driven by wagmi in the parent. */
   sendState?: TxSendState;
@@ -160,7 +160,7 @@ export default function TxPreviewModal({
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted">{t('layout.txPreview.fee')}</dt>
               <dd className="font-mono text-ink">
-                {tx.feeNative} {tx.feeUsd !== '—' && `(${tx.feeUsd})`}
+                {tx.feeNative} {tx.feeUsd !== '-' && `(${tx.feeUsd})`}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">

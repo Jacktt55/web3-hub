@@ -3,7 +3,7 @@ import { translateStored } from '../i18n/translations';
 
 /**
  * Minimal dependency-free JSON-RPC client over public endpoints.
- * No API keys. Endpoints are tried IN ORDER until one answers — a
+ * No API keys. Endpoints are tried IN ORDER until one answers, a
  * 429 / timeout / HTTP error on one endpoint automatically retries
  * the next, so a transient rate-limit never blocks the app (the
  * caller falls back to seed data only when every endpoint fails).
@@ -67,7 +67,7 @@ const REQUEST_TIMEOUT_MS = 8000;
 /**
  * Optional user-supplied Ethereum RPC endpoint (Settings drawer).
  * When set, it is tried FIRST for ethereum reads, with the public
- * endpoints as fallback — a bad custom endpoint can never blank the
+ * endpoints as fallback, a bad custom endpoint can never blank the
  * app, it just costs one failed attempt per read.
  */
 let customEthereumRpc: string | null = null;
@@ -94,12 +94,12 @@ export type TestRpcResult =
 
 /**
  * Validate + probe a candidate RPC URL (eth_chainId, 8s timeout).
- * Pure fetch — no viem client needed, so the drawer can test an
+ * Pure fetch, no viem client needed, so the drawer can test an
  * endpoint before applying it. Failures are classified so the UI
  * can show the specific cause instead of a generic "Unreachable":
  * - invalid-url: malformed URL or non-http(s) scheme.
  * - timeout: the endpoint did not answer within 8s (AbortError).
- * - network: fetch itself threw — DNS failure, TLS failure, the
+ * - network: fetch itself threw, DNS failure, TLS failure, the
  *   host being down (e.g. a Cloudflare 525 SSL handshake failure),
  *   or a browser CORS block. Browsers deliberately hide which of
  *   these it was, so the message names them as possibilities.
@@ -108,7 +108,7 @@ export type TestRpcResult =
  *   endpoint looks down right now).
  * - rpc: the endpoint answered but the JSON-RPC payload is invalid.
  * - wrong-chain: the endpoint answered with a chain ID other than
- *   Ethereum (1) — this field is for Ethereum RPCs only.
+ *   Ethereum (1), this field is for Ethereum RPCs only.
  */
 export async function testRpcUrl(url: string): Promise<TestRpcResult> {
   let parsed: URL;
@@ -256,7 +256,7 @@ export async function rpcRequest(
   params: unknown[],
 ): Promise<unknown> {
   // A user-supplied Ethereum endpoint (Settings) goes first, with
-  // the public list as fallback — never the only option.
+  // the public list as fallback, never the only option.
   const endpoints =
     chain === 'ethereum' && customEthereumRpc
       ? [customEthereumRpc, ...(RPC_ENDPOINTS[chain] ?? [])]
@@ -365,6 +365,6 @@ export const SELECTORS = {
   decimals: '0x313ce567',
   name: '0x06fdde03',
   symbol: '0x95d89b41',
-  /** Ownable.owner() — 0x000…0 means ownership renounced. */
+  /** Ownable.owner(), 0x000…0 means ownership renounced. */
   owner: '0x8da5cb5b',
 } as const;

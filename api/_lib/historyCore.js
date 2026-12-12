@@ -1,5 +1,5 @@
 /**
- * Shared live-history core — the single source of truth for
+ * Shared live-history core, the single source of truth for
  * Activity Log / NFT Hub data shaping, used by BOTH:
  *   - the Vercel serverless routes in /api (activity.js, nfts.js)
  *   - the browser bundle (src/lib/blockscout.ts), which falls back
@@ -11,7 +11,7 @@
  * amounts travel as decimal strings and the frontend revives them
  * (see src/lib/apiClient.ts). Classification, merge, caps, and
  * honest error semantics are identical on both paths by
- * construction — there is no second implementation to drift.
+ * construction, there is no second implementation to drift.
  *
  * Data-source design (no-regression constraint): Blockscout's
  * transaction list is the source for Activity rows because only it
@@ -24,7 +24,7 @@
  *
  * Chains: ethereum/base/arbitrum/polygon have public Blockscout
  * instances (base/arbitrum/polygon may Cloudflare-block datacenter
- * IPs — per-chain errors are reported honestly and the browser
+ * IPs, per-chain errors are reported honestly and the browser
  * retries those chains directly). BSC has no free public history
  * API, so it is reported `unavailable`, never faked.
  */
@@ -330,14 +330,14 @@ async function fetchBlockscoutTokenInfo(chain, contractAddress, fetchJson) {
  * Latest transactions for one wallet on one chain (one Blockscout
  * page), enriched with token legs + approval metadata.
  *
- * deps.fetchJson(url) — required; throws on failure. Used for
+ * deps.fetchJson(url), required; throws on failure. Used for
  *   enrichment calls (token transfers, token metadata).
- * deps.fetchJsonPrimary(url) — optional; used for the primary
+ * deps.fetchJsonPrimary(url), optional; used for the primary
  *   transaction/NFT list, which is slower upstream and gets a
  *   longer server-side budget. Defaults to deps.fetchJson.
- * deps.fetchLegs(chain, wallet, oldestTxIso) — optional leg
+ * deps.fetchLegs(chain, wallet, oldestTxIso), optional leg
  *   provider (Alchemy server-side); defaults to Blockscout.
- * deps.fetchTokenInfo(chain, contract) — optional approval
+ * deps.fetchTokenInfo(chain, contract), optional approval
  *   metadata provider; defaults to Blockscout.
  */
 export async function fetchChainTxsCore(chain, wallet, deps) {
@@ -366,7 +366,7 @@ export async function fetchChainTxsCore(chain, wallet, deps) {
         .filter((c) => typeof c === 'string'),
     ),
   ].slice(0, 12);
-  // Legs and approval metadata are independent — fetch in
+  // Legs and approval metadata are independent, fetch in
   // parallel so enrichment costs one round-trip, not two.
   const [legsResult, infos] = await Promise.all([
     fetchLegs(chain, wallet, oldestTxIso).catch(() => ({
@@ -708,7 +708,7 @@ export function mapNft(raw, chain) {
         .filter((a) => typeof a === 'object' && a !== null)
         .map((a) => ({
           trait: String(a.trait_type ?? 'Trait'),
-          value: String(a.value ?? '—'),
+          value: String(a.value ?? '-'),
         }))
         .slice(0, 12)
     : [];
@@ -766,7 +766,7 @@ export function mapAlchemyNft(raw, chain) {
         .filter((a) => typeof a === 'object' && a !== null)
         .map((a) => ({
           trait: String(a.trait_type ?? 'Trait'),
-          value: String(a.value ?? '—'),
+          value: String(a.value ?? '-'),
         }))
         .slice(0, 12)
     : [];
@@ -786,7 +786,7 @@ export function mapAlchemyNft(raw, chain) {
 /**
  * Alchemy NFT v3 provider. `alchemyGet(network, pathAndQuery)` is
  * injected by the server route (key + timeout) or a test mock.
- * One page of 100 — the render cap is 60, and totalFetched is
+ * One page of 100, the render cap is 60, and totalFetched is
  * reported from what was actually fetched, never invented.
  */
 export async function fetchAlchemyNfts(chain, wallet, alchemyGet) {

@@ -36,9 +36,9 @@ const TX_STATUS_KEY: Record<LiveTx['status'], TranslationKey> = {
 };
 
 interface TokenQuickInspectorProps {
-  /** The clicked row — defines the token, chain, and chart market. */
+  /** The clicked row, defines the token, chain, and chart market. */
   row: PortfolioRow;
-  /** All portfolio rows — the inspector groups the same symbol across chains. */
+  /** All portfolio rows, the inspector groups the same symbol across chains. */
   allRows: readonly PortfolioRow[];
   /** True when "All Tracked Wallets" mode is active. */
   isAggregated: boolean;
@@ -60,7 +60,7 @@ interface ChainGroup {
 }
 
 /**
- * Token Quick Inspector — the token detail drawer, rebuilt on the
+ * Token Quick Inspector, the token detail drawer, rebuilt on the
  * unified multi-chain / multi-wallet asset model. Header with live
  * price, an interactive DefiLlama price-history chart with pointer
  * scrubbing, per-chain allocation bars with expandable per-wallet
@@ -97,7 +97,7 @@ export default function TokenQuickInspector({
   );
 
   /**
-   * Same symbol across every chain it lives on — one row per chain
+   * Same symbol across every chain it lives on, one row per chain
    * in the data model (holdings are deduped by the canonical key
    * `${chain}:${native ? 'native' : contract}`), so grouping by
    * symbol can never merge two different contracts on one chain.
@@ -185,7 +185,7 @@ export default function TokenQuickInspector({
             <span className="block font-mono text-lg font-bold tabular-nums text-ink">
               {row.priceUsd !== undefined
                 ? mask(formatMoney(row.priceUsd))
-                : '—'}
+                : '-'}
             </span>
             {row.change24h !== undefined && (
               <span
@@ -215,7 +215,7 @@ export default function TokenQuickInspector({
           <div className="flex justify-between gap-3">
             <dt className="text-muted">{t('misc.inspector.combinedValue')}</dt>
             <dd className="font-mono tabular-nums text-ink">
-              {combinedValue > 0 ? mask(formatMoney(combinedValue)) : '—'}
+              {combinedValue > 0 ? mask(formatMoney(combinedValue)) : '-'}
             </dd>
           </div>
         </dl>
@@ -274,7 +274,7 @@ export default function TokenQuickInspector({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-xs tabular-nums text-ink">
-                    {g.value > 0 ? mask(formatMoney(g.value)) : '—'}
+                    {g.value > 0 ? mask(formatMoney(g.value)) : '-'}
                   </span>
                   <span className="block font-mono text-[11px] tabular-nums text-muted">
                     {mask(
@@ -513,7 +513,7 @@ export default function TokenQuickInspector({
                   Number.parseFloat(simAmount) * row.priceUsd,
                 ),
               )
-            : '—'}
+            : '-'}
         </p>
       </div>
     </div>

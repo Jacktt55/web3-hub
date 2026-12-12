@@ -24,7 +24,7 @@ interface PrivacyContextValue {
 const PrivacyContext = createContext<PrivacyContextValue | null>(null);
 
 /**
- * Privacy mode — persisted in localStorage. When on, every component
+ * Privacy mode, persisted in localStorage. When on, every component
  * that renders a fiat/token balance shows •••••• instead. The toggle
  * lives in the Topbar; the state is read via usePrivacy() anywhere.
  */
