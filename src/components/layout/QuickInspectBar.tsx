@@ -17,9 +17,9 @@ export function ReadOnlyTrustPill({ className = '' }: { className?: string }) {
  * Sleek centered header search: paste any 0x/.eth and press Enter
  * (or Inspect) to load its live portfolio — no Connect modal, no
  * wallet, no signature. The Ctrl+K shortcut lives inside the bar
- * as a clickable kbd chip opening the command palette. Inline
- * error/success feedback drops down under the bar so it is
- * visible from every view.
+ * as a clickable kbd chip opening the command palette.
+ * Error/success feedback renders as a full-width strip below the
+ * header (QuickInspectStatusStrip), never squeezed inside the bar.
  */
 export function QuickInspectSearch({
   state,
@@ -28,7 +28,7 @@ export function QuickInspectSearch({
   state: QuickInspectState;
   onOpenPalette: () => void;
 }) {
-  const { input, resolving, resolvingKey, error, visibleSuccess } = state;
+  const { input, resolving, resolvingKey } = state;
   return (
     <div className="relative min-w-0 flex-1">
       <form
@@ -38,7 +38,7 @@ export function QuickInspectSearch({
         className="flex items-center gap-2"
       >
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 shrink-0 -translate-y-1/2 text-muted" />
           <input
             value={input}
             onChange={(e) => state.handleInputChange(e.target.value)}
@@ -55,7 +55,7 @@ export function QuickInspectSearch({
             onClick={onOpenPalette}
             title="Quick commands (Ctrl+K / Cmd+K)"
             aria-label="Open quick commands"
-            className="absolute right-2 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-white sm:flex"
+            className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-white sm:flex"
           >
             Ctrl K
           </button>
@@ -63,7 +63,7 @@ export function QuickInspectSearch({
         <button
           type="submit"
           disabled={resolving || input.trim() === ''}
-          className="flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-accent px-3.5 text-sm font-semibold text-[#06202a] transition duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+          className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-accent px-3.5 text-sm font-semibold text-[#06202a] transition duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
         >
           {resolvingKey === 'form' ? (
             <>
@@ -75,20 +75,37 @@ export function QuickInspectSearch({
           )}
         </button>
       </form>
-      {(error || visibleSuccess) && (
-        <div className="anim-fade absolute inset-x-0 top-full z-40 mt-2 rounded-xl border border-line bg-surface-solid px-3.5 py-2.5 shadow-2xl shadow-black/60">
-          {error && (
-            <p role="alert" className="text-xs font-medium text-loss">
-              {error}
-            </p>
-          )}
-          {visibleSuccess && (
-            <p role="status" className="text-xs font-medium text-accent">
-              {visibleSuccess}
-            </p>
-          )}
-        </div>
-      )}
+    </div>
+  );
+}
+
+/**
+ * Full-width subtle status strip under the header search row —
+ * quick-inspect success/error feedback, visible from every view
+ * without squeezing inside (or widening) the search bar itself.
+ * Renders nothing when there is no feedback to show.
+ */
+export function QuickInspectStatusStrip({
+  state,
+}: {
+  state: QuickInspectState;
+}) {
+  const { error, visibleSuccess } = state;
+  if (!error && !visibleSuccess) return null;
+  return (
+    <div className="anim-fade pb-3">
+      <div className="rounded-xl border border-line bg-surface px-3.5 py-2">
+        {error && (
+          <p role="alert" className="text-xs font-medium text-loss">
+            {error}
+          </p>
+        )}
+        {visibleSuccess && (
+          <p role="status" className="text-xs font-medium text-accent">
+            {visibleSuccess}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

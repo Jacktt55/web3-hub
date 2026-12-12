@@ -187,6 +187,18 @@ type DrawerState =
 
 export default function App() {
   const [view, setView] = useState<View>('overview');
+  /** Page scroll container (window scrolls; main ref kept in sync). */
+  const mainRef = useRef<HTMLElement>(null);
+
+  /**
+   * Reset scroll to the top on sidebar page switches and Scan
+   * cross-link jumps (both change `view`). Unrelated state —
+   * wallet switches, popovers, data refreshes — never scrolls.
+   */
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [view]);
   const [toast, setToast] = useState<ToastData | null>(null);
   /** Per-row revoke tx state, keyed by approval id. */
   const [revokeStates, setRevokeStates] = useState<
@@ -867,6 +879,18 @@ export default function App() {
     },
     [],
   );
+  // Scan jumps from within the Security view don't change `view`,
+  // so the scroll-reset effect above won't fire — reset here too.
+  const handleScanContractFromAnyView = useCallback(
+    (address: string, chain: ChainId): void => {
+      if (view === 'security') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      handleScanContract(address, chain);
+    },
+    [view, handleScanContract],
+  );
   const handleScanRequestConsumed = useCallback((): void => {
     setScanRequest(null);
   }, []);
@@ -1018,7 +1042,7 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
+        <main ref={mainRef} className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
           <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
@@ -1297,7 +1321,7 @@ export default function App() {
                               className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
                               title={`Scan ${r.symbol} contract on ${chain.name}`}
                               onScan={() =>
-                                handleScanContract(
+                                handleScanContractFromAnyView(
                                   scanTarget.address,
                                   scanTarget.chain,
                                 )
@@ -1485,7 +1509,7 @@ export default function App() {
                   onSelect={openTokenDrawer}
                   onConnect={() => setWalletModalOpen(true)}
                   onInspectPublic={handleInspectPublic}
-                  onScanContract={handleScanContract}
+                  onScanContract={handleScanContractFromAnyView}
                 />
               ) : (
                 <YieldGrid
@@ -1638,7 +1662,7 @@ export default function App() {
                     isAggregated={isAggregated}
                     prices={live.prices}
                     onExportReport={() => setExportReportOpen(true)}
-                    onScanContract={handleScanContract}
+                    onScanContract={handleScanContractFromAnyView}
                   />
               <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
               <h2 className="mb-1 text-base font-semibold text-white">

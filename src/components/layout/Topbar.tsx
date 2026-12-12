@@ -5,7 +5,7 @@ import type { GasFee, View } from '../../types';
 import GasPill from './GasPill';
 import {
   QuickInspectSearch,
-  ReadOnlyTrustPill,
+  QuickInspectStatusStrip,
 } from './QuickInspectBar';
 import type { QuickInspectState } from '../../hooks/useQuickInspect';
 import WalletSwitcher, {
@@ -38,10 +38,13 @@ interface TopbarProps {
 
 /**
  * Clean studio header: page title left, centered Quick-Inspect
- * search (with the Ctrl+K chip inside it) and the read-only trust
- * pill, then Gas/Price Alert, Privacy, Settings, and the Wallet
- * Switcher neatly right-aligned. Open header popovers auto-close
- * on sidebar navigation (closeSignal = active view).
+ * search (with the Ctrl+K chip inside it), then Gas/Price Alert,
+ * Privacy, Settings, and the Wallet Switcher neatly right-aligned
+ * and shrink-0 so the search never collapses when the live Gas
+ * pill renders. The read-only trust pill lives only on the
+ * Overview Notable Wallets strip. Quick-inspect feedback renders
+ * as a full-width strip under the header row. Open header
+ * popovers auto-close on sidebar navigation (closeSignal = view).
  *
  * Mobile (<768px): title + icon controls on row one, the search
  * bar full-width on row two — no header overflow, touch targets
@@ -73,18 +76,17 @@ export default function Topbar({
           </h1>
 
           {/* Centered quick-inspect search — md+ inline in the bar. */}
-          <div className="mx-auto hidden w-full max-w-xl flex-1 items-center gap-3 md:flex">
+          <div className="mx-auto hidden min-w-[240px] max-w-md flex-1 items-center md:flex">
             <QuickInspectSearch
               state={quickInspect}
               onOpenPalette={onOpenPalette}
             />
-            <ReadOnlyTrustPill className="hidden 2xl:inline-flex" />
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap md:ml-0">
             {/* Live gas pill — sm+ only; on mobile it lives in the
                 Live status row under the header. */}
-            <div className="hidden sm:block">
+            <div className="hidden shrink-0 sm:block">
               <GasPill
                 gasFees={gasFees}
                 gasLive={gasLive}
@@ -107,7 +109,7 @@ export default function Topbar({
                 privateMode ? 'Turn off privacy mode' : 'Toggle privacy mode'
               }
               aria-pressed={privateMode}
-              className={`flex min-h-10 min-w-10 items-center justify-center rounded-xl border p-2 transition-colors duration-150 ${
+              className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border p-2 transition-colors duration-150 ${
                 privateMode
                   ? 'border-accent/50 bg-accent/15 text-accent'
                   : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
@@ -125,7 +127,7 @@ export default function Topbar({
               onClick={onOpenSettings}
               title="Settings"
               aria-label="Open settings"
-              className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
+              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -147,6 +149,9 @@ export default function Topbar({
             onOpenPalette={onOpenPalette}
           />
         </div>
+
+        {/* Quick-inspect feedback — full-width strip under the bar. */}
+        <QuickInspectStatusStrip state={quickInspect} />
       </div>
     </header>
   );

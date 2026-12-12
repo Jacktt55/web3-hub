@@ -130,7 +130,7 @@ export default function GasPill({
         aria-expanded={gasPopoverOpen}
         aria-label="Gas and price alert settings"
         title={`Ethereum gas ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label} (${gasState}) — click to set gas / price alerts${anyAlertArmed ? ' (alert armed)' : ''}`}
-        className={`relative flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
+        className={`relative flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
           gasAlert.alertActive
             ? 'border-profit/60 bg-profit/10 text-ink'
             : 'border-line bg-surface text-ink hover:border-white/15'

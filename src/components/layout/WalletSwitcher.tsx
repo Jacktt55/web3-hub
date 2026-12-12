@@ -117,7 +117,7 @@ export default function WalletSwitcher({
             ? (entryForAddr(manualAddress)?.label ?? 'Manual Wallet')
             : 'Connect Wallet';
 
-  const pillAddress =
+  const rawPillAddress =
     selection.kind === 'all'
       ? `${totalWallets} wallet${totalWallets === 1 ? '' : 's'}`
       : selectedEntry
@@ -127,6 +127,10 @@ export default function WalletSwitcher({
           : manualAddress
             ? shortenAddress(manualAddress)
             : null;
+  // Entries added without a custom label carry their shortened
+  // address as the label — don't render the same address twice.
+  const pillAddress =
+    rawPillAddress && pillLabel !== rawPillAddress ? rawPillAddress : null;
 
   const isActive = (kind: WatchlistSelection['kind'], id?: string): boolean => {
     if (selection.kind !== kind) return false;
@@ -168,18 +172,18 @@ export default function WalletSwitcher({
         aria-haspopup="true"
         aria-expanded={open}
         title="Switch active wallet — connected, watchlist, or all wallets"
-        className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
+        className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
       >
         {selection.kind === 'all' ? (
           <Layers className="h-3.5 w-3.5 shrink-0 text-accent-2" />
         ) : (
           <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
         )}
-        <span className="hidden max-w-[110px] truncate font-sans font-semibold sm:inline">
+        <span className="hidden max-w-[110px] shrink-0 truncate whitespace-nowrap font-sans font-semibold sm:inline">
           {pillLabel}
         </span>
         {pillAddress && (
-          <span className="hidden text-muted md:inline">{pillAddress}</span>
+          <span className="hidden shrink-0 whitespace-nowrap text-muted md:inline">{pillAddress}</span>
         )}
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
