@@ -25,6 +25,7 @@ import {
 } from 'wagmi';
 import { waitForTransactionReceipt } from 'wagmi/actions';
 import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
+import Footer from './components/layout/Footer';
 import Topbar from './components/layout/Topbar';
 import Backdrop from './components/layout/Backdrop';
 import ScrollProgress from './components/layout/ScrollProgress';
@@ -1703,10 +1704,19 @@ export default function App() {
           )}
         </div>
 
-          {/* Non-custodial trust footer — bottom of the main scroll container. */}
-          <footer className="mt-10 border-t border-line pt-5 text-center text-xs text-faint">
-            Non-custodial · Read-only client-side architecture · Zero private keys stored
-          </footer>
+          {/* Minimalist studio footer — bottom of the main scroll container.
+              Quick-nav reuses view state (the view effect resets scroll
+              instantly); re-clicking the active view smooth-scrolls up. */}
+          <Footer
+            view={view}
+            onNavigate={(v) => {
+              if (v === view) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                setView(v);
+              }
+            }}
+          />
         </main>
       </div>
 
