@@ -15,6 +15,10 @@ interface TopbarProps {
   gasLive?: boolean;
   /** True when gas rows come from the localStorage cache (rate-limit). */
   gasCached?: boolean;
+  /** Live USD prices by symbol for the Price Alert tab. */
+  prices?: Record<string, number> | null;
+  /** In-app toast sink for a fired Price Alert. */
+  onPriceAlert?: (message: string) => void;
   /** Multi-wallet watchlist state + actions for the switcher pill. */
   watchlist: WalletSwitcherProps;
   /** Opens the Connect Wallet modal. */
@@ -42,6 +46,8 @@ export default function Topbar({
   gasFees,
   gasLive = false,
   gasCached = false,
+  prices = null,
+  onPriceAlert,
   watchlist,
   onWalletClick,
   onOpenPalette,
@@ -61,7 +67,13 @@ export default function Topbar({
             status row under the header (same component, no logic
             duplicated). */}
         <div className="hidden sm:block">
-          <GasPill gasFees={gasFees} gasLive={gasLive} gasCached={gasCached} />
+          <GasPill
+            gasFees={gasFees}
+            gasLive={gasLive}
+            gasCached={gasCached}
+            prices={prices}
+            onPriceAlert={onPriceAlert}
+          />
         </div>
 
         {/* Command palette trigger — sm+ only. */}

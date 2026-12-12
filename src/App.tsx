@@ -989,6 +989,8 @@ export default function App() {
           gasFees={live.gas}
           gasLive={live.gasLive}
           gasCached={live.gasCached}
+          prices={live.prices}
+          onPriceAlert={(message) => showToast(message, 'success')}
           watchlist={{
             entries: watchlist.entries,
             selection: watchlist.selection,
@@ -1045,6 +1047,8 @@ export default function App() {
                 gasFees={live.gas}
                 gasLive={live.gasLive}
                 gasCached={live.gasCached}
+                prices={live.prices}
+                onPriceAlert={(message) => showToast(message, 'success')}
               />
             </div>
             {/* Active wallet address pill — right-aligned. */}
