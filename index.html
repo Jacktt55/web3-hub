@@ -4,20 +4,31 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/trashvault/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta
       name="description"
       content="TrashGod Vault — Multi-chain portfolio, gas tracker, DeFi yield, NFT gallery, and security tools in one app."
     />
     <title>TrashGod Vault — Portfolio, NFT &amp; Security</title>
+    <script>
+      // Apply the persisted theme before first paint (no flash).
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('trashvault_theme_v1') === 'light'
+            ? 'light'
+            : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/trashvault/assets/index-1RwIDtWH.js"></script>
-    <link rel="stylesheet" crossorigin href="/trashvault/assets/index-CM0OlXCf.css">
+    <script type="module" crossorigin src="/trashvault/assets/index-CQKI9Au_.js"></script>
+    <link rel="stylesheet" crossorigin href="/trashvault/assets/index-osI38hT9.css">
   </head>
   <body>
     <div id="root"></div>
