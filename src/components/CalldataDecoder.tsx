@@ -104,9 +104,9 @@ function ReputationCard({
       label: 'Owner',
       value:
         risk?.owner !== null && risk?.owner !== undefined
-          ? shortenAddress(risk.owner, 6)
+          ? shortenAddress(risk.owner)
           : gp?.ownerAddress
-            ? shortenAddress(gp.ownerAddress, 6)
+            ? shortenAddress(gp.ownerAddress)
             : 'Unknown',
       tone: 'grey',
     },
@@ -123,7 +123,7 @@ function ReputationCard({
         {label}
       </p>
       <p className="mt-1 break-all font-mono text-sm font-semibold text-white">
-        {shortenAddress(address, 6)}
+        {shortenAddress(address)}
       </p>
       <dl className="mt-3 space-y-1.5">
         {rows.map((r) => (

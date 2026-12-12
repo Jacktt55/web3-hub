@@ -1,7 +1,8 @@
 import { chainInfo } from '../../data';
 import { formatPct, roundToCents, shortenAddress } from '../../lib/format';
 import { useSettings } from '../../lib/settings';
-import { tokenColor } from '../../lib/tokenColors';
+import { isBlueChipSymbol } from '../../lib/tokenIcon';
+import TokenAvatar from '../../components/ui/TokenAvatar';
 import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
@@ -112,21 +113,24 @@ export default function PortfolioTable({
     ...r,
     value: r.priceUsd !== undefined ? r.balance * r.priceUsd : undefined,
   }));
-  const shown = valued.filter((r) => {
-    if (
-      q !== '' &&
-      !r.symbol.toLowerCase().includes(q) &&
-      !r.name.toLowerCase().includes(q)
-    ) {
-      return false;
-    }
-    if (
-      settings.dustThreshold > 0 &&
-      (r.value ?? 0) < settings.dustThreshold
-    )
-      return false;
-    return true;
-  });
+  const shown = valued
+    .filter((r) => {
+      if (
+        q !== '' &&
+        !r.symbol.toLowerCase().includes(q) &&
+        !r.name.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (
+        settings.dustThreshold > 0 &&
+        (r.value ?? 0) < settings.dustThreshold
+      )
+        return false;
+      return true;
+    })
+    // Default order: value descending; unpriced rows sink last.
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const total = roundToCents(
     valued.reduce((sum, r) => sum + (r.value ?? 0), 0),
   );
@@ -166,8 +170,7 @@ export default function PortfolioTable({
               }
               className="h-4 w-4 accent-[#22D3EE]"
             />
-            Hide small balances (
-            &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
+            Hide dust (&lt;{formatMoneyCompact(settings.dustThreshold || 10)})
           </label>
         </div>
       </div>
@@ -210,20 +213,24 @@ export default function PortfolioTable({
                 >
                   <td className="py-4 pr-2">
                     <span className="flex items-center gap-2.5">
-                      <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                        style={{
-                          backgroundColor: tokenColor(r.symbol, chain.color),
-                        }}
-                      >
-                        {r.symbol.slice(0, 2)}
-                      </span>
+                      <TokenAvatar
+                        symbol={r.symbol}
+                        chain={r.chain}
+                        contract={r.contract}
+                        chainColor={chain.color}
+                      />
                       <span>
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="block font-semibold text-white">
                             {r.symbol}
                           </span>
-                          {risk !== null && r.contract && (
+                          {risk !== null &&
+                            r.contract &&
+                            !(
+                              honeypot !== true &&
+                              !risk.verified &&
+                              isBlueChipSymbol(r.symbol)
+                            ) && (
                             <Badge
                               variant={
                                 honeypot === true

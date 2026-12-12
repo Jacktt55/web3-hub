@@ -172,7 +172,7 @@ export default function ActivityLog({
                       className="inline-flex items-center gap-1 text-accent hover:underline"
                       title={`View on ${new URL(chain.explorer).hostname}`}
                     >
-                      {shortenAddress(tx.hash, 6)}
+                      {shortenAddress(tx.hash)}
                       <ExternalLink className="h-3 w-3" />
                     </a>
                     <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-1.5 py-0.5 font-sans text-[10px] font-medium">

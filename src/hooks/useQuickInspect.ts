@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { resolveAddressInput } from '../lib/ens';
 import {
   isPresetActive,
@@ -50,6 +50,8 @@ export function useQuickInspect({
   const [resolvingKey, setResolvingKey] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  /** Bumped on every status set, so the toast re-arms its timer. */
+  const [statusNonce, setStatusNonce] = useState(0);
   /** Wallet the green status refers to; cleared on scope switch. */
   const [inspectedAddress, setInspectedAddress] = useState<string | null>(
     null,
@@ -86,6 +88,7 @@ export function useQuickInspect({
     if (!resolved.ok) {
       setResolvingKey(null);
       setError(resolved.error);
+      setStatusNonce((n) => n + 1);
       return;
     }
     if (preset?.ensName) {
@@ -102,9 +105,11 @@ export function useQuickInspect({
     setResolvingKey(null);
     if (!result.ok) {
       setError(result.error);
+      setStatusNonce((n) => n + 1);
       return;
     }
     setSuccess(result.message);
+    setStatusNonce((n) => n + 1);
     setInspectedAddress(resolved.address);
     if (!preset) setInput('');
   }
@@ -130,12 +135,19 @@ export function useQuickInspect({
     );
   }
 
+  const dismissStatus = useCallback((): void => {
+    setError('');
+    setSuccess('');
+  }, []);
+
   return {
     input,
     resolving,
     resolvingKey,
     error,
     visibleSuccess,
+    statusNonce,
+    dismissStatus,
     handleSubmit,
     handleInputChange,
     inspectPreset: (preset: NotableWalletPreset) =>

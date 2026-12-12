@@ -94,7 +94,7 @@ function SavedContractLabels() {
             className="min-w-0 flex-1 truncate font-mono text-xs text-muted"
             title={address}
           >
-            {shortenAddress(address, 6)}
+            {shortenAddress(address)}
           </span>
           <button
             onClick={() => deleteAddressLabel(address)}
@@ -151,7 +151,7 @@ function WatchlistRow({
           ? `${entry.ensName} (${shortenAddress(entry.address)})`
           : entry.ensName
             ? `(${shortenAddress(entry.address)})`
-            : shortenAddress(entry.address, 6)}
+            : shortenAddress(entry.address)}
       </span>
       <button
         onClick={() => void onCopy(entry.address, entry.id)}

@@ -127,7 +127,7 @@ export function AddressLabelButton({
           className="anim-fade absolute left-0 top-full z-50 mt-1.5 block w-60 rounded-xl border border-line bg-surface-solid p-3 text-left shadow-2xl shadow-black/60"
         >
           <span className="block font-mono text-[11px] text-muted">
-            {shortenAddress(address, 6)}
+            {shortenAddress(address)}
           </span>
           <input
             ref={inputRef}

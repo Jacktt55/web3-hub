@@ -3,10 +3,7 @@ import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
 import type { GasFee, View } from '../../types';
 import GasPill from './GasPill';
-import {
-  QuickInspectSearch,
-  QuickInspectStatusStrip,
-} from './QuickInspectBar';
+import { QuickInspectSearch } from './QuickInspectBar';
 import type { QuickInspectState } from '../../hooks/useQuickInspect';
 import WalletSwitcher, {
   type WalletSwitcherProps,
@@ -43,7 +40,8 @@ interface TopbarProps {
  * and shrink-0 so the search never collapses when the live Gas
  * pill renders. The read-only trust pill lives only on the
  * Overview Notable Wallets strip. Quick-inspect feedback renders
- * as a full-width strip under the header row. Open header
+ * as a dismissible toast outside the header, keeping it compact.
+ * Open header
  * popovers auto-close on sidebar navigation (closeSignal = view).
  *
  * Mobile (<768px): title + icon controls on row one, the search
@@ -150,8 +148,6 @@ export default function Topbar({
           />
         </div>
 
-        {/* Quick-inspect feedback — full-width strip under the bar. */}
-        <QuickInspectStatusStrip state={quickInspect} />
       </div>
     </header>
   );

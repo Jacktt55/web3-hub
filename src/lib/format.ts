@@ -142,10 +142,119 @@ export function isAddress(value: string | null | undefined): boolean {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
 }
 
-/** 0x71C7…789A — shortened address. */
-export function shortenAddress(address: string, chars = 4): string {
-  if (address.length <= chars * 2 + 2) return address;
-  return `${address.slice(0, chars + 2)}…${address.slice(-chars)}`;
+/** 0xd8dA…6045 — shortened address, standardized 6…4 everywhere. */
+export function shortenAddress(address: string): string {
+  if (address.length <= 10) return address;
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+/* ---------------- DefiLlama protocol slug formatting ---------------- */
+
+/** Whole-slug special cases a generic Title-Caser would mangle. */
+const PROTOCOL_SPECIAL_CASES: Record<string, string> = {
+  'ether.fi-stake': 'Ether.fi',
+  'ether.fi': 'Ether.fi',
+  'binance-staked-eth': 'Binance Staked ETH',
+  'sky-lending': 'Sky Lending',
+  'aave-v3': 'Aave V3',
+  'aave-v2': 'Aave V2',
+  'rocket-pool': 'Rocket Pool',
+  'pancakeswap-amm': 'PancakeSwap',
+  pancakeswap: 'PancakeSwap',
+  uniswap: 'Uniswap',
+  'uniswap-v3': 'Uniswap V3',
+  'uniswap-v2': 'Uniswap V2',
+  'curve-dex': 'Curve',
+  'balancer-v2': 'Balancer V2',
+  'compound-v3': 'Compound V3',
+  'compound-v2': 'Compound V2',
+  'morpho-blue': 'Morpho',
+  'spark-lending': 'Spark Lending',
+  'lido': 'Lido',
+  'ethena-usde': 'Ethena USDe',
+  'coinbase-wrapped-staked-eth': 'Coinbase Wrapped Staked ETH',
+};
+
+/** Word-level casing for tickers/acronyms inside a slug. */
+const PROTOCOL_WORD_CASES: Record<string, string> = {
+  eth: 'ETH',
+  btc: 'BTC',
+  usd: 'USD',
+  usdt: 'USDT',
+  usdc: 'USDC',
+  usde: 'USDe',
+  dai: 'DAI',
+  bnb: 'BNB',
+  sol: 'SOL',
+  arb: 'ARB',
+  op: 'OP',
+  pol: 'POL',
+  matic: 'MATIC',
+  lp: 'LP',
+  tvl: 'TVL',
+  apy: 'APY',
+  defi: 'DeFi',
+  nft: 'NFT',
+  wsteth: 'wstETH',
+  steth: 'stETH',
+  reth: 'rETH',
+  cbeth: 'cbETH',
+  weeth: 'weETH',
+  ezeth: 'ezETH',
+  rseth: 'rsETH',
+  susde: 'sUSDe',
+  pancakeswap: 'PancakeSwap',
+  uniswap: 'Uniswap',
+  sushiswap: 'SushiSwap',
+  quickswap: 'QuickSwap',
+  aerodrome: 'Aerodrome',
+  kamino: 'Kamino',
+  marinade: 'Marinade',
+  jito: 'Jito',
+  venus: 'Venus',
+  gmx: 'GMX',
+  yearn: 'Yearn',
+  ethena: 'Ethena',
+  sky: 'Sky',
+  spark: 'Spark',
+  morpho: 'Morpho',
+  compound: 'Compound',
+  balancer: 'Balancer',
+  curve: 'Curve',
+  aave: 'Aave',
+  lido: 'Lido',
+  binance: 'Binance',
+};
+
+/**
+ * "binance-staked-eth" -> "Binance Staked ETH", "aave-v3" -> "Aave V3".
+ * Display-only: the raw DefiLlama slug stays in the data model, so
+ * risk classification / search matching are untouched. Unknown slugs
+ * still Title-Case cleanly instead of leaking raw kebab-case.
+ */
+export function formatProtocolName(slug: string): string {
+  const raw = slug.trim();
+  if (raw === '') return raw;
+  const special = PROTOCOL_SPECIAL_CASES[raw.toLowerCase()];
+  if (special) return special;
+  // Already human-formatted (contains a space) — leave as-is.
+  if (/\s/.test(raw)) return raw;
+  return raw
+    .split('-')
+    .filter((w) => w !== '')
+    .map((word) => {
+      const lower = word.toLowerCase();
+      const known = PROTOCOL_WORD_CASES[lower];
+      if (known) return known;
+      // Version tokens: v2 / v3 -> V2 / V3.
+      if (/^v\d+$/.test(lower)) return lower.toUpperCase();
+      // Dotted brands (ether.fi): capitalize the first letter only.
+      if (lower.includes('.')) {
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      }
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
 }
 
 /** 1.2345 — bigint token units to a human amount (up to 4 decimals). */

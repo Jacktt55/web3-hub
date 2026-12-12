@@ -275,7 +275,7 @@ export default function CommandPalette({
                       Inspect{' '}
                       {item.ensName
                         ? `${item.ensName} (${shortenAddress(item.address)})`
-                        : shortenAddress(item.address, 6)}
+                        : shortenAddress(item.address)}
                     </span>
                     <span className="block truncate text-xs text-muted">
                       Open this address's portfolio in Overview

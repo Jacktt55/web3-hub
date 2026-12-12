@@ -41,7 +41,11 @@ import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
 import PublicWalletEmptyState from './components/layout/PublicWalletEmptyState';
-import { NotableWalletStrip } from './components/layout/QuickInspectBar';
+import {
+  NotableWalletStrip,
+  QuickInspectToast,
+} from './components/layout/QuickInspectBar';
+import TokenAvatar from './components/ui/TokenAvatar';
 import { useQuickInspect } from './hooks/useQuickInspect';
 import Badge from './components/ui/Badge';
 import SkeletonRow from './components/ui/SkeletonRow';
@@ -71,6 +75,7 @@ import { CHAINS, bestVerifiedApy, chainInfo } from './data';
 import { tokenColor } from './lib/tokenColors';
 import {
   formatPct,
+  formatProtocolName,
   formatUnits,
   isAddress,
   roundToCents,
@@ -191,14 +196,27 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   /**
+   * Reliable scroll-to-top: instant assignment on every scroller
+   * that might own the page (documentElement, body, window, and
+   * the inner main container if it ever scrolls independently).
+   * Smooth scrolling proved flaky when the new view's content
+   * height changed mid-animation, leaving pages mid-scroll.
+   */
+  const scrollToTop = useCallback((): void => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, []);
+
+  /**
    * Reset scroll to the top on sidebar page switches and Scan
    * cross-link jumps (both change `view`). Unrelated state —
-   * wallet switches, popovers, data refreshes — never scrolls.
+   * popovers, data refreshes — never scrolls.
    */
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [view]);
+    scrollToTop();
+  }, [view, scrollToTop]);
   const [toast, setToast] = useState<ToastData | null>(null);
   /** Per-row revoke tx state, keyed by approval id. */
   const [revokeStates, setRevokeStates] = useState<
@@ -777,10 +795,8 @@ export default function App() {
     // switcher follows it so the views stay in sync.
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
-    showToast(
-      `Active wallet: ${address.slice(0, 6)}…${address.slice(-4)}.`,
-      'success',
-    );
+    scrollToTop();
+    showToast(`Active wallet: ${shortenAddress(address)}.`, 'success');
   }
 
   function handleDisconnectWallet(): void {
@@ -818,6 +834,7 @@ export default function App() {
     }
     if (plan.kind === 'select-existing') {
       watchlist.select({ kind: 'entry', entryId: plan.entryId });
+      scrollToTop();
       return {
         ok: true,
         message: `Showing ${plan.label} — already in your watchlist.`,
@@ -828,6 +845,7 @@ export default function App() {
       return { ok: false, error: added.error };
     }
     watchlist.select({ kind: 'entry', entryId: added.entry.id });
+    scrollToTop();
     const displayName = ensName ?? presetLabel;
     return {
       ok: true,
@@ -883,13 +901,10 @@ export default function App() {
   // so the scroll-reset effect above won't fire — reset here too.
   const handleScanContractFromAnyView = useCallback(
     (address: string, chain: ChainId): void => {
-      if (view === 'security') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (view === 'security') scrollToTop();
       handleScanContract(address, chain);
     },
-    [view, handleScanContract],
+    [view, handleScanContract, scrollToTop],
   );
   const handleScanRequestConsumed = useCallback((): void => {
     setScanRequest(null);
@@ -1107,11 +1122,8 @@ export default function App() {
               <section className="bento-card anim-view rounded-xl border border-line bg-surface p-6 sm:p-8">
                 <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,460px)]">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted">
-                      Total Net{' '}
-                      <em className="font-serif normal-case italic tracking-normal text-ink">
-                        Worth
-                      </em>
+                    <p className="text-sm font-semibold tracking-wide text-muted">
+                      Total Net Worth
                     </p>
                     {kpiLoading ? (
                       <>
@@ -1231,8 +1243,7 @@ export default function App() {
                         }
                         className="h-4 w-4 accent-[#22D3EE]"
                       />
-                      Hide dust (
-                      &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
+                      Hide dust (&lt;{formatMoneyCompact(settings.dustThreshold || 10)})
                     </label>
                   </div>
                   <ul className="divide-y divide-line">
@@ -1250,14 +1261,12 @@ export default function App() {
                             className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 px-2 py-4 text-left"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
-                              <i
-                                className="h-2 w-2 shrink-0 rounded-full"
-                                style={{
-                                  backgroundColor: tokenColor(
-                                    r.symbol,
-                                    chain.color,
-                                  ),
-                                }}
+                              <TokenAvatar
+                                symbol={r.symbol}
+                                chain={r.chain}
+                                contract={r.contract}
+                                chainColor={chain.color}
+                                size={28}
                               />
                                 <span className="truncate text-sm font-semibold text-white">
                                   {r.symbol}
@@ -1356,11 +1365,11 @@ export default function App() {
                   loading={kpiLoading}
                 />
                 <KpiCard
-                  label="Estimated Annual Yield (APY)"
+                  label="Top Market APY"
                   value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '—'}
                   sub={
                     bestPool
-                      ? `Top pool · ${bestPool.protocol} · ${bestPool.pair} · TVL ${formatMoneyCompact(bestPool.tvlUsd)} · ${bestPool.risk} risk`
+                      ? `Top pool · ${formatProtocolName(bestPool.protocol)} · ${bestPool.pair} · TVL ${formatMoneyCompact(bestPool.tvlUsd)} · ${bestPool.risk.charAt(0).toUpperCase() + bestPool.risk.slice(1)} risk`
                       : live.yields.length === 0
                         ? 'Pool data unavailable — check connection'
                         : 'No verified pools available'
@@ -1402,7 +1411,7 @@ export default function App() {
               </div>
 
               <div
-                className="anim-view grid items-start gap-4 sm:gap-5 xl:grid-cols-[1.55fr_1fr]"
+                className="anim-view grid items-stretch gap-4 sm:gap-5 xl:grid-cols-[1.55fr_1fr]"
                 style={{ animationDelay: '120ms' }}
               >
                 <GasTracker
@@ -1410,7 +1419,7 @@ export default function App() {
                   live={live.gasLive}
                   cached={live.gasCached}
                 />
-                <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
+                <section className="bento-card h-full rounded-2xl border border-line bg-surface p-5 sm:p-7">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
                       Live Prices
@@ -1520,11 +1529,6 @@ export default function App() {
                 />
               )}
 
-              <GasTracker
-                fees={live.gas}
-                live={live.gasLive}
-                cached={live.gasCached}
-              />
             </div>
           )}
 
@@ -1533,7 +1537,7 @@ export default function App() {
               <section>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold text-white">
-                    My Collection
+                    NFT Collection
                   </h2>
                   <Badge variant="blue">Live Read-Only · Blockscout</Badge>
                 </div>
@@ -1776,7 +1780,7 @@ export default function App() {
           drawer?.kind === 'token'
             ? `${drawer.row.symbol} — ${drawer.row.name}`
             : drawer?.kind === 'pool'
-              ? `${drawer.pool.protocol} — ${drawer.pool.pair}`
+              ? `${formatProtocolName(drawer.pool.protocol)} — ${drawer.pool.pair}`
               : drawer?.kind === 'nft'
                 ? drawer.nft.title
                 : 'Detail'
@@ -1958,7 +1962,7 @@ export default function App() {
                     rel="noreferrer"
                     className="font-mono text-accent hover:underline"
                   >
-                    {shortenAddress(drawer.nft.contractAddress, 6)}
+                    {shortenAddress(drawer.nft.contractAddress)}
                   </a>
                 </dd>
               </div>
@@ -1984,6 +1988,7 @@ export default function App() {
       </DetailDrawer>
 
       <Toast toast={toast} />
+      <QuickInspectToast state={quickInspect} />
     </div>
   );
 }

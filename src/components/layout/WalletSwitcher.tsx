@@ -261,7 +261,7 @@ export default function WalletSwitcher({
                       )}
                     </span>
                     <span className="block truncate font-mono text-xs text-muted">
-                      {shortenAddress(connectedAddress, 6)}
+                      {shortenAddress(connectedAddress)}
                     </span>
                   </span>
                   {isActive('connected') && (
@@ -346,8 +346,8 @@ export default function WalletSwitcher({
                             )}
                             <span className="block truncate font-mono text-xs text-muted">
                               {e.ensName && e.label !== e.ensName
-                                ? `${e.ensName} · ${shortenAddress(e.address, 6)}`
-                                : shortenAddress(e.address, 6)}
+                                ? `${e.ensName} · ${shortenAddress(e.address)}`
+                                : shortenAddress(e.address)}
                             </span>
                           </span>
                           {active && (

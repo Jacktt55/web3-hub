@@ -302,7 +302,7 @@ export function useWatchlist(): UseWatchlist {
           : undefined;
       const cleanLabel =
         label.trim() === ''
-          ? (cleanEns ?? shortenAddress(normalized, 6))
+          ? (cleanEns ?? shortenAddress(normalized))
           : label.trim().slice(0, 40);
       const entry: WatchlistEntry = {
         id: newId(),

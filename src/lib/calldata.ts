@@ -204,7 +204,7 @@ function formatDecodedArg(
       return {
         name,
         type,
-        display: shortenAddress(value, 6),
+        display: shortenAddress(value),
         full: value,
         isAddress: true,
       };

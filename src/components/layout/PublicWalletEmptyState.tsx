@@ -39,7 +39,7 @@ export default function PublicWalletEmptyState({
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
         View live balances, DeFi yield, NFTs, activity, and approvals from the public address{' '}
         <span className="font-mono text-slate-200">
-          {PUBLIC_WALLET_LABEL} ({shortenAddress(PUBLIC_WALLET_ADDRESS, 6)})
+          {PUBLIC_WALLET_LABEL} ({shortenAddress(PUBLIC_WALLET_ADDRESS)})
         </span>{' '}
         — real on-chain data, without connecting any wallet.
       </p>

@@ -365,7 +365,7 @@ export default function WalletModal({
           >
             <Eye className="h-4 w-4" />
             Inspect Public Wallet ({PUBLIC_WALLET_LABEL}) —
-            {shortenAddress(PUBLIC_WALLET_ADDRESS, 6)}
+            {shortenAddress(PUBLIC_WALLET_ADDRESS)}
           </button>
 
           <div>
@@ -392,7 +392,7 @@ export default function WalletModal({
             )}
             {ensResolved && effectiveAddress && (
               <p className="mt-1.5 text-xs text-profit">
-                {ensResolved.name} → {shortenAddress(effectiveAddress, 6)}
+                {ensResolved.name} → {shortenAddress(effectiveAddress)}
               </p>
             )}
             {input.trim() !== '' && !valid && !ensResolving && (

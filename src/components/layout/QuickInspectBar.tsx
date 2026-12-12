@@ -1,4 +1,5 @@
-import { Loader2, Search, ShieldCheck } from 'lucide-react';
+import { useEffect } from 'react';
+import { CheckCircle2, Loader2, Search, ShieldCheck, X } from 'lucide-react';
 import { NOTABLE_WALLETS } from '../../lib/notableWallets';
 import type { QuickInspectState } from '../../hooks/useQuickInspect';
 import Badge from '../ui/Badge';
@@ -18,8 +19,9 @@ export function ReadOnlyTrustPill({ className = '' }: { className?: string }) {
  * (or Inspect) to load its live portfolio — no Connect modal, no
  * wallet, no signature. The Ctrl+K shortcut lives inside the bar
  * as a clickable kbd chip opening the command palette.
- * Error/success feedback renders as a full-width strip below the
- * header (QuickInspectStatusStrip), never squeezed inside the bar.
+ * Error/success feedback renders as a dismissible auto-hiding
+ * toast (QuickInspectToast), never squeezed inside the bar and
+ * never inflating the sticky header.
  */
 export function QuickInspectSearch({
   state,
@@ -80,31 +82,45 @@ export function QuickInspectSearch({
 }
 
 /**
- * Full-width subtle status strip under the header search row —
- * quick-inspect success/error feedback, visible from every view
- * without squeezing inside (or widening) the search bar itself.
- * Renders nothing when there is no feedback to show.
+ * Quick-inspect feedback as a dismissible toast that auto-hides
+ * after 3.5s — rendered fixed (outside the sticky header) so the
+ * header height stays compact. The wrapper is pointer-events-none
+ * and only the dismiss button takes clicks, so it never blocks
+ * the page or traps focus. Status-clear-on-wallet-switch is
+ * preserved upstream: visibleSuccess already empties the moment
+ * the selection scope changes.
  */
-export function QuickInspectStatusStrip({
-  state,
-}: {
-  state: QuickInspectState;
-}) {
-  const { error, visibleSuccess } = state;
-  if (!error && !visibleSuccess) return null;
+export function QuickInspectToast({ state }: { state: QuickInspectState }) {
+  const { error, visibleSuccess, statusNonce, dismissStatus } = state;
+  const message = error || visibleSuccess;
+  useEffect(() => {
+    if (!message) return;
+    const t = window.setTimeout(dismissStatus, 3500);
+    return () => window.clearTimeout(t);
+    // statusNonce re-arms the timer when a fresh status replaces
+    // an identical message.
+  }, [message, statusNonce, dismissStatus]);
+  if (!message) return null;
   return (
-    <div className="anim-fade pb-3">
-      <div className="rounded-xl border border-line bg-surface px-3.5 py-2">
-        {error && (
-          <p role="alert" className="text-xs font-medium text-loss">
-            {error}
-          </p>
+    <div className="anim-fade pointer-events-none fixed bottom-20 right-5 z-[70] flex w-[calc(100%-40px)] max-w-sm lg:bottom-5">
+      <div
+        role={error ? 'alert' : 'status'}
+        className="pointer-events-auto flex w-full items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink shadow-lg"
+      >
+        {error ? (
+          <X className="mt-0.5 h-4 w-4 shrink-0 text-loss" />
+        ) : (
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-profit" />
         )}
-        {visibleSuccess && (
-          <p role="status" className="text-xs font-medium text-accent">
-            {visibleSuccess}
-          </p>
-        )}
+        <span className="min-w-0 flex-1 leading-snug">{message}</span>
+        <button
+          type="button"
+          onClick={dismissStatus}
+          aria-label="Dismiss"
+          className="shrink-0 rounded-md p-0.5 text-muted transition-colors duration-150 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );

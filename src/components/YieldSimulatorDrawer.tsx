@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatProtocolName } from '../lib/format';
 import { Calculator } from 'lucide-react';
 import { chainInfo } from '../data';
 import { formatUsd } from '../lib/format';
@@ -71,7 +72,7 @@ export default function YieldSimulatorDrawer({
       open={open}
       onClose={onClose}
       title={
-        pool ? `Simulate — ${pool.protocol} · ${pool.pair}` : 'Simulate Pool'
+        pool ? `Simulate — ${formatProtocolName(pool.protocol)} · ${pool.pair}` : 'Simulate Pool'
       }
     >
       {!pool ? (

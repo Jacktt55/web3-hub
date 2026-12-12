@@ -1,6 +1,7 @@
 import { Calculator } from 'lucide-react';
 import { chainInfo } from '../../data';
 import { useSettings } from '../../lib/settings';
+import { formatProtocolName } from '../../lib/format';
 import type { YieldPool } from '../../types';
 import Badge from '../../components/ui/Badge';
 import Tooltip from '../../components/ui/Tooltip';
@@ -70,10 +71,16 @@ function classifyPoolRisk(pool: YieldPool): PoolRiskClassification {
   );
   const riskLabel =
     pool.risk.charAt(0).toUpperCase() + pool.risk.slice(1);
+  // Unaudited never reads green ("safe") — amber/neutral at best,
+  // even when the APY-derived risk itself is low.
+  const variant =
+    !audited && RISK_BADGE[pool.risk] === 'green'
+      ? 'amber'
+      : RISK_BADGE[pool.risk];
   return {
     audited,
     risk: pool.risk,
-    variant: RISK_BADGE[pool.risk],
+    variant,
     badgeLabel: `${audited ? 'Audited' : 'Unaudited'} • ${riskLabel} Risk`,
   };
 }
@@ -117,6 +124,7 @@ export default function YieldGrid({
     (p) =>
       q === '' ||
       p.protocol.toLowerCase().includes(q) ||
+      formatProtocolName(p.protocol).toLowerCase().includes(q) ||
       p.pair.toLowerCase().includes(q),
   );
 
@@ -171,7 +179,7 @@ export default function YieldGrid({
                   >
                     <td className="py-4 pr-2">
                       <span className="block font-semibold text-white">
-                        {p.protocol}
+                        {formatProtocolName(p.protocol)}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-xs text-muted">
@@ -196,7 +204,9 @@ export default function YieldGrid({
                       {formatMoneyCompact(p.tvlUsd)}
                     </td>
                     <td className="whitespace-nowrap py-4 pl-2 pr-4">
-                      <Badge variant={cls.variant}>{cls.risk}</Badge>
+                      <Badge variant={cls.variant}>
+                        {cls.risk.charAt(0).toUpperCase() + cls.risk.slice(1)}
+                      </Badge>
                     </td>
                     <td className="py-4 text-right">
                       {onSimulate && (
