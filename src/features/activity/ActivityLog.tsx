@@ -196,8 +196,19 @@ export default function ActivityLog({
         </ul>
       )}
 
-      {activity && (activity.errors.length > 0 || activity.unavailable.length > 0) && (
+      {activity &&
+        (activity.errors.length > 0 ||
+          activity.unavailable.length > 0 ||
+          activity.enrichmentIncomplete.length > 0) && (
         <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+          {activity.enrichmentIncomplete.map((chain) => (
+            <p key={`enrichment-${chain}`}>
+              Token amounts for {chainInfo(chain).name} could not be
+              loaded right now — affected rows say &ldquo;Token amount
+              unavailable&rdquo; instead of showing a blank. Retrying
+              automatically.
+            </p>
+          ))}
           {activity.errors.map((e) => (
             <p key={e.chain}>
               {chainInfo(e.chain).name} history could not be loaded right

@@ -166,6 +166,20 @@ export interface LiveTx {
   tokenSymbols: string[];
   /** Real token movements inside this tx (may be empty). */
   tokenTransfers: LiveTokenTransfer[];
+  /**
+   * The explorer says this tx contains a token transfer
+   * (`transaction_types` includes `token_transfer`), so an empty
+   * `tokenTransfers` means enrichment missed it — not that
+   * nothing moved.
+   */
+  hasTokenTransfer: boolean;
+  /**
+   * Token movement exists (`hasTokenTransfer`) but its amount
+   * could not be loaded (enrichment fetch failed or the transfer
+   * fell outside the fetched pages). The UI must say so instead
+   * of rendering the genuinely-no-value "—".
+   */
+  tokenDataMissing: boolean;
   /** Approval details for approve/revoke kinds, else null. */
   approval: LiveApproval | null;
   /** Owning watched wallet (always set; badged in aggregated mode). */

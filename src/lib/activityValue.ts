@@ -19,6 +19,9 @@ import {
  *   contract address instead of a guessed symbol or a raw
  *   base-unit integer.
  * - Zero shows no "+" sign; "—" only when nothing moved at all.
+ * - When the explorer says a token moved but its amount could
+ *   not be loaded (`tokenDataMissing`), the row says so instead
+ *   of masquerading as a no-value transaction.
  */
 
 const UNLIMITED_THRESHOLD = 2n ** 255n;
@@ -138,31 +141,43 @@ export function buildActivityValue(
       legs.push(native);
     }
   }
-  if (legs.length === 0) return '—';
+  if (legs.length === 0) {
+    return tx.tokenDataMissing ? 'Token amount unavailable' : '—';
+  }
+  // Some legs loaded but the token side is missing (e.g. a swap
+  // whose native payment is known): show what is real and say
+  // the rest could not be loaded.
+  const missingSuffix = tx.tokenDataMissing
+    ? ' · token amount unavailable'
+    : '';
 
   if (tx.kind === 'swap') {
     const outs = legs.filter((l) => l.direction === 'out');
     const ins = legs.filter((l) => l.direction === 'in');
     if (outs.length === 1 && ins.length === 1 && legs.length === 2) {
-      return `${outs[0].text} → ${ins[0].text}`;
+      return `${outs[0].text} → ${ins[0].text}${missingSuffix}`;
     }
     if (outs.length > 0 && ins.length > 0) {
       const extra = legs.length - 2;
       const summary = `${outs[0].text} → ${ins[0].text}`;
-      return extra > 0 ? `${summary} · +${extra} more` : summary;
+      return `${extra > 0 ? `${summary} · +${extra} more` : summary}${missingSuffix}`;
     }
     // One-sided swap data: show what actually moved.
   }
 
   if (legs.length === 1) {
     const leg = legs[0];
-    return leg.usd !== null && leg.usd >= 0.01
-      ? `${leg.text} · ${formatMoney(leg.usd)}`
-      : leg.text;
+    const base =
+      leg.usd !== null && leg.usd >= 0.01
+        ? `${leg.text} · ${formatMoney(leg.usd)}`
+        : leg.text;
+    return `${base}${missingSuffix}`;
   }
   const shown = legs.slice(0, 2).map((l) => l.text);
   const extra = legs.length - shown.length;
-  return extra > 0 ? `${shown.join(' · ')} · +${extra} more` : shown.join(' · ');
+  const base =
+    extra > 0 ? `${shown.join(' · ')} · +${extra} more` : shown.join(' · ');
+  return `${base}${missingSuffix}`;
 }
 
 /**
@@ -195,6 +210,12 @@ export function buildActivityExportAmount(
     const label =
       tx.approval.symbol ?? shortenAddress(tx.approval.contractAddress);
     if (!assets.includes(label)) assets.push(label);
+  }
+  if (tx.tokenDataMissing) {
+    // A token moved but its amount could not be loaded; the
+    // export says so instead of leaving a silently empty amount.
+    parts.push('token amount unavailable');
+    if (assets.length === 0) assets.push('token');
   }
   return {
     asset: assets.join(', ') || nativeSymbol,

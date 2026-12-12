@@ -220,9 +220,13 @@ async function cachedJson(url: string): Promise<unknown> {
   if (pending) return pending;
   const request = (async () => {
     let lastError: Error = new Error('Blockscout unreachable');
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt > 0) {
-        await new Promise((r) => setTimeout(r, 1500));
+    // Public instances (Ethereum especially) go through stretches
+    // of HTTP 500s lasting tens of seconds; three attempts with
+    // growing backoff ride out most of them. 4xx never retries.
+    const backoffMs = [0, 1500, 4000];
+    for (let attempt = 0; attempt < backoffMs.length; attempt++) {
+      if (backoffMs[attempt] > 0) {
+        await new Promise((r) => setTimeout(r, backoffMs[attempt]));
       }
       try {
         const res = await fetch(url, {
@@ -296,17 +300,12 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
   const decodedParams = Array.isArray(raw.decoded_input?.parameters)
     ? (raw.decoded_input.parameters as DecodedParam[])
     : null;
-  const kind = classifyTxKind(
-    method,
-    valueWei,
-    to,
-    decodedParams,
-    Array.isArray(raw.transaction_types)
-      ? raw.transaction_types.filter(
-          (t): t is string => typeof t === 'string',
-        )
-      : null,
-  );
+  const txTypes = Array.isArray(raw.transaction_types)
+    ? raw.transaction_types.filter(
+        (t): t is string => typeof t === 'string',
+      )
+    : null;
+  const kind = classifyTxKind(method, valueWei, to, decodedParams, txTypes);
   // Approval details: allowance from the decoded input, token
   // contract = tx `to`. Symbol/decimals are resolved afterwards
   // from the token contract's own metadata (never guessed).
@@ -335,6 +334,8 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
     status,
     tokenSymbols: [],
     tokenTransfers: [],
+    hasTokenTransfer: txTypes?.includes('token_transfer') ?? false,
+    tokenDataMissing: false,
     approval,
     walletAddress: wallet.address,
     walletLabel: wallet.label,
@@ -418,21 +419,26 @@ async function fetchTokenTransferPage(
  * Pages (≤3) until the fetched range covers the transaction
  * page's oldest timestamp, so older Activity rows still get their
  * token amounts. Enrichment only: a failure here returns what was
- * gathered (possibly empty) and never blanks the transaction list.
+ * gathered (possibly empty) and never blanks the transaction
+ * list — but it reports `complete: false` so the caller can mark
+ * affected rows honestly instead of letting them render as if no
+ * token moved. `complete` is also false when the page cap stops
+ * pagination before the transaction range is covered.
  */
 async function fetchTokenTransfersByHash(
   host: string,
   wallet: WalletRef,
   oldestTxIso: string | null,
-): Promise<Map<string, LiveTokenTransfer[]>> {
+): Promise<{ byHash: Map<string, LiveTokenTransfer[]>; complete: boolean }> {
   const byHash = new Map<string, LiveTokenTransfer[]>();
   let next: { index: number; blockNumber: number } | null = null;
+  let complete = false;
   for (let page = 0; page < 3; page++) {
     let result: TokenTransferPage;
     try {
       result = await fetchTokenTransferPage(host, wallet, next);
     } catch {
-      break;
+      return { byHash, complete: false };
     }
     for (const raw of result.items) {
       const mapped = mapTokenTransfer(raw, wallet);
@@ -442,16 +448,20 @@ async function fetchTokenTransfersByHash(
       byHash.set(mapped.hash, list);
     }
     next = result.next;
-    if (!next) break;
+    if (!next) {
+      complete = true;
+      break;
+    }
     if (
       oldestTxIso &&
       result.oldestIso &&
       result.oldestIso <= oldestTxIso
     ) {
+      complete = true;
       break;
     }
   }
-  return byHash;
+  return { byHash, complete };
 }
 
 /** Symbol + decimals for one token contract, or nulls if unknown. */
@@ -472,11 +482,21 @@ async function fetchTokenInfo(
   }
 }
 
+export interface ChainTxsResult {
+  txs: LiveTx[];
+  /**
+   * False when token-transfer enrichment could not cover the
+   * transaction page (fetch failure after retries, or page cap).
+   * Affected rows carry `tokenDataMissing` individually.
+   */
+  enrichmentComplete: boolean;
+}
+
 /** Latest transactions for one wallet on one chain (one API page). */
 export async function fetchChainTxs(
   chain: ChainId,
   wallet: WalletRef,
-): Promise<LiveTx[]> {
+): Promise<ChainTxsResult> {
   const host = blockscoutHost(chain);
   if (!host) throw new Error('No public Blockscout instance for this chain');
   const json = (await cachedJson(
@@ -489,13 +509,15 @@ export async function fetchChainTxs(
   // Enrich with real token movements, merged by tx hash.
   const oldestTxIso =
     txs.length > 0 ? txs[txs.length - 1].timestampIso : null;
-  const transfersByHash = await fetchTokenTransfersByHash(
-    host,
-    wallet,
-    oldestTxIso,
-  );
+  const { byHash: transfersByHash, complete: enrichmentComplete } =
+    await fetchTokenTransfersByHash(host, wallet, oldestTxIso);
   for (const tx of txs) {
     tx.tokenTransfers = transfersByHash.get(tx.hash.toLowerCase()) ?? [];
+    // The explorer says a token moved but enrichment produced no
+    // legs: mark it so the row says "token amount unavailable"
+    // instead of the genuinely-no-value "—".
+    tx.tokenDataMissing =
+      tx.hasTokenTransfer && tx.tokenTransfers.length === 0;
   }
 
   // Resolve approval token metadata (distinct contracts, capped).
@@ -538,7 +560,7 @@ export async function fetchChainTxs(
     }
     tx.tokenSymbols = symbols;
   }
-  return txs;
+  return { txs, enrichmentComplete };
 }
 
 export interface ActivityResult {
@@ -547,6 +569,12 @@ export interface ActivityResult {
   errors: ChainFetchError[];
   /** Chains with no free public history API at all (BSC today). */
   unavailable: ChainId[];
+  /**
+   * Chains whose transactions loaded but whose token amounts
+   * could not be fully enriched; affected rows are marked
+   * `tokenDataMissing` and the view notes it honestly.
+   */
+  enrichmentIncomplete: ChainId[];
 }
 
 /**
@@ -570,10 +598,14 @@ export async function fetchWalletActivity(
   );
   const txs: LiveTx[] = [];
   const errorByChain = new Map<ChainId, string>();
+  const enrichmentIncomplete = new Set<ChainId>();
   settled.forEach((result, i) => {
     const { chain } = jobs[i];
     if (result.status === 'fulfilled') {
-      txs.push(...result.value);
+      txs.push(...result.value.txs);
+      if (!result.value.enrichmentComplete) {
+        enrichmentIncomplete.add(chain);
+      }
     } else if (!errorByChain.has(chain)) {
       errorByChain.set(
         chain,
@@ -601,6 +633,7 @@ export async function fetchWalletActivity(
       message,
     })),
     unavailable,
+    enrichmentIncomplete: [...enrichmentIncomplete],
   };
 }
 
