@@ -105,17 +105,17 @@ export default function Topbar({
               role="group"
               aria-label={t('common.language')}
               title={t('layout.topbar.switchLanguage')}
-              className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl border border-line bg-surface p-0.5"
+              className="flex min-h-10 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-xl border border-line bg-track p-0.5"
             >
               {(['en', 'id'] as const).map((code) => (
                 <button
                   key={code}
                   onClick={() => setLang(code)}
                   aria-pressed={lang === code}
-                  className={`min-h-9 shrink-0 rounded-lg px-2 text-[11px] font-bold uppercase tracking-wide transition-colors duration-150 ${
+                  className={`min-h-9 shrink-0 rounded-lg border px-2 text-[11px] font-bold uppercase tracking-wide transition-colors duration-150 ${
                     lang === code
-                      ? 'bg-accent/15 text-accent'
-                      : 'text-muted hover:text-ink'
+                      ? 'border-accent/40 bg-accent/15 text-ink shadow-sm'
+                      : 'border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   {code}

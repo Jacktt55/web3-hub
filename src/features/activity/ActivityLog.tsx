@@ -183,7 +183,7 @@ export default function ActivityLog({
         </div>
       </div>
 
-      <div className="mb-2 overflow-x-auto">
+      <div className="no-scrollbar mb-2 overflow-x-auto">
         <SegmentedControl
           options={FILTERS.map((f) => ({ id: f.id, label: t(f.labelKey) }))}
           value={filter}

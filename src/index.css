@@ -29,6 +29,9 @@
      content, translucent glass there lets marquee text and charts
      bleed through and hurts readability. */
   --color-surface-solid: #111114;
+  /* Recessed track behind segmented controls and tab switchers,
+     canvas-dark in dark mode, soft slate in light mode. */
+  --color-track: #09090b;
   /* Ultra-subtle 1px hairlines, white at 8% over the dark surfaces. */
   --color-line: rgba(255, 255, 255, 0.08);
   /* Stronger hairline for outlined controls (social circles, chips). */
@@ -61,6 +64,7 @@
   --color-surface: #ffffff;
   --color-surface-2: #f1f5f9;
   --color-surface-solid: #ffffff;
+  --color-track: #f1f5f9;
   --color-line: rgba(15, 23, 42, 0.1);
   --color-line-strong: rgba(15, 23, 42, 0.2);
   --color-ink: #0f172a;
@@ -183,6 +187,16 @@ h3 {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
+}
+
+/* Hide the scrollbar chrome while keeping scroll and swipe working,
+   for horizontal filter bars that would otherwise show a stray bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes shimmer {

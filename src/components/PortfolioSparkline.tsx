@@ -145,7 +145,7 @@ export default function PortfolioSparkline({
         <circle cx={last.x} cy={last.y} r="3" fill={color} />
       </svg>
       <div
-        className="mt-2.5 inline-flex gap-1 rounded-full border border-line bg-bg p-1"
+        className="mt-2.5 inline-flex gap-1 rounded-full border border-line bg-track p-1"
         role="tablist"
         aria-label={t('app.sparkline.timeframeAria')}
         title={t('app.sparkline.tooltip')}
@@ -158,10 +158,10 @@ export default function PortfolioSparkline({
               role="tab"
               aria-selected={active}
               onClick={() => setRange(r)}
-              className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors duration-150 ${
+              className={`rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors duration-150 ${
                 active
-                  ? 'bg-accent/15 text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'border-accent/40 bg-accent/15 font-semibold text-ink shadow-sm'
+                  : 'border-transparent text-muted hover:text-ink'
               }`}
             >
               {rangeLabel(r)}

@@ -189,7 +189,7 @@ export default function GasPill({
             <div
               role="tablist"
               aria-label={t('layout.gas.alertTypeAria')}
-              className="flex rounded-lg border border-line bg-bg p-0.5"
+              className="flex gap-1 rounded-lg border border-line bg-track p-1"
             >
               {(
                 [
@@ -202,10 +202,10 @@ export default function GasPill({
                   role="tab"
                   aria-selected={alertTab === tab.id}
                   onClick={() => setAlertTab(tab.id)}
-                  className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                  className={`flex-1 rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                     alertTab === tab.id
-                      ? 'bg-surface-2 text-ink'
-                      : 'text-muted hover:text-ink'
+                      ? 'border-accent/40 bg-accent/15 text-ink shadow-sm'
+                      : 'border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   {t(tab.labelKey)}
@@ -354,10 +354,10 @@ export default function GasPill({
                           )
                         }
                         aria-pressed={priceAlert.settings.condition === c.id}
-                        className={`px-2 py-1 text-xs font-semibold transition-colors duration-150 ${
+                        className={`border px-2 py-1 text-xs font-semibold transition-colors duration-150 ${
                           priceAlert.settings.condition === c.id
-                            ? 'bg-surface-2 text-ink'
-                            : 'text-muted hover:text-ink'
+                            ? 'border-accent/40 bg-accent/15 text-ink shadow-sm'
+                            : 'border-transparent text-muted hover:text-ink'
                         }`}
                       >
                         {t(c.labelKey)}

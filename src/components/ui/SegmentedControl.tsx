@@ -1,7 +1,8 @@
 /**
- * Minimal segmented control, one pill container, one active state.
- * Used for the Crypto, NFT, and Security tab bars so all three views
- * share the same quiet tab language.
+ * Segmented control, one recessed track, one active state.
+ * Used for the Activity filters, Crypto, NFT, and Security tab bars,
+ * and Settings selectors so every switcher shares the same cyan
+ * accent tint active language in both themes.
  */
 export interface SegmentedOption<T extends string> {
   id: T;
@@ -33,8 +34,8 @@ export default function SegmentedControl<T extends string>({
     <div
       className={
         grid
-          ? 'grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-1'
-          : 'inline-flex gap-1 rounded-lg border border-line bg-surface p-1'
+          ? 'grid grid-cols-2 gap-2 rounded-lg border border-line bg-track p-1'
+          : 'inline-flex gap-1 rounded-lg border border-line bg-track p-1'
       }
       role="tablist"
       aria-label={ariaLabel}
@@ -47,14 +48,14 @@ export default function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.id)}
-            className={`rounded-md font-medium transition-colors duration-150 ${
+            className={`rounded-md border font-medium transition-colors duration-150 ${
               grid
                 ? 'whitespace-nowrap px-2 py-1.5 text-center text-[11.5px]'
                 : 'px-3.5 py-1.5 text-sm'
             } ${
               active
-                ? 'bg-surface-2 text-ink'
-                : 'text-muted hover:text-ink'
+                ? 'border-accent/40 bg-accent/15 font-semibold text-ink shadow-sm'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             {o.label}
