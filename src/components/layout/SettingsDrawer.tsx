@@ -160,7 +160,7 @@ function WatchlistRow({
         className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-white"
       >
         {copied ? (
-          <Check className="h-3.5 w-3.5 text-profit" />
+          <Check className="h-3.5 w-3.5 text-accent" />
         ) : (
           <Copy className="h-3.5 w-3.5" />
         )}
@@ -507,8 +507,8 @@ export default function SettingsDrawer({
                 Reset to Default
               </button>
               {rpcStatus === 'ok' && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-profit">
-                  <span className="h-1.5 w-1.5 rounded-full bg-profit" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                   Connected
                 </span>
               )}
@@ -556,7 +556,7 @@ export default function SettingsDrawer({
                   rpcDetail.kind === 'error'
                     ? 'text-loss'
                     : rpcDetail.kind === 'ok'
-                      ? 'text-profit'
+                      ? 'text-accent'
                       : 'text-muted'
                 }`}
               >
@@ -643,7 +643,7 @@ export default function SettingsDrawer({
               {addError !== '' && (
                 <p className="text-xs text-loss">{addError}</p>
               )}
-              {addOk !== '' && <p className="text-xs text-profit">{addOk}</p>}
+              {addOk !== '' && <p className="text-xs text-accent">{addOk}</p>}
             </div>
           </div>
         </Section>
@@ -679,7 +679,7 @@ export default function SettingsDrawer({
               : 'Reset All Preferences to Default'}
           </button>
           {resetDone && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-profit">
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-accent">
               <Check className="h-3.5 w-3.5" />
               Preferences reset to defaults.
             </p>

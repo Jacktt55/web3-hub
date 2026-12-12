@@ -34,7 +34,7 @@ export default function PublicWalletEmptyState({
       </span>
       <h2 className="mt-3 text-lg font-bold text-white">{title}</h2>
       <div className="mt-2 flex justify-center">
-        <Badge variant="green">Live Read-Only</Badge>
+        <Badge variant="blue">Live Read-Only</Badge>
       </div>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
         View live balances, DeFi yield, NFTs, activity, and approvals from the public address{' '}

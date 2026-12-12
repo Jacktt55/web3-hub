@@ -14,6 +14,7 @@ import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
 import Badge from '../ui/Badge';
+import Portal from '../ui/Portal';
 
 interface WalletModalProps {
   open: boolean;
@@ -178,6 +179,7 @@ export default function WalletModal({
   }
 
   return (
+    <Portal>
     <div
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -197,7 +199,7 @@ export default function WalletModal({
               Connect Wallet
             </h2>
             <div className="mt-1.5">
-              <Badge variant="green">
+              <Badge variant="blue">
                 <ShieldCheck className="h-3 w-3" />
                 100% Read-Only · No Signature Required
               </Badge>
@@ -214,8 +216,8 @@ export default function WalletModal({
 
         <div className="space-y-4 p-5">
           {isConnected && connectedAddress ? (
-            <div className="rounded-lg border border-profit/30 bg-profit/10 p-3.5">
-              <p className="text-xs font-semibold text-profit">
+            <div className="rounded-lg border border-accent/30 bg-accent/10 p-3.5">
+              <p className="text-xs font-semibold text-accent">
                 Wallet connected (wagmi)
               </p>
               <div className="mt-1">
@@ -490,5 +492,6 @@ export default function WalletModal({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }

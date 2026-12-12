@@ -12,6 +12,7 @@ import {
   type ShareCardAllocation,
 } from '../lib/shareCard';
 import type { Address } from '../types';
+import Portal from './ui/Portal';
 
 interface ShareCardModalProps {
   open: boolean;
@@ -117,6 +118,7 @@ export default function ShareCardModal({
 
   if (!open) return null;
   return (
+    <Portal>
     <div
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -196,5 +198,6 @@ export default function ShareCardModal({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }

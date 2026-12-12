@@ -100,7 +100,7 @@ export default function ActivityLog({
   }
 
   return (
-    <section className="bento-card rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-white">Activity Log</h2>
         <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ export default function ActivityLog({
             return (
               <li
                 key={`${tx.chain}:${tx.hash}`}
-                className="flex items-center gap-3 py-3.5 first:pt-1 last:pb-1"
+                className="group flex items-center gap-3 rounded-xl px-2 py-4 transition-colors duration-150 first:pt-2 last:pb-2 hover:bg-white/[0.03]"
               >
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[tx.status]}`}
@@ -189,7 +189,7 @@ export default function ActivityLog({
                             {` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`}
                           </span>
                           <AddressLabelBadge address={counterparty} />
-                          <AddressLabelButton address={counterparty} />
+                          <AddressLabelButton address={counterparty} className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100" />
                         </>
                       ) : (
                         <span> · contract creation</span>
@@ -217,6 +217,7 @@ export default function ActivityLog({
                   </span>
                   {scanTarget && (
                     <ScanContractButton
+                      className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
                       title={`Scan contract ${shortenAddress(scanTarget.address)} on ${chain.name}`}
                       onScan={() =>
                         onScanContract(scanTarget.address, scanTarget.chain)

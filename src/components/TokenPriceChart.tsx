@@ -113,7 +113,7 @@ export default function TokenPriceChart({
           ariaLabel="Price history timeframe"
         />
         {status === 'live' ? (
-          <Badge variant="green">Live history · DefiLlama</Badge>
+          <Badge variant="blue">Live history · DefiLlama</Badge>
         ) : status === 'fallback' ? (
           <span title="No price history available for this token on DefiLlama — this curve is extrapolated from the live price and 24h change, like the portfolio sparkline.">
             <Badge variant="amber">Illustrative trend</Badge>

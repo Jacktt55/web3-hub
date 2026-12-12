@@ -74,7 +74,7 @@ export default function ApprovalList({
         <h2 className="text-lg font-bold text-white">Approval Checker</h2>
         <span className="flex items-center gap-2">
           {approvalsLive ? (
-            <Badge variant="green">Live · on-chain</Badge>
+            <Badge variant="blue">Live · on-chain</Badge>
           ) : (
             <Badge variant="blue">Waiting for live data</Badge>
           )}

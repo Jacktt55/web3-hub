@@ -44,7 +44,7 @@ export default function CopyAddressButton({
     >
       {showText && <span>{shortenAddress(address)}</span>}
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-profit" />
+        <Check className="h-3.5 w-3.5 text-accent" />
       ) : (
         <Copy className="h-3.5 w-3.5 text-muted" />
       )}

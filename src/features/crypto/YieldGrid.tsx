@@ -99,7 +99,7 @@ interface YieldGridProps {
 
 /**
  * DeFi yield & risk comparator — clean, airy table. One pool per
- * row, generous py-3.5 rows, subtle hover highlight. The Simulate
+ * row, generous py-4 rows, subtle hover highlight. The Simulate
  * action appears on row hover/focus (always visible on touch).
  * Deposit simulation moved into the pool detail drawer and the
  * simulator drawer — the inline per-card calculator is gone.
@@ -121,7 +121,7 @@ export default function YieldGrid({
   );
 
   return (
-    <section className="bento-card rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           DeFi Yield
@@ -132,7 +132,7 @@ export default function YieldGrid({
           </Tooltip>
         </h2>
         {live ? (
-          <Badge variant="green">Live · DefiLlama</Badge>
+          <Badge variant="blue">Live · DefiLlama</Badge>
         ) : (
           <Badge variant="blue">Loading live pools…</Badge>
         )}
@@ -169,7 +169,7 @@ export default function YieldGrid({
                     onClick={() => onSelect(p)}
                     className="group cursor-pointer border-b border-line/70 last:border-0 hover:bg-surface-2/60"
                   >
-                    <td className="py-3.5 pr-2">
+                    <td className="py-4 pr-2">
                       <span className="block font-semibold text-white">
                         {p.protocol}
                       </span>
@@ -180,7 +180,7 @@ export default function YieldGrid({
                         <Badge variant={cls.variant}>{cls.badgeLabel}</Badge>
                       </span>
                     </td>
-                    <td className="py-3.5 pr-2">
+                    <td className="py-4 pr-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
                         <i
                           className="h-2 w-2 rounded-full"
@@ -189,16 +189,16 @@ export default function YieldGrid({
                         {chain.name}
                       </span>
                     </td>
-                    <td className="py-3.5 pr-2 text-right font-mono text-base font-bold tabular-nums text-profit">
+                    <td className="py-4 pr-2 text-right font-mono text-base font-bold tabular-nums text-profit">
                       {p.apy.toFixed(1)}%
                     </td>
-                    <td className="py-3.5 pl-4 pr-8 text-right font-mono tabular-nums text-white">
+                    <td className="py-4 pl-4 pr-8 text-right font-mono tabular-nums text-white">
                       {formatMoneyCompact(p.tvlUsd)}
                     </td>
-                    <td className="whitespace-nowrap py-3.5 pl-2 pr-4">
+                    <td className="whitespace-nowrap py-4 pl-2 pr-4">
                       <Badge variant={cls.variant}>{cls.risk}</Badge>
                     </td>
-                    <td className="py-3.5 text-right">
+                    <td className="py-4 text-right">
                       {onSimulate && (
                         <button
                           onClick={(e) => {

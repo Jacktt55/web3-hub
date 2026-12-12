@@ -96,7 +96,7 @@ export default function PortfolioTable({
 
   if (rows === null) {
     return (
-      <section className="bento-card rounded-xl border border-line bg-surface p-6">
+      <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
         <h2 className="mb-4 text-lg font-bold text-white">Token Portfolio</h2>
         <div className="space-y-2.5">
           <SkeletonRow />
@@ -133,13 +133,13 @@ export default function PortfolioTable({
   const hasPrice = valued.some((r) => r.priceUsd !== undefined);
 
   return (
-    <section className="bento-card rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">
             Token Portfolio
             {live ? (
-              <Badge variant="green">LIVE · DefiLlama</Badge>
+              <Badge variant="blue">LIVE · DefiLlama</Badge>
             ) : (
               <Badge variant="blue">Waiting for live prices</Badge>
             )}
@@ -164,7 +164,7 @@ export default function PortfolioTable({
               onChange={(e) =>
                 setDustThreshold(e.target.checked ? 10 : 0)
               }
-              className="h-4 w-4 accent-[#38BDF8]"
+              className="h-4 w-4 accent-[#22D3EE]"
             />
             Hide small balances (
             &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
@@ -206,9 +206,9 @@ export default function PortfolioTable({
                       onSelect(r);
                     }
                   }}
-                  className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-white/[0.04]"
+                  className="group cursor-pointer border-b border-line/70 transition-colors duration-150 last:border-0 hover:bg-white/[0.04]"
                 >
-                  <td className="py-3.5 pr-2">
+                  <td className="py-4 pr-2">
                     <span className="flex items-center gap-2.5">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
@@ -242,6 +242,7 @@ export default function PortfolioTable({
                           )}
                           {scanTarget && (
                             <ScanContractButton
+                              className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
                               title={`Scan ${r.symbol} contract on ${chain.name}`}
                               onScan={() =>
                                 onScanContract(
@@ -278,7 +279,7 @@ export default function PortfolioTable({
                       </span>
                     </span>
                   </td>
-                  <td className="py-3.5 pr-2">
+                  <td className="py-4 pr-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
                       <i
                         className="h-2 w-2 rounded-full"
@@ -287,19 +288,19 @@ export default function PortfolioTable({
                       {chain.name}
                     </span>
                   </td>
-                  <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
+                  <td className="py-4 pr-2 text-right font-mono tabular-nums">
                     {r.priceUsd !== undefined
                       ? mask(formatMoney(r.priceUsd))
                       : '—'}
                   </td>
-                  <td className="py-3.5 pr-2 text-right font-mono tabular-nums">
+                  <td className="py-4 pr-2 text-right font-mono tabular-nums">
                     {mask(
                       r.balance.toLocaleString('en-US', {
                         maximumFractionDigits: 6,
                       }),
                     )}
                   </td>
-                  <td className="py-3.5 pr-2 text-right">
+                  <td className="py-4 pr-2 text-right">
                     <span className="block font-mono font-semibold tabular-nums text-white">
                       {r.value !== undefined ? mask(formatMoney(r.value)) : '—'}
                     </span>
@@ -315,7 +316,7 @@ export default function PortfolioTable({
                     )}
                   </td>
                   <td
-                    className={`py-3.5 text-right font-mono tabular-nums ${
+                    className={`py-4 text-right font-mono tabular-nums ${
                       r.change24h === undefined
                         ? 'text-muted'
                         : r.change24h >= 0

@@ -42,7 +42,7 @@ export default function GasTracker({
       : `Live · RPC ${settings.refreshInterval}s`;
 
   return (
-    <section className="bento-card rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-2xl border border-line bg-surface p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           Gas Tracker
@@ -55,7 +55,7 @@ export default function GasTracker({
         {cached ? (
           <Badge variant="amber">Cached RPC · Live Fallback</Badge>
         ) : live ? (
-          <Badge variant="green">{liveBadge}</Badge>
+          <Badge variant="blue">{liveBadge}</Badge>
         ) : (
           <Badge variant="blue">Loading live gas…</Badge>
         )}
@@ -77,7 +77,7 @@ export default function GasTracker({
                 />
                 <span className="truncate">{chain.name}</span>
                 {isCheapest && (
-                  <Badge variant="green" className="max-sm:hidden">
+                  <Badge variant="blue" className="max-sm:hidden">
                     Cheapest
                   </Badge>
                 )}

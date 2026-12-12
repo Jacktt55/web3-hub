@@ -31,6 +31,7 @@ import {
 import SegmentedControl from './ui/SegmentedControl';
 import type { PortfolioRow } from '../features/crypto/PortfolioTable';
 import type { LiveTx } from '../types';
+import Portal from './ui/Portal';
 
 type TabId = 'export' | 'snapshots';
 
@@ -295,6 +296,7 @@ export default function ExportReportModal({
 
   if (!open) return null;
   return (
+    <Portal>
     <div
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -507,6 +509,7 @@ export default function ExportReportModal({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
 

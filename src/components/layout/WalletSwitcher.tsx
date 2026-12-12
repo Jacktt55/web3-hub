@@ -44,6 +44,7 @@ export interface WalletSwitcherProps {
  * plus a quick inline form to add a new address + label.
  */
 export default function WalletSwitcher({
+  closeSignal,
   entries,
   selection,
   connectedAddress,
@@ -55,7 +56,7 @@ export default function WalletSwitcher({
   onRename,
   onOpenWalletModal,
   onOpenSettings,
-}: WalletSwitcherProps) {
+}: WalletSwitcherProps & { closeSignal?: unknown }) {
   const [open, setOpen] = useState(false);
   const [newAddress, setNewAddress] = useState('');
   const [newLabel, setNewLabel] = useState('');
@@ -67,6 +68,13 @@ export default function WalletSwitcher({
   const panelRef = useRef<HTMLDivElement>(null);
   /** Add-address input — the bottom quick action scrolls to + focuses it. */
   const addInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-close on sidebar navigation (render-adjust pattern).
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (prevCloseSignal !== closeSignal) {
+    setPrevCloseSignal(closeSignal);
+    setOpen(false);
+  }
 
   // Close on Escape.
   useEffect(() => {
@@ -165,7 +173,7 @@ export default function WalletSwitcher({
         {selection.kind === 'all' ? (
           <Layers className="h-3.5 w-3.5 shrink-0 text-accent-2" />
         ) : (
-          <span className="h-2 w-2 shrink-0 rounded-full bg-profit" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
         )}
         <span className="hidden max-w-[110px] truncate font-sans font-semibold sm:inline">
           {pillLabel}
@@ -222,7 +230,7 @@ export default function WalletSwitcher({
                     </span>
                   </span>
                   {isActive('all') && (
-                    <Check className="h-4 w-4 shrink-0 text-profit" />
+                    <Check className="h-4 w-4 shrink-0 text-accent" />
                   )}
                 </button>
               )}
@@ -238,7 +246,7 @@ export default function WalletSwitcher({
                     isActive('connected') ? 'bg-accent/10' : ''
                   }`}
                 >
-                  <Wallet className="h-4 w-4 shrink-0 text-profit" />
+                  <Wallet className="h-4 w-4 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">
                       Connected Wallet
@@ -253,7 +261,7 @@ export default function WalletSwitcher({
                     </span>
                   </span>
                   {isActive('connected') && (
-                    <Check className="h-4 w-4 shrink-0 text-profit" />
+                    <Check className="h-4 w-4 shrink-0 text-accent" />
                   )}
                 </button>
               ) : (
@@ -339,7 +347,7 @@ export default function WalletSwitcher({
                             </span>
                           </span>
                           {active && (
-                            <Check className="h-4 w-4 shrink-0 text-profit" />
+                            <Check className="h-4 w-4 shrink-0 text-accent" />
                           )}
                         </button>
                         <span className="flex shrink-0 items-center">
@@ -421,7 +429,7 @@ export default function WalletSwitcher({
                     <p className="text-xs text-loss">{addError}</p>
                   )}
                   {addOk !== '' && (
-                    <p className="text-xs text-profit">{addOk}</p>
+                    <p className="text-xs text-accent">{addOk}</p>
                   )}
                 </div>
               </div>

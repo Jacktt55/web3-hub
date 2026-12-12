@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Copy, Info, Send, X } from 'lucide-react';
 import { chainInfo } from '../../data';
 import type { PreparedTx } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
+import Portal from '../ui/Portal';
 
 export interface TxSendState {
   status: 'idle' | 'pending' | 'confirming' | 'success' | 'error';
@@ -58,6 +59,7 @@ export default function TxPreviewModal({
   }
 
   return (
+    <Portal>
     <div
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -219,5 +221,6 @@ export default function TxPreviewModal({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }

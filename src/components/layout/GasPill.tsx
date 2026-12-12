@@ -27,6 +27,8 @@ interface GasPillProps {
   prices?: Record<string, number> | null;
   /** In-app toast sink for a fired Price Alert. */
   onPriceAlert?: (message: string) => void;
+  /** Changes on sidebar navigation — auto-closes the popover. */
+  closeSignal?: unknown;
 }
 
 type GasLevel = 'low' | 'medium' | 'high';
@@ -58,6 +60,7 @@ export default function GasPill({
   gasCached = false,
   prices = null,
   onPriceAlert,
+  closeSignal,
 }: GasPillProps) {
   const { settings: appSettings, fxRates, formatMoney } = useSettings();
   const baseCurrency = appSettings.baseCurrency;
@@ -100,6 +103,13 @@ export default function GasPill({
   const anyAlertArmed = gasAlert.settings.enabled || priceAlert.armed;
   const [gasPopoverOpen, setGasPopoverOpen] = useState(false);
   const gasPopoverRef = useRef<HTMLDivElement>(null);
+
+  // Auto-close on sidebar navigation (render-adjust pattern).
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (prevCloseSignal !== closeSignal) {
+    setPrevCloseSignal(closeSignal);
+    setGasPopoverOpen(false);
+  }
 
   // Close the gas popover on Escape.
   useEffect(() => {
@@ -151,7 +161,7 @@ export default function GasPill({
           <span
             aria-hidden="true"
             title="An alert is armed"
-            className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-bg bg-profit"
+            className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-bg bg-accent"
           />
         )}
       </button>
@@ -188,10 +198,10 @@ export default function GasPill({
                 >
                   {t.label}
                   {t.id === 'gas' && gasAlert.settings.enabled && (
-                    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-profit align-middle" />
+                    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
                   )}
                   {t.id === 'price' && priceAlert.armed && (
-                    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-profit align-middle" />
+                    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
                   )}
                 </button>
               ))}
@@ -245,7 +255,7 @@ export default function GasPill({
               </span>
               <span
                 className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
-                  gasAlert.settings.enabled ? 'bg-profit' : 'bg-surface-2'
+                  gasAlert.settings.enabled ? 'bg-accent' : 'bg-surface-2'
                 }`}
               >
                 <span
@@ -391,7 +401,7 @@ export default function GasPill({
                   <span
                     className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
                       priceAlert.settings.enabled
-                        ? 'bg-profit'
+                        ? 'bg-accent'
                         : 'bg-surface-2'
                     }`}
                   >

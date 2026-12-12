@@ -28,7 +28,6 @@ import Sidebar, { MobileTabBar } from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 import Backdrop from './components/layout/Backdrop';
 import ScrollProgress from './components/layout/ScrollProgress';
-import EcosystemTicker from './components/layout/EcosystemTicker';
 import GasPill from './components/layout/GasPill';
 import WalletAddressPill from './components/layout/WalletAddressPill';
 import PortfolioSparkline from './components/PortfolioSparkline';
@@ -42,7 +41,8 @@ import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
 import PublicWalletEmptyState from './components/layout/PublicWalletEmptyState';
-import QuickInspectBar from './components/layout/QuickInspectBar';
+import { NotableWalletStrip } from './components/layout/QuickInspectBar';
+import { useQuickInspect } from './hooks/useQuickInspect';
 import Badge from './components/ui/Badge';
 import SkeletonRow from './components/ui/SkeletonRow';
 import Tooltip from './components/ui/Tooltip';
@@ -147,7 +147,7 @@ function KpiCard({
   action,
 }: KpiCardProps) {
   return (
-    <div className="bento-card rounded-xl border border-line bg-surface p-6 transition-colors duration-150">
+    <div className="bento-card h-full rounded-2xl border border-line bg-surface p-6 transition-colors duration-150 sm:p-7">
       <p className="flex items-center gap-2 text-xs font-medium text-muted">
         <Icon className="h-4 w-4 text-muted" />
         {label}
@@ -166,7 +166,7 @@ function KpiCard({
         </>
       ) : (
         <>
-          <p className="mt-2.5 truncate num text-2xl font-semibold text-white">
+          <p className="mt-2.5 break-words num text-2xl font-semibold text-white">
             {value}
           </p>
           {/* Subtitles wrap instead of truncating — the APY card's
@@ -825,6 +825,14 @@ export default function App() {
     };
   }
 
+  // Shared quick-inspect state — header search + preset strip.
+  const quickInspect = useQuickInspect({
+    onInspect: handleQuickInspect,
+    isAggregated,
+    activeAddresses: activeWallets.map((w) => w.address),
+    watchlistEntries: watchlist.entries,
+  });
+
   /** Manual sync: spin the icon and re-run every live refresh. */
   function handleManualSync(): void {
     if (syncing) return;
@@ -991,6 +999,7 @@ export default function App() {
           gasCached={live.gasCached}
           prices={live.prices}
           onPriceAlert={(message) => showToast(message, 'success')}
+          quickInspect={quickInspect}
           watchlist={{
             entries: watchlist.entries,
             selection: watchlist.selection,
@@ -1009,11 +1018,11 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
+        <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:pb-14">
           <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
-                live.live ? 'bg-profit' : 'bg-amber'
+                live.live ? 'bg-accent' : 'bg-amber'
               }`}
             />
             <span>
@@ -1049,6 +1058,7 @@ export default function App() {
                 gasCached={live.gasCached}
                 prices={live.prices}
                 onPriceAlert={(message) => showToast(message, 'success')}
+                closeSignal={view}
               />
             </div>
             {/* Active wallet address pill — right-aligned. */}
@@ -1059,16 +1069,10 @@ export default function App() {
 
           <div key={view} className="anim-view">
           {view === 'overview' && (
-            <div className="space-y-6">
-              {/* Ecosystem ticker — right below the Live status bar. */}
-              <EcosystemTicker />
-              {/* Quick-inspect bar — paste any 0x/.eth, no modal needed. */}
-              <QuickInspectBar
-                onInspect={handleQuickInspect}
-                isAggregated={isAggregated}
-                activeAddresses={activeWallets.map((w) => w.address)}
-                watchlistEntries={watchlist.entries}
-              />
+            <div className="space-y-4 sm:space-y-5">
+              {/* Notable Wallets presets — one click runs the same
+                  quick-inspect handler as the header search. */}
+              <NotableWalletStrip state={quickInspect} />
               {activeWallet === null && (
                 <PublicWalletEmptyState
                   onInspectPublic={handleInspectPublic}
@@ -1077,7 +1081,7 @@ export default function App() {
               )}
               {/* Serene hero — Net Worth, allocation bar, top holdings. */}
               <section className="bento-card anim-view rounded-xl border border-line bg-surface p-6 sm:p-8">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,460px)]">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted">
                       Total Net{' '}
@@ -1092,7 +1096,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <p className="mt-2 truncate num text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+                        <p className="mt-2 break-words num text-4xl font-semibold tracking-tight text-white sm:text-5xl">
                           {activeWallet === null
                             ? '—'
                             : portfolioStats.hasPrice
@@ -1130,7 +1134,7 @@ export default function App() {
                         changePct={portfolioStats.changePct}
                       />
                     )}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 lg:col-start-2 lg:justify-end">
                     <button
                       onClick={() => setShareCardOpen(true)}
                       className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
@@ -1201,7 +1205,7 @@ export default function App() {
                         onChange={(e) =>
                           setDustThreshold(e.target.checked ? 10 : 0)
                         }
-                        className="h-4 w-4 accent-[#38BDF8]"
+                        className="h-4 w-4 accent-[#22D3EE]"
                       />
                       Hide dust (
                       &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
@@ -1219,7 +1223,7 @@ export default function App() {
                           <button
                             onClick={() => openTokenDrawer(r)}
                             aria-label={`View ${r.symbol} details`}
-                            className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 py-3.5 text-left"
+                            className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 px-2 py-4 text-left"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
                               <i
@@ -1290,6 +1294,7 @@ export default function App() {
                             </button>
                           {scanTarget && (
                             <ScanContractButton
+                              className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
                               title={`Scan ${r.symbol} contract on ${chain.name}`}
                               onScan={() =>
                                 handleScanContract(
@@ -1308,7 +1313,7 @@ export default function App() {
               )}
 
               <div
-                className="anim-view grid grid-cols-1 gap-6 sm:grid-cols-3"
+                className="anim-view grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 sm:gap-5"
                 style={{ animationDelay: '80ms' }}
               >
                 <KpiCard
@@ -1373,7 +1378,7 @@ export default function App() {
               </div>
 
               <div
-                className="anim-view grid items-start gap-6 xl:grid-cols-[1.55fr_1fr]"
+                className="anim-view grid items-start gap-4 sm:gap-5 xl:grid-cols-[1.55fr_1fr]"
                 style={{ animationDelay: '120ms' }}
               >
                 <GasTracker
@@ -1381,7 +1386,7 @@ export default function App() {
                   live={live.gasLive}
                   cached={live.gasCached}
                 />
-                <section className="bento-card rounded-xl border border-line bg-surface p-6">
+                <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
                       Live Prices
@@ -1390,7 +1395,7 @@ export default function App() {
                       live.pricesCached ? (
                         <Badge variant="amber">Cached · DefiLlama</Badge>
                       ) : (
-                        <Badge variant="green">DefiLlama</Badge>
+                        <Badge variant="blue">DefiLlama</Badge>
                       )
                     ) : (
                       <Badge variant="blue">Waiting…</Badge>
@@ -1464,7 +1469,7 @@ export default function App() {
               />
 
               {tabLoading ? (
-                <section className="bento-card rounded-xl border border-line bg-surface p-6">
+                <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
                   <div className="space-y-2.5">
                     <SkeletonRow />
                     <SkeletonRow />
@@ -1506,7 +1511,7 @@ export default function App() {
                   <h2 className="text-lg font-bold text-white">
                     My Collection
                   </h2>
-                  <Badge variant="green">Live Read-Only · Blockscout</Badge>
+                  <Badge variant="blue">Live Read-Only · Blockscout</Badge>
                 </div>
                 {activeWallet === null ? (
                   <PublicWalletEmptyState
@@ -1635,7 +1640,7 @@ export default function App() {
                     onExportReport={() => setExportReportOpen(true)}
                     onScanContract={handleScanContract}
                   />
-              <section className="bento-card rounded-xl border border-line bg-surface p-6">
+              <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
               <h2 className="mb-1 text-base font-semibold text-white">
                 History in Explorer
               </h2>

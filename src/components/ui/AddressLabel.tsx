@@ -40,8 +40,11 @@ export function AddressLabelBadge({ address }: { address: string }) {
 export function AddressLabelButton({
   address,
   suggestedLabel,
+  className = '',
 }: {
   address: string;
+  /** Extra classes, e.g. hover-reveal on desktop rows. */
+  className?: string;
   /** Pre-filled name for a fresh label, e.g. the spender's name. */
   suggestedLabel?: string;
 }) {
@@ -105,7 +108,7 @@ export function AddressLabelButton({
           toggle();
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-1 font-sans text-[10px] font-semibold transition-colors duration-150 ${
+        className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 py-1 font-sans text-[10px] font-semibold transition duration-150 ${open ? 'opacity-100' : ''} ${className} ${
           saved
             ? 'border-accent/40 text-accent hover:border-accent hover:text-white'
             : 'border-line text-muted hover:border-accent hover:text-white'

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import Portal from '../ui/Portal';
 
 interface DetailDrawerProps {
   open: boolean;
@@ -33,6 +34,7 @@ export default function DetailDrawer({
 
   if (!open) return null;
   return (
+    <Portal>
     <div className="anim-fade fixed inset-0 z-50" role="dialog" aria-modal="true">
       <button
         aria-label="Close panel"
@@ -55,5 +57,6 @@ export default function DetailDrawer({
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
       </div>
     </div>
+    </Portal>
   );
 }

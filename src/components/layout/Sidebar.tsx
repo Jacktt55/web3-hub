@@ -29,7 +29,7 @@ interface SidebarProps {
  */
 export default function Sidebar({ view, onNavigate }: SidebarProps) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 hidden w-56 flex-col border-r border-line bg-[#08080a]/85 backdrop-blur-xl lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-50 hidden w-56 flex-col border-r border-line bg-[#09090b]/90 backdrop-blur-xl lg:flex">
       <div className="flex h-14 flex-none items-center px-5">
         <button
           onClick={() => onNavigate('overview')}
@@ -106,7 +106,7 @@ export function MobileTabBar({
 }) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-5 border-t border-line bg-[#08080a]/85 backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-[#09090b]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       aria-label="Main navigation"
     >
       {VIEWS.map((v) => {
@@ -117,7 +117,7 @@ export function MobileTabBar({
             key={v.id}
             onClick={() => onNavigate(v.id)}
             aria-current={active ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors duration-150 ${
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors duration-150 ${
               active ? 'text-accent' : 'text-muted hover:text-ink'
             }`}
           >

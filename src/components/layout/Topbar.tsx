@@ -1,8 +1,13 @@
-import { Command, Eye, EyeOff, Settings } from 'lucide-react';
+import { Eye, EyeOff, Settings } from 'lucide-react';
 import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
 import type { GasFee, View } from '../../types';
 import GasPill from './GasPill';
+import {
+  QuickInspectSearch,
+  ReadOnlyTrustPill,
+} from './QuickInspectBar';
+import type { QuickInspectState } from '../../hooks/useQuickInspect';
 import WalletSwitcher, {
   type WalletSwitcherProps,
 } from './WalletSwitcher';
@@ -19,6 +24,8 @@ interface TopbarProps {
   prices?: Record<string, number> | null;
   /** In-app toast sink for a fired Price Alert. */
   onPriceAlert?: (message: string) => void;
+  /** Shared quick-inspect state (header search + preset strip). */
+  quickInspect: QuickInspectState;
   /** Multi-wallet watchlist state + actions for the switcher pill. */
   watchlist: WalletSwitcherProps;
   /** Opens the Connect Wallet modal. */
@@ -30,16 +37,16 @@ interface TopbarProps {
 }
 
 /**
- * Minimal top utility bar (h-14, blurred obsidian): the active page
- * title on the left, compact controls on the right.
+ * Clean studio header: page title left, centered Quick-Inspect
+ * search (with the Ctrl+K chip inside it) and the read-only trust
+ * pill, then Gas/Price Alert, Privacy, Settings, and the Wallet
+ * Switcher neatly right-aligned. Open header popovers auto-close
+ * on sidebar navigation (closeSignal = active view).
  *
- * Mobile ergonomics (<640px): only the page title, Privacy Mode
- * toggle, Settings gear, and Wallet Switcher stay in the bar — every
- * touch target is at least 40×40px. The gas pill moves to the Live
- * status row below (see App.tsx), and the Command trigger hides
- * (Ctrl+K is a keyboard feature; navigation on mobile lives in the
- * bottom tab bar). On sm+ the gas pill and Command trigger return
- * to the bar.
+ * Mobile (<768px): title + icon controls on row one, the search
+ * bar full-width on row two — no header overflow, touch targets
+ * stay ≥40px. The gas pill lives in the Live status row below on
+ * small screens (same component, no logic duplicated).
  */
 export default function Topbar({
   view,
@@ -48,6 +55,7 @@ export default function Topbar({
   gasCached = false,
   prices = null,
   onPriceAlert,
+  quickInspect,
   watchlist,
   onWalletClick,
   onOpenPalette,
@@ -57,80 +65,88 @@ export default function Topbar({
   const { privateMode, togglePrivacy } = usePrivacy();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-white">
-          {meta.label}
-        </h1>
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex h-14 items-center gap-2 sm:gap-3">
+          <h1 className="min-w-0 shrink truncate text-base font-semibold text-white md:w-36 md:shrink-0">
+            {meta.label}
+          </h1>
 
-        {/* Live gas pill — sm+ only; on mobile it lives in the Live
-            status row under the header (same component, no logic
-            duplicated). */}
-        <div className="hidden sm:block">
-          <GasPill
-            gasFees={gasFees}
-            gasLive={gasLive}
-            gasCached={gasCached}
-            prices={prices}
-            onPriceAlert={onPriceAlert}
-          />
+          {/* Centered quick-inspect search — md+ inline in the bar. */}
+          <div className="mx-auto hidden w-full max-w-xl flex-1 items-center gap-3 md:flex">
+            <QuickInspectSearch
+              state={quickInspect}
+              onOpenPalette={onOpenPalette}
+            />
+            <ReadOnlyTrustPill className="hidden 2xl:inline-flex" />
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+            {/* Live gas pill — sm+ only; on mobile it lives in the
+                Live status row under the header. */}
+            <div className="hidden sm:block">
+              <GasPill
+                gasFees={gasFees}
+                gasLive={gasLive}
+                gasCached={gasCached}
+                prices={prices}
+                onPriceAlert={onPriceAlert}
+                closeSignal={view}
+              />
+            </div>
+
+            {/* Privacy mode toggle — masks all fiat/token balances. */}
+            <button
+              onClick={togglePrivacy}
+              title={
+                privateMode
+                  ? 'Privacy mode on — click to show balances'
+                  : 'Privacy mode — click to hide balances'
+              }
+              aria-label={
+                privateMode ? 'Turn off privacy mode' : 'Toggle privacy mode'
+              }
+              aria-pressed={privateMode}
+              className={`flex min-h-10 min-w-10 items-center justify-center rounded-xl border p-2 transition-colors duration-150 ${
+                privateMode
+                  ? 'border-accent/50 bg-accent/15 text-accent'
+                  : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
+              }`}
+            >
+              {privateMode ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Settings gear — next to the Privacy toggle, on mobile too. */}
+            <button
+              onClick={onOpenSettings}
+              title="Settings"
+              aria-label="Open settings"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+
+            {/* Multi-wallet switcher — connected / watchlist / aggregated. */}
+            <WalletSwitcher
+              {...watchlist}
+              closeSignal={view}
+              onOpenWalletModal={onWalletClick}
+              onOpenSettings={onOpenSettings}
+            />
+          </div>
         </div>
 
-        {/* Command palette trigger — sm+ only. */}
-        <button
-          onClick={onOpenPalette}
-          title="Quick commands (Ctrl+K / Cmd+K)"
-          aria-label="Open quick commands"
-          className="hidden min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-slate-300 transition-colors duration-150 hover:border-white/15 hover:bg-surface-2 hover:text-white sm:flex"
-        >
-          <Command className="h-4 w-4 text-accent" />
-          <span className="hidden lg:inline">Command</span>
-          <kbd className="hidden rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted lg:inline">
-            Ctrl K
-          </kbd>
-        </button>
-
-        {/* Privacy mode toggle — masks all fiat/token balances. */}
-        <button
-          onClick={togglePrivacy}
-          title={
-            privateMode
-              ? 'Privacy mode on — click to show balances'
-              : 'Privacy mode — click to hide balances'
-          }
-          aria-label={
-            privateMode ? 'Turn off privacy mode' : 'Toggle privacy mode'
-          }
-          aria-pressed={privateMode}
-          className={`flex min-h-10 min-w-10 items-center justify-center rounded-lg border p-2 transition-colors duration-150 ${
-            privateMode
-              ? 'border-accent/50 bg-accent/15 text-accent'
-              : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
-          }`}
-        >
-          {privateMode ? (
-            <EyeOff className="h-4 w-4" />
-          ) : (
-            <Eye className="h-4 w-4" />
-          )}
-        </button>
-
-        {/* Settings gear — next to the Privacy toggle, on mobile too. */}
-        <button
-          onClick={onOpenSettings}
-          title="Settings"
-          aria-label="Open settings"
-          className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
-
-        {/* Multi-wallet switcher — connected / watchlist / aggregated. */}
-        <WalletSwitcher
-          {...watchlist}
-          onOpenWalletModal={onWalletClick}
-          onOpenSettings={onOpenSettings}
-        />
+        {/* Mobile search row — full width, no overflow. */}
+        <div className="pb-3 md:hidden">
+          <QuickInspectSearch
+            state={quickInspect}
+            onOpenPalette={onOpenPalette}
+          />
+        </div>
       </div>
     </header>
   );

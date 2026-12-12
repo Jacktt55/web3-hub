@@ -15,6 +15,7 @@ import { VIEWS } from '../../lib/router';
 import { isAddress, shortenAddress } from '../../lib/format';
 import { isEnsName, resolveAddressInput } from '../../lib/ens';
 import type { Address, View } from '../../types';
+import Portal from '../ui/Portal';
 
 const VIEW_ICONS: Record<View, LucideIcon> = {
   overview: LayoutDashboard,
@@ -193,6 +194,7 @@ export default function CommandPalette({
   }
 
   return (
+    <Portal>
     <div
       className="anim-fade fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]"
       role="dialog"
@@ -342,5 +344,6 @@ export default function CommandPalette({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }

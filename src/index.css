@@ -21,14 +21,14 @@
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-bg: #08080a;
-  --color-surface: rgba(18, 18, 22, 0.75);
-  --color-surface-2: rgba(26, 28, 35, 0.85);
+  --color-bg: #09090b;
+  --color-surface: #111114;
+  --color-surface-2: #17171c;
   /* Opaque twin of --color-surface for floating layers (header
      popovers, dropdowns, drawer/modal panels) that sit over live
      content — translucent glass there lets marquee text and charts
      bleed through and hurts readability. */
-  --color-surface-solid: #121216;
+  --color-surface-solid: #111114;
   /* Ultra-subtle 1px hairlines — white at 8% over the dark surfaces. */
   --color-line: rgba(255, 255, 255, 0.08);
   --color-ink: #f4f4f6;
@@ -36,8 +36,8 @@
   --color-faint: #6b7280;
   /* Single primary accent — sky-cyan. accent-2 is an alias so older
      `text-accent-2` / `bg-accent-2` usages collapse to the same color. */
-  --color-accent: #38bdf8;
-  --color-accent-2: #38bdf8;
+  --color-accent: #22d3ee;
+  --color-accent-2: #22d3ee;
   --color-profit: #10b981;
   --color-loss: #ef4444;
   --color-amber: #f59e0b;
@@ -85,13 +85,13 @@ h3 {
 .backdrop-glows {
   background:
     radial-gradient(
-      640px 420px at 88% -8%,
-      rgba(245, 158, 11, 0.06),
+      720px 520px at 88% -8%,
+      rgba(34, 211, 238, 0.05),
       transparent 70%
     ),
     radial-gradient(
-      720px 520px at -8% 108%,
-      rgba(56, 189, 248, 0.06),
+      640px 420px at -8% 108%,
+      rgba(34, 211, 238, 0.035),
       transparent 70%
     );
 }
@@ -102,8 +102,8 @@ h3 {
 }
 
 ::selection {
-  background: rgb(56 189 248 / 0.35);
-  color: #e0f2fe;
+  background: rgb(34 211 238 / 0.35);
+  color: #ecfeff;
 }
 
 ::-webkit-scrollbar {
@@ -111,14 +111,14 @@ h3 {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #08080a;
+  background: #09090b;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232a3b;
+  background: #26262c;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #3f3f46;
 }
 
 @keyframes shimmer {
@@ -133,9 +133,9 @@ h3 {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #121216 25%,
-    #1a1c23 50%,
-    #121216 75%
+    #111114 25%,
+    #1c1c21 50%,
+    #111114 75%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -192,41 +192,18 @@ h3 {
  * the blur + hairline is the whole effect.
  */
 .bento-card {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: #111114;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   transition: border-color 150ms ease-out;
 }
 
 .bento-card:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
-/*
- * Ecosystem ticker (Stage 3) — pure CSS marquee. The track holds
- * two identical pill sets; translating -50% loops seamlessly.
- * Hover pauses via animation-play-state; reduced-motion disables it.
- */
-@keyframes ticker-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
 
-.ticker-track {
-  animation: ticker-scroll 36s linear infinite;
-  will-change: transform;
-}
-
-.ticker:hover .ticker-track,
-.ticker-track:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    animation: none;
-  }
+/* Visible keyboard focus everywhere (Linear-style accent ring). */
+:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.65);
+  outline-offset: 2px;
 }

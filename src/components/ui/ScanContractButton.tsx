@@ -11,8 +11,11 @@ import { ScanLine } from 'lucide-react';
 export default function ScanContractButton({
   onScan,
   title,
+  className = '',
 }: {
   onScan: () => void;
+  /** Extra classes, e.g. hover-reveal on desktop rows. */
+  className?: string;
   /** Tooltip / accessible name, e.g. "Scan USDC contract". */
   title: string;
 }) {
@@ -30,7 +33,7 @@ export default function ScanContractButton({
         // row's key handler (which would also open the drawer).
         e.stopPropagation();
       }}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-semibold text-accent transition-colors duration-150 hover:border-accent hover:text-white"
+      className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-1 text-[10px] font-semibold text-accent transition duration-150 hover:border-accent hover:text-white ${className}`}
     >
       <ScanLine className="h-3 w-3" />
       Scan

@@ -75,7 +75,7 @@ export default function PortfolioSparkline({
     const d = first !== 0 ? ((lastVal - first) / first) * 100 : 0;
     const c = d >= 0 ? '#10b981' : '#ef4444';
     const W = 240;
-    const H = 72;
+    const H = 96;
     const PAD = 4;
     const min = Math.min(...series);
     const max = Math.max(...series);
@@ -99,7 +99,7 @@ export default function PortfolioSparkline({
   }, [total, changePct, range]);
 
   return (
-    <div className="w-full sm:w-[248px] sm:shrink-0">
+    <div className="w-full min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
           Portfolio trend
@@ -113,15 +113,15 @@ export default function PortfolioSparkline({
         </span>
       </div>
       <svg
-        viewBox="0 0 240 72"
-        className="mt-1 h-[72px] w-full"
+        viewBox="0 0 240 96"
+        className="mt-2 h-24 w-full sm:h-28"
         role="img"
         aria-label={`Portfolio trend, ${formatPct(delta)} over ${range}`}
         preserveAspectRatio="none"
       >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+            <stop offset="0%" stopColor={color} stopOpacity="0.32" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -137,7 +137,7 @@ export default function PortfolioSparkline({
         <circle cx={last.x} cy={last.y} r="3" fill={color} />
       </svg>
       <div
-        className="mt-1.5 inline-flex gap-1 rounded-lg border border-line bg-surface p-1"
+        className="mt-2.5 inline-flex gap-1 rounded-full border border-line bg-bg p-1"
         role="tablist"
         aria-label="Sparkline timeframe"
         title="24H is read live from the portfolio change; 7D / 30D / ALL are illustrative extrapolations of the same live move — no history endpoint exists."
@@ -150,9 +150,9 @@ export default function PortfolioSparkline({
               role="tab"
               aria-selected={active}
               onClick={() => setRange(r)}
-              className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-150 ${
+              className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors duration-150 ${
                 active
-                  ? 'bg-surface-2 text-white'
+                  ? 'bg-accent/15 text-white'
                   : 'text-muted hover:text-ink'
               }`}
             >

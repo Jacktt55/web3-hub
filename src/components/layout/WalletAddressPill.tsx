@@ -54,8 +54,8 @@ export default function WalletAddressPill({
       <span className="tabular-nums">{mask(shortenAddress(address, 3))}</span>
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5 shrink-0 text-profit" />
-          <span className="font-sans font-semibold text-profit">Copied</span>
+          <Check className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <span className="font-sans font-semibold text-accent">Copied</span>
         </>
       ) : (
         <Copy className="h-3.5 w-3.5 shrink-0 text-muted" />
