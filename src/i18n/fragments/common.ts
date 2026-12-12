@@ -104,7 +104,7 @@ export const id: Record<keyof typeof en, string> = {
   'lib.activity.tokenUnavailable': 'Jumlah token tidak tersedia',
   'lib.activity.tokenUnavailableSuffix': ' · jumlah token tidak tersedia',
   'lib.time.justNow': 'baru saja',
-  'lib.time.minutesAgo': '{n} mnt lalu',
+  'lib.time.minutesAgo': '{n} menit lalu',
   'lib.time.hoursAgo': '{n} jam lalu',
   'lib.time.daysAgo': '{n} hari lalu',
   'lib.calldata.nativeTransfer': 'Transfer native: tanpa calldata, tanpa panggilan fungsi.',

@@ -53,14 +53,14 @@ export function QuickInspectSearch({
             autoCapitalize="none"
             spellCheck={false}
             disabled={resolving}
-            className="min-h-10 w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-16 font-mono text-sm text-ink placeholder:font-sans placeholder:text-muted transition-colors duration-150 focus:border-accent/60 focus:outline-none disabled:opacity-60 sm:pr-20"
+            className="min-h-10 w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-[13px] placeholder:text-muted transition-colors duration-150 focus:border-accent/60 focus:outline-none disabled:opacity-60 xl:pr-16"
           />
           <button
             type="button"
             onClick={onOpenPalette}
             title={t('layout.quickInspect.quickCommandsTitle')}
             aria-label={t('layout.quickInspect.openQuickCommands')}
-            className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-ink sm:flex"
+            className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-ink xl:flex"
           >
             Ctrl K
           </button>

@@ -92,7 +92,7 @@ export default function ActivityLog({
   onScanContract,
 }: ActivityLogProps) {
   const [filter, setFilter] = useState<FilterId>('all');
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { mask } = usePrivacy();
   const { formatMoney } = useSettings();
 
@@ -156,27 +156,6 @@ export default function ActivityLog({
         formatMoney,
       ),
     );
-  }
-
-  /** lib/format timeAgo speaks English; map its known shapes. */
-  function localizeTimeAgo(iso: string): string {
-    const raw = timeAgo(iso);
-    if (raw === 'just now') return t('features.activity.time.justNow');
-    const minutes = /^(\d+)m ago$/.exec(raw);
-    if (minutes) {
-      return t('features.activity.time.minutesAgo', {
-        count: minutes[1],
-      });
-    }
-    const hours = /^(\d+)h ago$/.exec(raw);
-    if (hours) {
-      return t('features.activity.time.hoursAgo', { count: hours[1] });
-    }
-    const days = /^(\d+)d ago$/.exec(raw);
-    if (days) {
-      return t('features.activity.time.daysAgo', { count: days[1] });
-    }
-    return raw;
   }
 
   return (
@@ -288,7 +267,7 @@ export default function ActivityLog({
                       <span>
                         {' · '}
                         <span title={formatDateTime(tx.timestampIso)}>
-                          {localizeTimeAgo(tx.timestampIso)}
+                          {timeAgo(tx.timestampIso, lang)}
                         </span>
                       </span>
                     </span>

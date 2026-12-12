@@ -1,5 +1,9 @@
 /** Small, pure formatting helpers shared by every feature. */
-import { translateStored } from '../i18n/translations';
+import {
+  createTranslator,
+  translateStored,
+  type Lang,
+} from '../i18n/translations';
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -286,18 +290,23 @@ export function formatDateTime(iso: string): string {
   });
 }
 
-/** "2h ago" / "3d ago", coarse relative time. */
-export function timeAgo(iso: string): string {
+/** Coarse relative time in the active language: "just now",
+ * "5m ago", "3h ago", "1d ago" in English; "baru saja",
+ * "5 menit lalu", "3 jam lalu", "1 hari lalu" in Indonesian.
+ * Pass the React language when available so a live language
+ * switch re-renders correctly; non-React callers fall back to
+ * the persisted language. */
+export function timeAgo(iso: string, lang?: Lang): string {
+  const tr = lang ? createTranslator(lang) : translateStored;
   const then = new Date(iso).getTime();
   const diff = Date.now() - then;
-  if (Number.isNaN(then) || diff < 0) return translateStored('lib.time.justNow');
+  if (Number.isNaN(then) || diff < 60_000) return tr('lib.time.justNow');
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60)
-    return translateStored('lib.time.minutesAgo', { n: Math.max(minutes, 1) });
+  if (minutes < 60) return tr('lib.time.minutesAgo', { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return translateStored('lib.time.hoursAgo', { n: hours });
+  if (hours < 24) return tr('lib.time.hoursAgo', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return translateStored('lib.time.daysAgo', { n: days });
+  if (days < 30) return tr('lib.time.daysAgo', { n: days });
   return formatDateTime(iso);
 }
 

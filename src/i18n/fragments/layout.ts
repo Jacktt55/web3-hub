@@ -277,7 +277,7 @@ export const en = {
 
   // Quick inspect
   'layout.quickInspect.searchAria': 'Quick inspect a wallet',
-  'layout.quickInspect.placeholder': 'Inspect 0x... or .eth',
+  'layout.quickInspect.placeholder': 'Inspect 0x / ENS...',
   'layout.quickInspect.inputAria': 'Wallet address or ENS name to inspect',
   'layout.quickInspect.quickCommandsTitle': 'Quick commands (Ctrl+K / Cmd+K)',
   'layout.quickInspect.openQuickCommands': 'Open quick commands',
@@ -605,7 +605,7 @@ export const id: Record<keyof typeof en, string> = {
     'Diperiksa setiap refresh harga live. Terpicu sekali per persilangan, lalu dijeda. Pengaturan hanya tersimpan di browser ini.',
 
   'layout.quickInspect.searchAria': 'Periksa cepat sebuah wallet',
-  'layout.quickInspect.placeholder': 'Periksa 0x... atau .eth',
+  'layout.quickInspect.placeholder': 'Periksa 0x / ENS...',
   'layout.quickInspect.inputAria':
     'Alamat wallet atau nama ENS untuk diperiksa',
   'layout.quickInspect.quickCommandsTitle':

@@ -66,11 +66,6 @@ export const en = {
   'features.activity.value.approve': 'Approve {rest}',
   'features.activity.value.revoke': 'Revoke {rest}',
   'features.activity.value.moreSuffix': ' · +{count} more',
-  // Relative-time fragments produced by lib/format timeAgo, mapped here
-  'features.activity.time.justNow': 'just now',
-  'features.activity.time.minutesAgo': '{count}m ago',
-  'features.activity.time.hoursAgo': '{count}h ago',
-  'features.activity.time.daysAgo': '{count}d ago',
 
   // Gas tracker
   'features.gas.title': 'Gas Tracker',
@@ -287,10 +282,6 @@ export const id: Record<keyof typeof en, string> = {
   'features.activity.value.approve': 'Setujui {rest}',
   'features.activity.value.revoke': 'Revoke {rest}',
   'features.activity.value.moreSuffix': ' · +{count} lagi',
-  'features.activity.time.justNow': 'baru saja',
-  'features.activity.time.minutesAgo': '{count} mnt lalu',
-  'features.activity.time.hoursAgo': '{count} jam lalu',
-  'features.activity.time.daysAgo': '{count} hari lalu',
 
   // Gas tracker
   'features.gas.title': 'Pelacak Gas',
