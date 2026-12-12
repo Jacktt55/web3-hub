@@ -250,7 +250,7 @@ export default function ContractScanner() {
               hint="Tax when selling the token."
             />
             <RiskPill
-              label="Likuiditas"
+              label="Liquidity"
               value={
                 gp === null
                   ? 'Unknown'

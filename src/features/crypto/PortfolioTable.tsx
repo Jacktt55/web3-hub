@@ -75,7 +75,8 @@ export default function PortfolioTable({
    * dust" toggle and the Settings drawer (one source of truth).
    * The checkbox below turns the filter on at $10 / off.
    */
-  const { settings, setDustThreshold, formatMoney } = useSettings();
+  const { settings, setDustThreshold, formatMoney, formatMoneyCompact } =
+    useSettings();
   const { mask } = usePrivacy();
 
   if (!wallet) {
@@ -160,7 +161,8 @@ export default function PortfolioTable({
               }
               className="h-4 w-4 accent-[#38BDF8]"
             />
-            Hide small balances (&lt;${settings.dustThreshold || 10})
+            Hide small balances (
+            &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
           </label>
         </div>
       </div>

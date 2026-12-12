@@ -24,6 +24,11 @@
   --color-bg: #08080a;
   --color-surface: rgba(18, 18, 22, 0.75);
   --color-surface-2: rgba(26, 28, 35, 0.85);
+  /* Opaque twin of --color-surface for floating layers (header
+     popovers, dropdowns, drawer/modal panels) that sit over live
+     content — translucent glass there lets marquee text and charts
+     bleed through and hurts readability. */
+  --color-surface-solid: #121216;
   /* Ultra-subtle 1px hairlines — white at 8% over the dark surfaces. */
   --color-line: rgba(255, 255, 255, 0.08);
   --color-ink: #f4f4f6;
@@ -160,7 +165,7 @@ h3 {
 @keyframes slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(12px);
   }
   to {
     opacity: 1;

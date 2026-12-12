@@ -18,14 +18,17 @@ export default function DetailDrawer({
   children,
   size = 'md',
 }: DetailDrawerProps) {
-  // Esc closes the drawer (backdrop click already does).
+  // Esc closes the drawer (backdrop click already does). Capture
+  // phase so it fires reliably even if a child control stops
+  // keydown propagation — this covers every drawer built on this
+  // shell (Settings, Asset Detail, NFT Detail, Yield Simulator).
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent): void {
       if (e.key === 'Escape') onClose();
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -37,7 +40,7 @@ export default function DetailDrawer({
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
       <div
-        className={`anim-slide-in absolute inset-y-0 right-0 flex w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} flex-col border-l border-line bg-surface backdrop-blur-xl`}
+        className={`anim-slide-in absolute inset-y-0 right-0 flex w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} flex-col border-l border-line bg-surface-solid shadow-2xl shadow-black/60`}
       >
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="truncate text-base font-bold text-white">{title}</h2>

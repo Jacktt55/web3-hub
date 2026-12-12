@@ -144,6 +144,7 @@ export default function SettingsDrawer({
     rpcStatus,
     rpcChainId,
     rpcError,
+    formatMoneyCompact,
   } = useSettings();
 
   const [rpcInput, setRpcInput] = useState('');
@@ -339,9 +340,9 @@ export default function SettingsDrawer({
               <SegmentedControl
                 options={[
                   { id: 'off', label: 'Off' },
-                  { id: '1', label: '<$1' },
-                  { id: '10', label: '<$10' },
-                  { id: '50', label: '<$50' },
+                  { id: '1', label: `<${formatMoneyCompact(1)}` },
+                  { id: '10', label: `<${formatMoneyCompact(10)}` },
+                  { id: '50', label: `<${formatMoneyCompact(50)}` },
                 ]}
                 value={dustValue}
                 onChange={(v) =>

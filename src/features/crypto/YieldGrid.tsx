@@ -7,10 +7,9 @@ import Tooltip from '../../components/ui/Tooltip';
 
 /**
  * Protocols whose audits are published and widely referenced.
- * A pool only gets the green "Audited • Low Risk" badge when its
- * protocol is on this list AND its APY-derived risk is low; everything
- * else gets the amber badge. This is a heuristic, not a full audit
- * report — the drawer says so.
+ * The badge reads "Audited/Unaudited • <Risk> Risk" from the shared
+ * classifyPoolRisk() below, colored by the risk level. This is a
+ * heuristic, not a full audit report — the drawer says so.
  */
 const AUDITED_PROTOCOLS = new Set([
   'aave',
@@ -33,10 +32,32 @@ const AUDITED_PROTOCOLS = new Set([
   'marinade',
 ]);
 
-export function poolAuditBadge(pool: YieldPool): {
-  variant: 'green' | 'amber';
-  label: string;
-} {
+const RISK_BADGE = {
+  low: 'green',
+  medium: 'amber',
+  high: 'red',
+} as const;
+
+export interface PoolRiskClassification {
+  /** Protocol is on the audited list above. */
+  audited: boolean;
+  /** The pool's APY-derived risk — the one value every display reads. */
+  risk: YieldPool['risk'];
+  /** Badge color for that risk (low green / medium amber / high red). */
+  variant: (typeof RISK_BADGE)[YieldPool['risk']];
+  /** Left protocol badge, e.g. "Unaudited • Medium Risk". */
+  badgeLabel: string;
+}
+
+/**
+ * ONE shared risk classification for a pool. The left protocol
+ * badge and the right RISK column both render from this, so they
+ * can never contradict each other (previously an audited protocol
+ * with high APY risk showed "Unaudited • Medium Risk" on the left
+ * and "high" on the right). Inputs are unchanged: the audited
+ * list above + the pool's APY-derived risk from DefiLlama data.
+ */
+function classifyPoolRisk(pool: YieldPool): PoolRiskClassification {
   // Protocol names carry suffixes ("Aave V3", "Rocket Pool"), so match
   // on the base name, not the full display string.
   const name = pool.protocol.toLowerCase();
@@ -47,17 +68,23 @@ export function poolAuditBadge(pool: YieldPool): {
       name.startsWith(`${p}-`) ||
       name.replace(/\s+/g, '-') === p,
   );
-  if (audited && pool.risk === 'low') {
-    return { variant: 'green', label: 'Audited • Low Risk' };
-  }
-  return { variant: 'amber', label: 'Unaudited • Medium Risk' };
+  const riskLabel =
+    pool.risk.charAt(0).toUpperCase() + pool.risk.slice(1);
+  return {
+    audited,
+    risk: pool.risk,
+    variant: RISK_BADGE[pool.risk],
+    badgeLabel: `${audited ? 'Audited' : 'Unaudited'} • ${riskLabel} Risk`,
+  };
 }
 
-const RISK_BADGE = {
-  low: 'green',
-  medium: 'amber',
-  high: 'red',
-} as const;
+export function poolAuditBadge(pool: YieldPool): {
+  variant: PoolRiskClassification['variant'];
+  label: string;
+} {
+  const c = classifyPoolRisk(pool);
+  return { variant: c.variant, label: c.badgeLabel };
+}
 
 interface YieldGridProps {
   pools: readonly YieldPool[];
@@ -123,8 +150,8 @@ export default function YieldGrid({
                 <th className="pb-2.5 pr-2 font-semibold">Pool</th>
                 <th className="pb-2.5 pr-2 font-semibold">Chain</th>
                 <th className="pb-2.5 pr-2 text-right font-semibold">APY</th>
-                <th className="pb-2.5 pr-2 text-right font-semibold">TVL</th>
-                <th className="pb-2.5 pr-2 font-semibold">Risk</th>
+                <th className="pb-2.5 pl-4 pr-8 text-right font-semibold">TVL</th>
+                <th className="pb-2.5 pl-2 pr-4 font-semibold">Risk</th>
                 <th className="pb-2.5 text-right font-semibold">
                   <span className="sr-only">Simulate</span>
                 </th>
@@ -133,7 +160,7 @@ export default function YieldGrid({
             <tbody>
               {shown.map((p) => {
                 const chain = chainInfo(p.chain);
-                const badge = poolAuditBadge(p);
+                const cls = classifyPoolRisk(p);
                 return (
                   <tr
                     key={p.id}
@@ -148,7 +175,7 @@ export default function YieldGrid({
                         <span className="font-mono text-xs text-muted">
                           {p.pair}
                         </span>
-                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                        <Badge variant={cls.variant}>{cls.badgeLabel}</Badge>
                       </span>
                     </td>
                     <td className="py-3.5 pr-2">
@@ -163,11 +190,11 @@ export default function YieldGrid({
                     <td className="py-3.5 pr-2 text-right font-mono text-base font-bold tabular-nums text-profit">
                       {p.apy.toFixed(1)}%
                     </td>
-                    <td className="py-3.5 pr-2 text-right font-mono tabular-nums text-white">
+                    <td className="py-3.5 pl-4 pr-8 text-right font-mono tabular-nums text-white">
                       {formatMoneyCompact(p.tvlUsd)}
                     </td>
-                    <td className="py-3.5 pr-2">
-                      <Badge variant={RISK_BADGE[p.risk]}>{p.risk}</Badge>
+                    <td className="whitespace-nowrap py-3.5 pl-2 pr-4">
+                      <Badge variant={cls.variant}>{cls.risk}</Badge>
                     </td>
                     <td className="py-3.5 text-right">
                       {onSimulate && (

@@ -304,7 +304,7 @@ export default function ExportReportModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="anim-view relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Download className="h-5 w-5 text-accent-2" />

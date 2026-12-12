@@ -117,7 +117,7 @@ export default function GasPill({
             onClick={() => setGasPopoverOpen(false)}
             className="fixed inset-0 z-40 cursor-default"
           />
-          <div className="anim-fade absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-4">
+          <div className="anim-fade absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface-solid p-4 shadow-2xl shadow-black/60">
             <p className="text-sm font-bold text-white">Gas Alert</p>
             <p className="mt-0.5 text-xs text-muted">
               Notify me when ETH gas drops to target.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { DEMO_ACTIVITY, type ActivityKind } from '../../data/activity';
 import { usePrivacy } from '../../lib/privacy';
+import { useSettings } from '../../lib/settings';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 
 const FILTERS = [
@@ -42,6 +43,20 @@ export default function ActivityLog({
 }) {
   const [filter, setFilter] = useState<FilterId>('all');
   const { mask } = usePrivacy();
+  const { formatMoney } = useSettings();
+
+  /**
+   * Demo values are USD-denominated strings ("$1,240"); convert
+   * those for display in the active base currency. Token amounts
+   * ("0.42 ETH") and "—" pass through untouched. Display only —
+   * the demo data itself is unchanged.
+   */
+  function displayValue(value: string): string {
+    if (!value.startsWith('$')) return value;
+    const n = Number(value.slice(1).replace(/,/g, ''));
+    if (!Number.isFinite(n)) return value;
+    return formatMoney(n).replace(/\.00$/, '');
+  }
   const shown =
     filter === 'all'
       ? DEMO_ACTIVITY
@@ -102,7 +117,7 @@ export default function ActivityLog({
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-mono text-sm tabular-nums text-white">
-                  {mask(a.value)}
+                  {mask(displayValue(a.value))}
                 </span>
                 <span className="block text-xs text-muted">
                   {STATUS_LABEL[a.status]}

@@ -170,7 +170,7 @@ export default function WalletSwitcher({
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-black/40"
           />
-          <div className="absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="anim-fade absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
             <div className="border-b border-line px-4 py-3">
               <p className="text-sm font-bold text-white">Active wallet</p>
               <p className="text-xs text-muted">

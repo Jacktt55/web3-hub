@@ -146,7 +146,9 @@ function KpiCard({
           <p className="mt-2.5 truncate num text-2xl font-semibold text-white">
             {value}
           </p>
-          <p className="mt-1 truncate text-xs text-muted">{sub}</p>
+          {/* Subtitles wrap instead of truncating — the APY card's
+              "Top pool · …" line must never ellipsis mid-value. */}
+          <p className="mt-1 text-xs leading-relaxed text-muted">{sub}</p>
           {action && <div className="mt-3">{action}</div>}
         </>
       )}
@@ -1099,7 +1101,8 @@ export default function App() {
                         }
                         className="h-4 w-4 accent-[#38BDF8]"
                       />
-                      Hide dust (&lt;${settings.dustThreshold || 10})
+                      Hide dust (
+                      &lt;{formatMoneyCompact(settings.dustThreshold || 10)})
                     </label>
                   </div>
                   <ul className="divide-y divide-line">
