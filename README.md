@@ -71,7 +71,7 @@ src/
 
 ## Phase 2 — done (2026-11-19)
 
-**Live di https://jacktt55.github.io/web3-hub/** — repo `Jacktt55/web3-hub`, commit `f1c4157`, branch `gh-pages` (base `/web3-hub/`).
+**Live di https://jacktt55.github.io/trashvault/** — repo `Jacktt55/trashvault`, commit `f1c4157`, branch `gh-pages` (base `/trashvault/`).
 
 - `src/lib/rpc.ts`: JSON-RPC client tanpa dependensi (rotasi endpoint per chain, eth_call/getBalance/getCode/gasPrice/estimateGas, encode/decode ABI minimal, selector hardcode).
 - `src/lib/live.ts`: CoinGecko harga + perubahan 24j; gas `eth_gasPrice` (transfer 21k / swap 150k gas → USD); DefiLlama yields (top 12, risiko/kategori diturunkan dari APY, dilabeli); `fetchNftMetadata` via tokenURI on-chain → metadata → image (untuk "Cek NFT" — kontrak + token ID apa pun yang dimasukkan pengunjung); `fetchNativeBalances` — saldo native per chain untuk alamat pengunjung; `fetchLiveApprovals` — allowance on-chain untuk watchlist token × spender (kosong = wallet benar-benar bersih); `scanContractLive` — eth_getCode + Sourcify v2 (v1 hanya verifikasi & bytecode, bukan simulasi honeypot); `prepareRevokeTx` — **preview saja, tidak ada yang sign/broadcast**.
@@ -119,7 +119,7 @@ src/
 ```bash
 npm run build
 npx -y gh-pages -d dist   # push dist/ ke branch gh-pages
-gh api -X POST repos/Jacktt55/web3-hub/pages -f source[branch]=gh-pages -f source[path]=/
-# base sudah '/web3-hub/' di vite.config.ts
-# Live: https://jacktt55.github.io/web3-hub/
+gh api -X POST repos/Jacktt55/trashvault/pages -f source[branch]=gh-pages -f source[path]=/
+# base sudah '/trashvault/' di vite.config.ts
+# Live: https://jacktt55.github.io/trashvault/
 ```
