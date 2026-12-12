@@ -42,6 +42,7 @@ const KIND_LABEL: Record<LiveTx['kind'], string> = {
   transfer: 'Transfer',
   swap: 'Swap',
   approve: 'Approve',
+  revoke: 'Revoke',
   mint: 'Mint',
   stake: 'Stake',
   contract: 'Contract Call',

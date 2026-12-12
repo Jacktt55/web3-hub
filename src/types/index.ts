@@ -96,6 +96,7 @@ export type LiveTxKind =
   | 'transfer'
   | 'swap'
   | 'approve'
+  | 'revoke'
   | 'mint'
   | 'stake'
   | 'contract';

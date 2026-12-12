@@ -14,6 +14,7 @@ const FILTERS = [
   { id: 'transfer', label: 'Transfer' },
   { id: 'swap', label: 'Swap' },
   { id: 'approve', label: 'Approve' },
+  { id: 'revoke', label: 'Revoke' },
   { id: 'mint', label: 'Mint' },
   { id: 'stake', label: 'Stake' },
   { id: 'contract', label: 'Contract Call' },
@@ -25,6 +26,7 @@ const KIND_LABEL: Record<LiveTxKind, string> = {
   transfer: 'Transfer',
   swap: 'Swap',
   approve: 'Approve',
+  revoke: 'Revoke',
   mint: 'Mint',
   stake: 'Stake',
   contract: 'Contract Call',
@@ -164,8 +166,14 @@ export default function ActivityLog({
                       {shortenAddress(tx.hash, 6)}
                       <ExternalLink className="h-3 w-3" />
                     </a>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-1.5 py-0.5 font-sans text-[10px] font-medium">
+                      <i
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: chain.color }}
+                      />
+                      {chain.name}
+                    </span>
                     <span>
-                      · {chain.name}
                       {counterparty
                         ? ` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`
                         : ' · contract creation'}

@@ -60,19 +60,71 @@ export interface WalletRef {
  * and a method-less value transfer is a transfer. Unknown methods
  * are never dressed up as swaps/mints.
  */
+/** One decoded-input parameter as Blockscout returns it. */
+export interface DecodedParam {
+  name?: unknown;
+  type?: unknown;
+  value?: unknown;
+}
+
+function paramValue(
+  params: readonly DecodedParam[] | null | undefined,
+  names: readonly string[],
+): unknown {
+  if (!params) return undefined;
+  for (const p of params) {
+    if (typeof p.name === 'string' && names.includes(p.name.toLowerCase())) {
+      return p.value;
+    }
+  }
+  return undefined;
+}
+
+function isZeroAmount(v: unknown): boolean {
+  if (typeof v === 'number') return v === 0;
+  if (typeof v !== 'string') return false;
+  try {
+    return BigInt(v) === 0n;
+  } catch {
+    return v === '0';
+  }
+}
+
+function isFalseFlag(v: unknown): boolean {
+  return v === false || v === 'false' || v === 0 || v === '0';
+}
+
 export function classifyTxKind(
   method: string | null,
   valueWei: bigint,
   to: string | null,
+  decodedParams?: readonly DecodedParam[] | null,
+  txTypes?: readonly string[] | null,
 ): LiveTxKind {
   const m = (method ?? '').toLowerCase();
   if (m === '' || m === '0x') {
     // Plain native transfer (or contract creation when `to` is null).
-    return to === null ? 'contract' : 'transfer';
+    if (to === null || txTypes?.includes('contract_creation')) {
+      return 'contract';
+    }
+    return 'transfer';
+  }
+  // Revokes are approvals being withdrawn, distinct from grants:
+  // an explicit revoke-named method, approve(spender, 0), or
+  // setApprovalForAll(operator, false) — read from the decoded
+  // input, never guessed from the method name alone.
+  if (m.includes('revoke')) {
+    return 'revoke';
+  }
+  if (m === 'approve') {
+    const amount = paramValue(decodedParams, ['amount', 'value', '_value']);
+    return isZeroAmount(amount) ? 'revoke' : 'approve';
+  }
+  if (m === 'setapprovalforall') {
+    const approved = paramValue(decodedParams, ['approved', '_approved']);
+    return isFalseFlag(approved) ? 'revoke' : 'approve';
   }
   if (
-    m === 'approve' ||
-    m === 'setapprovalforall' ||
     m === 'increaseallowance' ||
     m === 'decreaseallowance' ||
     m === 'permit'
@@ -106,6 +158,8 @@ interface RawTx {
   status?: unknown;
   result?: unknown;
   token_transfers?: unknown;
+  transaction_types?: unknown;
+  decoded_input?: { parameters?: unknown } | null;
 }
 
 interface RawNft {
@@ -211,7 +265,19 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
     from,
     to,
     direction,
-    kind: classifyTxKind(method, valueWei, to),
+    kind: classifyTxKind(
+      method,
+      valueWei,
+      to,
+      Array.isArray(raw.decoded_input?.parameters)
+        ? (raw.decoded_input.parameters as DecodedParam[])
+        : null,
+      Array.isArray(raw.transaction_types)
+        ? raw.transaction_types.filter(
+            (t): t is string => typeof t === 'string',
+          )
+        : null,
+    ),
     method,
     valueWei,
     status,
