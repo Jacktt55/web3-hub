@@ -1,5 +1,11 @@
 import { Calculator } from 'lucide-react';
 import { chainInfo } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
+import {
+  createTranslator,
+  type TranslationKey,
+  type Translator,
+} from '../../i18n/translations';
 import { useSettings } from '../../lib/settings';
 import { formatProtocolName } from '../../lib/format';
 import type { YieldPool } from '../../types';
@@ -39,6 +45,12 @@ const RISK_BADGE = {
   high: 'red',
 } as const;
 
+const RISK_LABEL_KEY: Record<YieldPool['risk'], TranslationKey> = {
+  low: 'features.risk.low',
+  medium: 'features.risk.medium',
+  high: 'features.risk.high',
+};
+
 export interface PoolRiskClassification {
   /** Protocol is on the audited list above. */
   audited: boolean;
@@ -58,7 +70,10 @@ export interface PoolRiskClassification {
  * and "high" on the right). Inputs are unchanged: the audited
  * list above + the pool's APY-derived risk from DefiLlama data.
  */
-function classifyPoolRisk(pool: YieldPool): PoolRiskClassification {
+function classifyPoolRisk(
+  pool: YieldPool,
+  t: Translator = createTranslator('en'),
+): PoolRiskClassification {
   // Protocol names carry suffixes ("Aave V3", "Rocket Pool"), so match
   // on the base name, not the full display string.
   const name = pool.protocol.toLowerCase();
@@ -69,8 +84,8 @@ function classifyPoolRisk(pool: YieldPool): PoolRiskClassification {
       name.startsWith(`${p}-`) ||
       name.replace(/\s+/g, '-') === p,
   );
-  const riskLabel =
-    pool.risk.charAt(0).toUpperCase() + pool.risk.slice(1);
+  const riskWord = t(RISK_LABEL_KEY[pool.risk]);
+  const riskLabel = riskWord.charAt(0).toUpperCase() + riskWord.slice(1);
   // Unaudited never reads green ("safe") — amber/neutral at best,
   // even when the APY-derived risk itself is low.
   const variant =
@@ -81,15 +96,21 @@ function classifyPoolRisk(pool: YieldPool): PoolRiskClassification {
     audited,
     risk: pool.risk,
     variant,
-    badgeLabel: `${audited ? 'Audited' : 'Unaudited'} • ${riskLabel} Risk`,
+    badgeLabel: t('features.yield.auditBadge', {
+      audit: t(audited ? 'features.yield.audited' : 'features.yield.unaudited'),
+      risk: riskLabel,
+    }),
   };
 }
 
-export function poolAuditBadge(pool: YieldPool): {
+export function poolAuditBadge(
+  pool: YieldPool,
+  t?: Translator,
+): {
   variant: PoolRiskClassification['variant'];
   label: string;
 } {
-  const c = classifyPoolRisk(pool);
+  const c = classifyPoolRisk(pool, t);
   return { variant: c.variant, label: c.badgeLabel };
 }
 
@@ -119,6 +140,7 @@ export default function YieldGrid({
   onSimulate,
 }: YieldGridProps) {
   const { formatMoneyCompact } = useSettings();
+  const { t } = useLanguage();
   const q = query.trim().toLowerCase();
   const shown = pools.filter(
     (p) =>
@@ -132,45 +154,56 @@ export default function YieldGrid({
     <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-          DeFi Yield
-          <Tooltip text="TVL (Total Value Locked) = the total funds everyone has deposited in this pool. A larger TVL usually means a busier, more liquid pool.">
+          {t('features.yield.title')}
+          <Tooltip text={t('features.yield.tooltip')}>
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
               ?
             </span>
           </Tooltip>
         </h2>
         {live ? (
-          <Badge variant="blue">Live · DefiLlama</Badge>
+          <Badge variant="blue">{t('features.yield.liveBadge')}</Badge>
         ) : (
-          <Badge variant="blue">Loading live pools…</Badge>
+          <Badge variant="blue">{t('features.yield.loadingBadge')}</Badge>
         )}
       </div>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
           {pools.length === 0
-            ? 'Loading live pools from DefiLlama…'
-            : `No pool matches “${query}”.`}
+            ? t('features.yield.loadingPools')
+            : t('features.yield.noPoolMatch', { query })}
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
-                <th className="pb-2.5 pr-2 font-semibold">Pool</th>
-                <th className="pb-2.5 pr-2 font-semibold">Chain</th>
+                <th className="pb-2.5 pr-2 font-semibold">
+                  {t('features.yield.col.pool')}
+                </th>
+                <th className="pb-2.5 pr-2 font-semibold">
+                  {t('features.chain')}
+                </th>
                 <th className="pb-2.5 pr-2 text-right font-semibold">APY</th>
                 <th className="pb-2.5 pl-4 pr-8 text-right font-semibold">TVL</th>
-                <th className="pb-2.5 pl-2 pr-4 font-semibold">Risk</th>
+                <th className="pb-2.5 pl-2 pr-4 font-semibold">
+                  {t('features.yield.col.risk')}
+                </th>
                 <th className="pb-2.5 text-right font-semibold">
-                  <span className="sr-only">Simulate</span>
+                  <span className="sr-only">
+                    {t('features.yield.simulate')}
+                  </span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {shown.map((p) => {
                 const chain = chainInfo(p.chain);
-                const cls = classifyPoolRisk(p);
+                const cls = classifyPoolRisk(p, t);
+                const riskWord = t(RISK_LABEL_KEY[cls.risk]);
+                const riskLabel =
+                  riskWord.charAt(0).toUpperCase() + riskWord.slice(1);
                 return (
                   <tr
                     key={p.id}
@@ -204,9 +237,7 @@ export default function YieldGrid({
                       {formatMoneyCompact(p.tvlUsd)}
                     </td>
                     <td className="whitespace-nowrap py-4 pl-2 pr-4">
-                      <Badge variant={cls.variant}>
-                        {cls.risk.charAt(0).toUpperCase() + cls.risk.slice(1)}
-                      </Badge>
+                      <Badge variant={cls.variant}>{riskLabel}</Badge>
                     </td>
                     <td className="py-4 text-right">
                       {onSimulate && (
@@ -218,7 +249,7 @@ export default function YieldGrid({
                           className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-slate-300 opacity-0 transition-all duration-150 hover:border-accent/50 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
                         >
                           <Calculator className="h-3.5 w-3.5 text-accent" />
-                          Simulate
+                          {t('features.yield.simulate')}
                         </button>
                       )}
                     </td>
@@ -230,7 +261,7 @@ export default function YieldGrid({
         </div>
       )}
       <p className="mt-4 text-xs text-muted">
-        Audit badge = audited protocol + APY-derived risk score — not a full audit report.
+        {t('features.yield.footnote')}
       </p>
     </section>
   );

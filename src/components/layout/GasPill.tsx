@@ -13,6 +13,8 @@ import {
   type PriceAlertCondition,
   type PriceAlertToken,
 } from '../../lib/priceAlert';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import { useSettings } from '../../lib/settings';
 import type { GasFee } from '../../types';
 
@@ -33,10 +35,13 @@ interface GasPillProps {
 
 type GasLevel = 'low' | 'medium' | 'high';
 
-const GAS_LEVEL: Record<GasLevel, { dot: string; label: string }> = {
-  low: { dot: 'bg-profit', label: 'Low' },
-  medium: { dot: 'bg-amber', label: 'Medium' },
-  high: { dot: 'bg-loss', label: 'High' },
+const GAS_LEVEL: Record<
+  GasLevel,
+  { dot: string; labelKey: TranslationKey }
+> = {
+  low: { dot: 'bg-profit', labelKey: 'layout.gas.levelLow' },
+  medium: { dot: 'bg-amber', labelKey: 'layout.gas.levelMedium' },
+  high: { dot: 'bg-loss', labelKey: 'layout.gas.levelHigh' },
 };
 
 /** Ethereum gwei → low / medium / high congestion. */
@@ -62,6 +67,7 @@ export default function GasPill({
   onPriceAlert,
   closeSignal,
 }: GasPillProps) {
+  const { t } = useLanguage();
   const { settings: appSettings, fxRates, formatMoney } = useSettings();
   const baseCurrency = appSettings.baseCurrency;
   const ethGas = gasFees.find((g) => g.chain === 'ethereum');
@@ -128,8 +134,14 @@ export default function GasPill({
       <button
         onClick={() => setGasPopoverOpen((o) => !o)}
         aria-expanded={gasPopoverOpen}
-        aria-label="Gas and price alert settings"
-        title={`Ethereum gas ${ethGas.gasPriceGwei} gwei — ${GAS_LEVEL[level].label} (${gasState}) — click to set gas / price alerts${anyAlertArmed ? ' (alert armed)' : ''}`}
+        aria-label={t('layout.gas.ariaSettings')}
+        title={`${t('layout.gas.title', {
+          gwei: ethGas.gasPriceGwei,
+          level: t(GAS_LEVEL[level].labelKey),
+          state: t(
+            gasState === 'live' ? 'layout.gas.live' : 'layout.gas.cached',
+          ),
+        })}${anyAlertArmed ? t('layout.gas.titleArmedSuffix') : ''}`}
         className={`relative flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
           gasAlert.alertActive
             ? 'border-profit/60 bg-profit/10 text-ink'
@@ -147,7 +159,7 @@ export default function GasPill({
           {ethGas.gasPriceGwei} gwei
         </b>
         <span className="hidden text-muted sm:inline">
-          · {GAS_LEVEL[level].label}
+          · {t(GAS_LEVEL[level].labelKey)}
         </span>
         {gasAlert.alertActive && (
           <BellRing className="h-3.5 w-3.5 animate-pulse text-profit" />
@@ -160,7 +172,7 @@ export default function GasPill({
         {anyAlertArmed && (
           <span
             aria-hidden="true"
-            title="An alert is armed"
+            title={t('layout.gas.alertArmedTitle')}
             className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-bg bg-accent"
           />
         )}
@@ -169,38 +181,38 @@ export default function GasPill({
       {gasPopoverOpen && (
         <>
           <button
-            aria-label="Close gas popover"
+            aria-label={t('layout.gas.closePopover')}
             onClick={() => setGasPopoverOpen(false)}
             className="fixed inset-0 z-40 cursor-default"
           />
           <div className="anim-fade absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface-solid p-4 shadow-2xl shadow-black/60">
             <div
               role="tablist"
-              aria-label="Alert type"
+              aria-label={t('layout.gas.alertTypeAria')}
               className="flex rounded-lg border border-line bg-bg p-0.5"
             >
               {(
                 [
-                  { id: 'gas', label: 'Gas Alert' },
-                  { id: 'price', label: 'Price Alert' },
+                  { id: 'gas', labelKey: 'layout.gas.gasAlert' },
+                  { id: 'price', labelKey: 'layout.gas.priceAlert' },
                 ] as const
-              ).map((t) => (
+              ).map((tab) => (
                 <button
-                  key={t.id}
+                  key={tab.id}
                   role="tab"
-                  aria-selected={alertTab === t.id}
-                  onClick={() => setAlertTab(t.id)}
+                  aria-selected={alertTab === tab.id}
+                  onClick={() => setAlertTab(tab.id)}
                   className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors duration-150 ${
-                    alertTab === t.id
+                    alertTab === tab.id
                       ? 'bg-surface-2 text-white'
                       : 'text-muted hover:text-white'
                   }`}
                 >
-                  {t.label}
-                  {t.id === 'gas' && gasAlert.settings.enabled && (
+                  {t(tab.labelKey)}
+                  {tab.id === 'gas' && gasAlert.settings.enabled && (
                     <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
                   )}
-                  {t.id === 'price' && priceAlert.armed && (
+                  {tab.id === 'price' && priceAlert.armed && (
                     <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
                   )}
                 </button>
@@ -209,14 +221,16 @@ export default function GasPill({
 
             {alertTab === 'gas' ? (
               <>
-            <p className="mt-3 text-sm font-bold text-white">Gas Alert</p>
+            <p className="mt-3 text-sm font-bold text-white">
+              {t('layout.gas.gasAlert')}
+            </p>
             <p className="mt-0.5 text-xs text-muted">
-              Notify me when ETH gas drops to target.
+              {t('layout.gas.gasAlertDesc')}
             </p>
 
             <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5">
               <span className="text-sm font-medium text-slate-200">
-                Notify me when ETH gas ≤
+                {t('layout.gas.notifyWhenGas')}
               </span>
               <span className="flex items-center gap-1">
                 <input
@@ -228,15 +242,23 @@ export default function GasPill({
                     }
                   }}
                   inputMode="numeric"
-                  aria-label="Gas alert target in gwei"
+                  aria-label={t('layout.gas.gasTargetAria')}
                   className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-center font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                 />
                 <span className="font-mono text-xs text-muted">gwei</span>
               </span>
             </div>
             <p className="mt-1.5 text-[11px] text-faint">
-              Range {GAS_ALERT_MIN}–{GAS_ALERT_MAX} gwei · current gas{' '}
-              {ethGas.gasPriceGwei} gwei ({gasState})
+              {t('layout.gas.gasRange', {
+                min: GAS_ALERT_MIN,
+                max: GAS_ALERT_MAX,
+                current: ethGas.gasPriceGwei,
+                state: t(
+                  gasState === 'live'
+                    ? 'layout.gas.live'
+                    : 'layout.gas.cached',
+                ),
+              })}
             </p>
 
             <button
@@ -251,7 +273,9 @@ export default function GasPill({
               }`}
             >
               <span>
-                {gasAlert.settings.enabled ? 'Alert on' : 'Alert off'}
+                {gasAlert.settings.enabled
+                  ? t('layout.gas.alertOn')
+                  : t('layout.gas.alertOff')}
               </span>
               <span
                 className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
@@ -269,36 +293,32 @@ export default function GasPill({
             {gasAlert.settings.enabled &&
               gasAlert.permission === 'denied' && (
                 <p className="mt-2 rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
-                  Notifications are blocked in this browser — allow
-                  notifications for this site in browser settings so alerts
-                  can appear.
+                  {t('layout.gas.gasNotifBlocked')}
                 </p>
               )}
             {gasAlert.settings.enabled &&
               gasAlert.permission === 'unsupported' && (
                 <p className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-                  This browser does not support Web Notifications — the alert
-                  only shows as a pulse on the gas pill.
+                  {t('layout.gas.gasNotifUnsupported')}
                 </p>
               )}
             <p className="mt-2 text-[11px] leading-relaxed text-faint">
-              At most 1 notification per 30 minutes per drop below target.
-              Settings are stored in this browser only.
+              {t('layout.gas.gasFootnote')}
             </p>
               </>
             ) : (
               <>
                 <p className="mt-3 text-sm font-bold text-white">
-                  Price Alert
+                  {t('layout.gas.priceAlert')}
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
-                  Notify me when a token crosses my target price.
+                  {t('layout.gas.priceAlertDesc')}
                 </p>
 
                 <div
                   className="mt-3 flex flex-wrap gap-1.5"
                   role="group"
-                  aria-label="Price alert token"
+                  aria-label={t('layout.gas.priceTokenAria')}
                 >
                   {PRICE_ALERT_TOKENS.map((token) => (
                     <button
@@ -322,8 +342,8 @@ export default function GasPill({
                   <span className="flex overflow-hidden rounded-lg border border-line">
                     {(
                       [
-                        { id: 'above', label: 'Above ≥' },
-                        { id: 'below', label: 'Below ≤' },
+                        { id: 'above', labelKey: 'layout.gas.above' },
+                        { id: 'below', labelKey: 'layout.gas.below' },
                       ] as const
                     ).map((c) => (
                       <button
@@ -340,7 +360,7 @@ export default function GasPill({
                             : 'text-muted hover:text-white'
                         }`}
                       >
-                        {c.label}
+                        {t(c.labelKey)}
                       </button>
                     ))}
                   </span>
@@ -361,8 +381,10 @@ export default function GasPill({
                         }
                       }}
                       inputMode="decimal"
-                      placeholder="Target"
-                      aria-label={`Price alert target in ${baseCurrency}`}
+                      placeholder={t('layout.gas.targetPlaceholder')}
+                      aria-label={t('layout.gas.priceTargetAria', {
+                        currency: baseCurrency,
+                      })}
                       className="w-24 rounded-lg border border-line bg-surface px-2 py-1 text-right font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                     />
                     <span className="font-mono text-xs text-muted">
@@ -372,8 +394,15 @@ export default function GasPill({
                 </div>
                 <p className="mt-1.5 text-[11px] text-faint">
                   {prices?.[priceAlert.settings.token] !== undefined
-                    ? `Current ${priceAlert.settings.token} ${formatMoney(prices[priceAlert.settings.token])} · target stored in USD`
-                    : `Waiting for live ${priceAlert.settings.token} price…`}
+                    ? t('layout.gas.currentPrice', {
+                        token: priceAlert.settings.token,
+                        price: formatMoney(
+                          prices[priceAlert.settings.token],
+                        ),
+                      })
+                    : t('layout.gas.waitingPrice', {
+                        token: priceAlert.settings.token,
+                      })}
                 </p>
 
                 <button
@@ -393,10 +422,10 @@ export default function GasPill({
                 >
                   <span>
                     {priceAlert.triggered
-                      ? 'Triggered — paused'
+                      ? t('layout.gas.triggeredPaused')
                       : priceAlert.settings.enabled
-                        ? 'Alert on'
-                        : 'Enable Alert'}
+                        ? t('layout.gas.alertOn')
+                        : t('layout.gas.enableAlert')}
                   </span>
                   <span
                     className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${
@@ -417,28 +446,23 @@ export default function GasPill({
 
                 {priceAlert.triggered && (
                   <p className="mt-2 rounded-lg border border-amber/40 bg-amber/10 px-3 py-2 text-xs text-amber">
-                    Target reached — alert paused so it does not spam.
-                    Toggle off and on, or edit the target, to re-arm.
+                    {t('layout.gas.priceTriggeredNote')}
                   </p>
                 )}
                 {priceAlert.settings.enabled &&
                   priceAlert.permission === 'denied' && (
                     <p className="mt-2 rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
-                      Notifications are blocked in this browser — the alert
-                      still shows as an in-app toast.
+                      {t('layout.gas.priceNotifBlocked')}
                     </p>
                   )}
                 {priceAlert.settings.enabled &&
                   priceAlert.permission === 'unsupported' && (
                     <p className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-                      This browser does not support Web Notifications — the
-                      alert shows as an in-app toast only.
+                      {t('layout.gas.priceNotifUnsupported')}
                     </p>
                   )}
                 <p className="mt-2 text-[11px] leading-relaxed text-faint">
-                  Checked on every live price refresh. Fires once per
-                  crossing, then pauses. Settings are stored in this
-                  browser only.
+                  {t('layout.gas.priceFootnote')}
                 </p>
               </>
             )}

@@ -83,6 +83,7 @@ import {
   shortenAddress,
 } from './lib/format';
 import { useSettings } from './lib/settings';
+import { useLanguage } from './i18n/useLanguage';
 import { findWatch } from './lib/live';
 import { PUBLIC_WALLET_ADDRESS } from './lib/publicWallet';
 import { usePrivacy } from './lib/privacy';
@@ -127,8 +128,8 @@ const COIN_NAMES: Record<string, string> = {
   ARB: 'Arbitrum',
 };
 
-const APY_INFO =
-  'APY (Annual Percentage Yield) = estimated yearly return if funds stay in the pool, including compounding. Not a guarantee — APY can change at any time.';
+/** Internal sentinel for a reverted revoke tx (display text is translated). */
+const REVOKE_REVERTED = 'Revoke transaction reverted on-chain.';
 
 interface KpiCardProps {
   label: string;
@@ -192,6 +193,7 @@ type DrawerState =
   | null;
 
 export default function App() {
+  const { t, lang } = useLanguage();
   const [view, setView] = useState<View>('overview');
   /** Page scroll container (window scrolls; main ref kept in sync). */
   const mainRef = useRef<HTMLElement>(null);
@@ -314,8 +316,8 @@ export default function App() {
     watchlist.selection.kind === 'all' && activeWallets.length > 1;
   /** Human scope label used by exports and snapshots. */
   const scopeLabel = isAggregated
-    ? `All Tracked Wallets · ${activeWallets.length} wallets`
-    : (activeWallets[0]?.label ?? 'No wallet');
+    ? t('app.scope.allWallets', { count: activeWallets.length })
+    : (activeWallets[0]?.label ?? t('app.scope.noWallet'));
   const aggregated = useAggregatedData(
     isAggregated ? activeWallets : [],
     isAggregated,
@@ -348,12 +350,21 @@ export default function App() {
     if (isConnected && wagmiAddress && lastConnectedRef.current !== wagmiAddress) {
       lastConnectedRef.current = wagmiAddress;
       showToast(
-        `Wallet connected: ${shortenAddress(wagmiAddress)}${wagmiChainId ? ` · ${chainIdToName(wagmiChainId) ?? `chain ${wagmiChainId}`}` : ''}.`,
+        wagmiChainId
+          ? t('app.toast.walletConnectedChain', {
+              address: shortenAddress(wagmiAddress),
+              chain:
+                chainIdToName(wagmiChainId) ??
+                t('app.toast.chainFallback', { id: wagmiChainId }),
+            })
+          : t('app.toast.walletConnected', {
+              address: shortenAddress(wagmiAddress),
+            }),
         'success',
       );
     }
     if (!isConnected) lastConnectedRef.current = null;
-  }, [isConnected, wagmiAddress, wagmiChainId]);
+  }, [isConnected, wagmiAddress, wagmiChainId, t]);
 
   /**
    * One-click revoke send (wagmi/viem): switch to the allowance's
@@ -428,7 +439,7 @@ export default function App() {
         rows.push({
           id: `native-${n.chain}`,
           symbol: chain.nativeSymbol,
-          name: `${chain.name} (native)`,
+          name: t('app.nativeTokenName', { chain: chain.name }),
           chain: n.chain,
           isNative: true,
           balance: Number(formatUnits(n.balance, 18)),
@@ -481,7 +492,7 @@ export default function App() {
       rows.push({
         id: `native-${b.chain}`,
         symbol,
-        name: `${chain.name} (native)`,
+        name: t('app.nativeTokenName', { chain: chain.name }),
         chain: b.chain,
         isNative: true,
         balance: Number(formatUnits(b.balance, 18)),
@@ -565,6 +576,7 @@ export default function App() {
     live.alchemyTokens,
     live.prices,
     live.changes,
+    t,
   ]);
 
   /** Null while the first wallet read is still pending. */
@@ -797,7 +809,10 @@ export default function App() {
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
     scrollToTop();
-    showToast(`Active wallet: ${shortenAddress(address)}.`, 'success');
+    showToast(
+      t('app.toast.activeWallet', { address: shortenAddress(address) }),
+      'success',
+    );
   }
 
   function handleDisconnectWallet(): void {
@@ -806,7 +821,7 @@ export default function App() {
     window.localStorage.removeItem('web3hub-wallet');
     watchlist.select({ kind: 'connected' });
     setWalletModalOpen(false);
-    showToast('Wallet disconnected.');
+    showToast(t('app.toast.walletDisconnected'));
   }
 
   /** One-click public-wallet inspection (vitalik.eth, live read-only). */
@@ -838,7 +853,9 @@ export default function App() {
       scrollToTop();
       return {
         ok: true,
-        message: `Showing ${plan.label} — already in your watchlist.`,
+        message: t('app.quickInspect.showingExisting', {
+          label: plan.label,
+        }),
       };
     }
     const added = watchlist.addEntry(address, presetLabel ?? '', ensName);
@@ -851,8 +868,13 @@ export default function App() {
     return {
       ok: true,
       message: displayName
-        ? `Inspecting ${displayName} (${shortenAddress(address)}) — live read-only portfolio loading.`
-        : `Inspecting ${shortenAddress(address)} — live read-only portfolio loading.`,
+        ? t('app.quickInspect.inspectingNamed', {
+            name: displayName,
+            address: shortenAddress(address),
+          })
+        : t('app.quickInspect.inspecting', {
+            address: shortenAddress(address),
+          }),
     };
   }
 
@@ -934,7 +956,7 @@ export default function App() {
     }
     const watch = findWatch(approval.token, approval.spender);
     if (!watch) {
-      showToast('This approval is not in the live watchlist.');
+      showToast(t('app.revoke.notInWatchlist'));
       return;
     }
     const setRow = (state: RevokeRowState) =>
@@ -956,11 +978,15 @@ export default function App() {
         chainId: neededChain as 1 | 56 | 8453 | 42161 | 137,
       });
       if (receipt.status !== 'success') {
-        throw new Error('Revoke transaction reverted on-chain.');
+        throw new Error(REVOKE_REVERTED);
       }
       setRow({ status: 'revoked', hash });
       showToast(
-        `Revoked ${approval.token} → ${approval.spender}: ${hash.slice(0, 10)}…${hash.slice(-8)}.`,
+        t('app.toast.revoked', {
+          token: approval.token,
+          spender: approval.spender,
+          hash: `${hash.slice(0, 10)}…${hash.slice(-8)}`,
+        }),
         'success',
       );
       // Re-read allowances so the revoked row drops off the list —
@@ -970,9 +996,8 @@ export default function App() {
       if (isAggregated) aggregated.refresh();
     } catch (error) {
       const msg =
-        error instanceof Error &&
-        error.message === 'Revoke transaction reverted on-chain.'
-          ? error.message
+        error instanceof Error && error.message === REVOKE_REVERTED
+          ? t('app.revoke.reverted')
           : revokeErrorMessage(error);
       setRow({ status: 'error', error: msg });
       showToast(msg);
@@ -1019,7 +1044,7 @@ export default function App() {
           rel="noreferrer"
           className="text-xs font-semibold text-accent hover:underline"
         >
-          View on {new URL(c.explorer).hostname} ↗
+          {t('app.explorer.viewOn', { host: new URL(c.explorer).hostname })}
         </a>
       </li>
     ));
@@ -1067,23 +1092,28 @@ export default function App() {
             />
             <span>
               {live.live
-                ? `Live · updated ${live.lastUpdated?.toLocaleTimeString('en-GB') ?? '—'}`
+                ? t('app.status.liveUpdated', {
+                    time:
+                      live.lastUpdated?.toLocaleTimeString(
+                        lang === 'id' ? 'id-ID' : 'en-GB',
+                      ) ?? '—',
+                  })
                 : live.pricesCached || live.gasCached
-                  ? 'Cached · stored data in use (rate-limit / offline)'
-                  : 'Waiting for first live data…'}
+                  ? t('app.status.cached')
+                  : t('app.status.waiting')}
             </span>
             {/* Manual-only mode: background polling is off. */}
             {settings.refreshInterval === 0 && live.live && (
               <span className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-muted">
-                Manual refresh
+                {t('app.status.manualRefresh')}
               </span>
             )}
             {/* Manual sync — spins and re-runs every live refresh. */}
             <button
               onClick={handleManualSync}
               disabled={syncing}
-              title="Refresh data now"
-              aria-label="Refresh data now"
+              title={t('app.status.refreshNow')}
+              aria-label={t('app.status.refreshNow')}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors duration-150 hover:border-white/15 hover:text-white disabled:opacity-70"
             >
               <RefreshCw
@@ -1124,7 +1154,7 @@ export default function App() {
                 <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,460px)]">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold tracking-wide text-muted">
-                      Total Net Worth
+                      {t('app.overview.totalNetWorth')}
                     </p>
                     {kpiLoading ? (
                       <>
@@ -1143,10 +1173,17 @@ export default function App() {
                         <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                           <span>
                             {activeWallet === null
-                              ? 'Enter a wallet to see its value'
+                              ? t('app.overview.enterWalletValue')
                               : isAggregated
-                                ? `Combined across ${activeWallets.length} wallets · ${holdingCounts.assets} assets · ${holdingCounts.chains} chains`
-                                : `${holdingCounts.assets} assets · ${holdingCounts.chains} chains`}
+                                ? t('app.overview.combinedCounts', {
+                                    wallets: activeWallets.length,
+                                    assets: holdingCounts.assets,
+                                    chains: holdingCounts.chains,
+                                  })
+                                : t('app.overview.counts', {
+                                    assets: holdingCounts.assets,
+                                    chains: holdingCounts.chains,
+                                  })}
                           </span>
                           {portfolioStats.changePct !== undefined && (
                             <span
@@ -1177,14 +1214,14 @@ export default function App() {
                       className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
                     >
                       <Share2 className="h-4 w-4 text-accent" />
-                      Export Flex Card
+                      {t('app.exportFlexCard')}
                     </button>
                     <button
                       onClick={() => setExportReportOpen(true)}
                       className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
                     >
                       <Download className="h-4 w-4 text-accent" />
-                      Export Report
+                      {t('app.overview.exportReport')}
                     </button>
                   </div>
                 </div>
@@ -1233,7 +1270,7 @@ export default function App() {
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold text-white">
-                      Holdings
+                      {t('app.holdings.title')}
                     </h2>
                     <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
                       <input
@@ -1244,7 +1281,11 @@ export default function App() {
                         }
                         className="h-4 w-4 accent-[#22D3EE]"
                       />
-                      Hide dust (&lt;{formatMoneyCompact(settings.dustThreshold || 10)})
+                      {t('app.holdings.hideDust', {
+                        amount: formatMoneyCompact(
+                          settings.dustThreshold || 10,
+                        ),
+                      })}
                     </label>
                   </div>
                   <ul className="divide-y divide-line">
@@ -1258,7 +1299,7 @@ export default function App() {
                         >
                           <button
                             onClick={() => openTokenDrawer(r)}
-                            aria-label={`View ${r.symbol} details`}
+                            aria-label={t('app.holdings.viewDetails', { symbol: r.symbol })}
                             className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 px-2 py-4 text-left"
                           >
                             <span className="flex min-w-0 items-center gap-2.5">
@@ -1302,7 +1343,10 @@ export default function App() {
                                         ))}
                                       {r.walletBreakdown.length > 3 && (
                                         <span className="inline-flex items-center rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
-                                          +{r.walletBreakdown.length - 3} more
+                                          {t('app.holdings.more', {
+                                            count:
+                                              r.walletBreakdown.length - 3,
+                                          })}
                                         </span>
                                       )}
                                     </span>
@@ -1317,7 +1361,7 @@ export default function App() {
                                   </span>
                                   <span className="block font-mono text-xs tabular-nums text-muted">
                                     {mask(
-                                      r.balance.toLocaleString('en-US', {
+                                      r.balance.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', {
                                         maximumFractionDigits: 4,
                                       }),
                                     )}{' '}
@@ -1329,7 +1373,10 @@ export default function App() {
                           {scanTarget && (
                             <ScanContractButton
                               className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
-                              title={`Scan ${r.symbol} contract on ${chain.name}`}
+                              title={t('app.holdings.scanContract', {
+                                symbol: r.symbol,
+                                chain: chain.name,
+                              })}
                               onScan={() =>
                                 handleScanContractFromAnyView(
                                   scanTarget.address,
@@ -1351,7 +1398,7 @@ export default function App() {
                 style={{ animationDelay: '80ms' }}
               >
                 <KpiCard
-                  label="24h Portfolio Change"
+                  label={t('app.kpi.change24h')}
                   value={
                     portfolioStats.changePct !== undefined
                       ? mask(formatPct(portfolioStats.changePct))
@@ -1359,42 +1406,67 @@ export default function App() {
                   }
                   sub={
                     portfolioStats.changePct !== undefined
-                      ? `≈ ${mask(formatMoney(portfolioStats.changeUsd))} in 24h`
-                      : 'Enter a wallet to see the change'
+                      ? t('app.kpi.changeIn24h', {
+                          amount: mask(
+                            formatMoney(portfolioStats.changeUsd),
+                          ),
+                        })
+                      : t('app.kpi.enterWalletChange')
                   }
                   icon={TrendingUp}
                   loading={kpiLoading}
                 />
                 <KpiCard
-                  label="Top Market APY"
+                  label={t('app.kpi.topMarketApy')}
                   value={bestPool ? `${bestPool.apy.toFixed(1)}%` : '—'}
                   sub={
                     bestPool
-                      ? `Top pool · ${formatProtocolName(bestPool.protocol)} · ${bestPool.pair} · TVL ${formatMoneyCompact(bestPool.tvlUsd)} · ${bestPool.risk.charAt(0).toUpperCase() + bestPool.risk.slice(1)} risk`
+                      ? t('app.kpi.topPool', {
+                          protocol: formatProtocolName(bestPool.protocol),
+                          pair: bestPool.pair,
+                          tvl: formatMoneyCompact(bestPool.tvlUsd),
+                          risk: t(
+                            bestPool.risk === 'low'
+                              ? 'app.riskLevel.low'
+                              : bestPool.risk === 'medium'
+                                ? 'app.riskLevel.medium'
+                                : 'app.riskLevel.high',
+                          ),
+                        })
                       : live.yields.length === 0
-                        ? 'Pool data unavailable — check connection'
-                        : 'No verified pools available'
+                        ? t('app.kpi.poolDataUnavailable')
+                        : t('app.kpi.noVerifiedPools')
                   }
                   icon={Percent}
-                  info={APY_INFO}
+                  info={t('app.apyInfo')}
                 />
                 <KpiCard
-                  label="Security Health Score"
+                  label={t('app.kpi.securityScore')}
                   value={
                     securityScore !== null ? `${securityScore}/100` : '—'
                   }
                   sub={
                     securityScore === null
                       ? activeWallet !== null
-                        ? 'Checking approvals…'
-                        : 'Enter a wallet to see your score'
+                        ? t('app.kpi.checkingApprovals')
+                        : t('app.kpi.enterWalletScore')
                       : approvalExposure !== null
-                        ? `${approvalExposure.count} active approval${approvalExposure.count === 1 ? '' : 's'} · ${mask(formatMoney(approvalExposure.atRisk))} at risk`
+                        ? t(
+                            approvalExposure.count === 1
+                              ? 'app.kpi.approvalsAtRiskOne'
+                              : 'app.kpi.approvalsAtRiskMany',
+                            {
+                              count: approvalExposure.count,
+                              amount: mask(
+                                formatMoney(approvalExposure.atRisk),
+                              ),
+                            },
+                          )
                         : securityScore >= 80
-                          ? 'Healthy — approvals verified clean'
+                          ? t('app.kpi.healthy')
                           : securityScore >= 50
-                            ? 'Fair — some risky approvals'
-                            : 'Needs attention — many risky approvals'
+                            ? t('app.kpi.fair')
+                            : t('app.kpi.needsAttention')
                   }
                   icon={ShieldCheck}
                   action={
@@ -1403,7 +1475,7 @@ export default function App() {
                         onClick={handleReviewApprovals}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent/50 hover:text-white"
                       >
-                        Review Approvals
+                        {t('app.kpi.reviewApprovals')}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     ) : undefined
@@ -1423,16 +1495,16 @@ export default function App() {
                 <section className="bento-card h-full rounded-2xl border border-line bg-surface p-5 sm:p-7">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">
-                      Live Prices
+                      {t('app.prices.title')}
                     </h2>
                     {live.prices ? (
                       live.pricesCached ? (
-                        <Badge variant="amber">Cached · DefiLlama</Badge>
+                        <Badge variant="amber">{t('app.prices.cachedSource')}</Badge>
                       ) : (
                         <Badge variant="blue">DefiLlama</Badge>
                       )
                     ) : (
-                      <Badge variant="blue">Waiting…</Badge>
+                      <Badge variant="blue">{t('app.prices.waiting')}</Badge>
                     )}
                   </div>
                   {live.prices ? (
@@ -1468,7 +1540,7 @@ export default function App() {
                                   }`}
                                 >
                                   {change !== undefined
-                                    ? `24h ${mask(formatPct(change))}`
+                                    ? t('app.prices.change24h', { change: mask(formatPct(change)) })
                                     : '—'}
                                 </span>
                               </span>
@@ -1493,13 +1565,13 @@ export default function App() {
               <SegmentedControl
                 options={
                   [
-                    { id: 'portfolio', label: 'Token Portfolio' },
-                    { id: 'yields', label: 'DeFi Yield & Risk' },
+                    { id: 'portfolio', label: t('app.crypto.tokenPortfolio') },
+                    { id: 'yields', label: t('app.crypto.yieldRisk') },
                   ] as const
                 }
                 value={cryptoTab}
                 onChange={setCryptoTab}
-                ariaLabel="Crypto workspace"
+                ariaLabel={t('app.crypto.workspaceAria')}
               />
 
               {tabLoading ? (
@@ -1538,15 +1610,15 @@ export default function App() {
               <section>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold text-white">
-                    NFT Collection
+                    {t('app.nft.title')}
                   </h2>
-                  <Badge variant="blue">Live Read-Only · Blockscout</Badge>
+                  <Badge variant="blue">{t('app.nft.liveBadge')}</Badge>
                 </div>
                 {activeWallet === null ? (
                   <PublicWalletEmptyState
                     onInspectPublic={handleInspectPublic}
                     onConnect={() => setWalletModalOpen(true)}
-                    title="NFT Hub — connect or enter a wallet address"
+                    title={t('app.nft.emptyTitle')}
                   />
                 ) : walletNfts.loading && walletNfts.data === null ? (
                   <NftGridSkeleton />
@@ -1554,15 +1626,14 @@ export default function App() {
                   walletNfts.data.nfts.length === 0 ? (
                   <div className="rounded-lg border border-line bg-surface p-6 text-center">
                     <p className="text-sm font-semibold text-white">
-                      No NFTs found for this address.
+                      {t('app.nft.noneFound')}
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      Read live from Ethereum, Base, Arbitrum, and Polygon
-                      explorers
-                      {isAggregated
-                        ? ' across all tracked wallets'
-                        : ''}
-                      .
+                      {t('app.nft.readFrom', {
+                        scope: isAggregated
+                          ? t('app.nft.acrossWallets')
+                          : '',
+                      })}
                     </p>
                   </div>
                 ) : (
@@ -1575,25 +1646,30 @@ export default function App() {
                 {activeWallet !== null && walletNfts.data !== null && (
                   <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted">
                     <p>
-                      Real NFTs read live on-chain
-                      {walletNfts.data.totalFetched >
-                      walletNfts.data.nfts.length
-                        ? ` — showing ${walletNfts.data.nfts.length} of ${walletNfts.data.totalFetched} fetched`
-                        : ''}
-                      . Click a card for contract, token ID, and traits.
+                      {t('app.nft.realNote', {
+                        showing:
+                          walletNfts.data.totalFetched >
+                          walletNfts.data.nfts.length
+                            ? t('app.nft.showing', {
+                                shown: walletNfts.data.nfts.length,
+                                total: walletNfts.data.totalFetched,
+                              })
+                            : '',
+                      })}
                     </p>
                     {walletNfts.data.errors.map((e) => (
                       <p key={e.chain}>
-                        {chainInfo(e.chain).name} NFTs could not be loaded
-                        right now ({e.message}) — other chains are
-                        unaffected.
+                        {t('app.nft.chainLoadError', {
+                          chain: chainInfo(e.chain).name,
+                          message: e.message,
+                        })}
                       </p>
                     ))}
                     {walletNfts.data.unavailable.map((chain) => (
                       <p key={chain}>
-                        {chainInfo(chain).name} has no free public NFT API,
-                        so {chainInfo(chain).name} NFTs are not listed
-                        here — check the explorer for the full collection.
+                        {t('app.nft.chainUnavailable', {
+                          chain: chainInfo(chain).name,
+                        })}
                       </p>
                     ))}
                   </div>
@@ -1608,14 +1684,14 @@ export default function App() {
               <SegmentedControl
                 options={
                   [
-                    { id: 'scan', label: 'Contract Scan' },
-                    { id: 'allowances', label: 'Allowances' },
-                    { id: 'decoder', label: 'Pre-Flight Tx Decoder' },
+                    { id: 'scan', label: t('app.security.contractScan') },
+                    { id: 'allowances', label: t('app.security.allowances') },
+                    { id: 'decoder', label: t('app.security.decoder') },
                   ] as const
                 }
                 value={securityTab}
                 onChange={setSecurityTab}
-                ariaLabel="Security tools"
+                ariaLabel={t('app.security.toolsAria')}
               />
 
               {securityTab === 'scan' && (
@@ -1643,7 +1719,7 @@ export default function App() {
                   <PublicWalletEmptyState
                     onInspectPublic={handleInspectPublic}
                     onConnect={() => setWalletModalOpen(true)}
-                    title="Approval Checker — explore without a wallet"
+                    title={t('app.security.approvalCheckerTitle')}
                   />
                 ))}
 
@@ -1657,7 +1733,7 @@ export default function App() {
                 <PublicWalletEmptyState
                   onInspectPublic={handleInspectPublic}
                   onConnect={() => setWalletModalOpen(true)}
-                  title="Activity Log — connect or enter a wallet address"
+                  title={t('app.activity.emptyTitle')}
                 />
               ) : (
                 <>
@@ -1671,10 +1747,10 @@ export default function App() {
                   />
               <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
               <h2 className="mb-1 text-base font-semibold text-white">
-                History in Explorer
+                {t('app.activity.historyTitle')}
               </h2>
               <p className="mb-2 text-sm text-muted">
-                The full history of this address lives in each chain's explorer.
+                {t('app.activity.historyBody')}
               </p>
               {isAggregated ? (
                   <div className="space-y-5">
@@ -1793,7 +1869,7 @@ export default function App() {
               ? `${formatProtocolName(drawer.pool.protocol)} — ${drawer.pool.pair}`
               : drawer?.kind === 'nft'
                 ? drawer.nft.title
-                : 'Detail'
+                : t('app.drawer.detail')
         }
       >
         {drawer?.kind === 'token' && (
@@ -1814,7 +1890,7 @@ export default function App() {
           <div className="space-y-4 text-sm">
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Chain</dt>
+                <dt className="text-muted">{t('app.drawer.chain')}</dt>
                 <dd className="font-medium text-white">
                   {chainInfo(drawer.pool.chain).name}
                 </dd>
@@ -1832,35 +1908,49 @@ export default function App() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Risk</dt>
+                <dt className="text-muted">{t('app.drawer.risk')}</dt>
                 <dd className="font-medium capitalize text-white">
-                  {drawer.pool.risk}
+                  {t(
+                    drawer.pool.risk === 'low'
+                      ? 'app.riskLevel.low'
+                      : drawer.pool.risk === 'medium'
+                        ? 'app.riskLevel.medium'
+                        : 'app.riskLevel.high',
+                  )}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Category</dt>
+                <dt className="text-muted">{t('app.drawer.category')}</dt>
                 <dd className="font-medium capitalize text-white">
-                  {drawer.pool.category}
+                  {t(
+                    drawer.pool.category === 'lending'
+                      ? 'app.category.lending'
+                      : drawer.pool.category === 'lp'
+                        ? 'app.category.lp'
+                        : drawer.pool.category === 'staking'
+                          ? 'app.category.staking'
+                          : 'app.category.vault',
+                  )}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">Audit</dt>
+                <dt className="text-muted">{t('app.drawer.audit')}</dt>
                 <dd>
-                  <Badge variant={poolAuditBadge(drawer.pool).variant}>
-                    {poolAuditBadge(drawer.pool).label}
+                  <Badge variant={poolAuditBadge(drawer.pool, t).variant}>
+                    {poolAuditBadge(drawer.pool, t).label}
                   </Badge>
                 </dd>
               </div>
             </dl>
             <p className="leading-relaxed text-slate-300">
-              Audit summary: the badge above combines a list of major audited protocols + an APY-derived risk score — not a full audit report. High APY usually means higher risk. Always check the protocol's official audit before depositing.
+              {t('app.drawer.auditSummary')}
             </p>
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <label
                 htmlFor="drawer-deposit-amount"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
               >
-                Stake simulation (not a transaction)
+                {t('app.drawer.stakeSimulation')}
               </label>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm text-muted">$</span>
@@ -1871,7 +1961,7 @@ export default function App() {
                     setPoolSimAmount(e.target.value.replace(/[^0-9.]/g, ''))
                   }
                   inputMode="decimal"
-                  aria-label="Deposit amount in USD"
+                  aria-label={t('app.drawer.depositAmountAria')}
                   className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
                 />
                 <select
@@ -1879,17 +1969,17 @@ export default function App() {
                   onChange={(e) =>
                     setPoolSimMonths(Number.parseInt(e.target.value, 10))
                   }
-                  aria-label="Simulation duration"
+                  aria-label={t('app.drawer.simulationDurationAria')}
                   className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
                 >
-                  <option value={1}>1 month</option>
-                  <option value={3}>3 months</option>
-                  <option value={6}>6 months</option>
-                  <option value={12}>1 year</option>
+                  <option value={1}>{t('app.drawer.oneMonth')}</option>
+                  <option value={3}>{t('app.drawer.threeMonths')}</option>
+                  <option value={6}>{t('app.drawer.sixMonths')}</option>
+                  <option value={12}>{t('app.drawer.oneYear')}</option>
                 </select>
               </div>
               <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
-                Estimated return:{' '}
+                {t('app.drawer.estimatedReturn')}{' '}
                 {Number.parseFloat(poolSimAmount) > 0 ? (
                   <b className="text-profit">
                     {formatMoney(
@@ -1902,7 +1992,7 @@ export default function App() {
                 ) : (
                   '—'
                 )}{' '}
-                · APY may change
+                {t('app.drawer.apyMayChange')}
               </p>
             </div>
           </div>
@@ -1919,23 +2009,22 @@ export default function App() {
                 />
               ) : (
                 <span className="px-4 text-center text-xs text-muted">
-                  No artwork in this token’s metadata
+                  {t('app.drawer.noArtwork')}
                 </span>
               )}
             </div>
             <p className="leading-relaxed text-slate-300">
-              Real NFT read live on-chain via Blockscout. Floor price is
-              not available from this API.
+              {t('app.drawer.nftNote')}
             </p>
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Collection</dt>
+                <dt className="text-muted">{t('app.drawer.collection')}</dt>
                 <dd className="font-medium text-white">
                   {drawer.nft.collection}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Chain</dt>
+                <dt className="text-muted">{t('app.drawer.chain')}</dt>
                 <dd className="font-medium text-white">
                   {chainInfo(drawer.nft.chain).name}
                 </dd>
@@ -1944,7 +2033,7 @@ export default function App() {
                 drawer.nft.walletAddress &&
                 drawer.nft.walletLabel && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted">Owner</dt>
+                    <dt className="text-muted">{t('app.drawer.owner')}</dt>
                     <dd className="font-medium text-white">
                       {drawer.nft.walletLabel} ·{' '}
                       {shortenAddress(drawer.nft.walletAddress)}
@@ -1952,19 +2041,19 @@ export default function App() {
                   </div>
                 )}
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Token ID</dt>
+                <dt className="text-muted">{t('app.drawer.tokenId')}</dt>
                 <dd className="max-w-[60%] truncate font-mono text-white">
                   #{drawer.nft.tokenId}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Token type</dt>
+                <dt className="text-muted">{t('app.drawer.tokenType')}</dt>
                 <dd className="font-mono text-white">
                   {drawer.nft.tokenType}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">Contract</dt>
+                <dt className="text-muted">{t('app.drawer.contract')}</dt>
                 <dd>
                   <a
                     href={`${chainInfo(drawer.nft.chain).explorer}/token/${drawer.nft.contractAddress}?a=${drawer.nft.tokenId}`}
@@ -1978,7 +2067,7 @@ export default function App() {
               </div>
               {drawer.nft.traits.length > 0 && (
                 <div>
-                  <dt className="mb-1.5 text-muted">Traits</dt>
+                  <dt className="mb-1.5 text-muted">{t('app.drawer.traits')}</dt>
                   <dd className="space-y-1.5">
                     {drawer.nft.traits.map((t) => (
                       <p

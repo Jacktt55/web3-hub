@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { chainInfo } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
 import { shortenAddress } from '../../lib/format';
 import type { LiveNft } from '../../types';
 import SkeletonNftCard from '../../components/ui/SkeletonNftCard';
@@ -66,6 +67,7 @@ function NftCard({
   showWalletBadge: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const { t } = useLanguage();
   const chain = chainInfo(nft.chain);
   return (
     <button
@@ -85,7 +87,7 @@ function NftCard({
           <span className="flex flex-col items-center gap-2 px-3 text-center">
             <ImageIcon className="h-10 w-10 text-muted" />
             <span className="text-[11px] text-muted">
-              No artwork in metadata
+              {t('features.nft.noArtwork')}
             </span>
           </span>
         )}

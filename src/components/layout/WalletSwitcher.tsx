@@ -10,6 +10,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import { shortenAddress } from '../../lib/format';
 import { resolveAddressInput } from '../../lib/ens';
 import type {
@@ -57,6 +58,7 @@ export default function WalletSwitcher({
   onOpenWalletModal,
   onOpenSettings,
 }: WalletSwitcherProps & { closeSignal?: unknown }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [newAddress, setNewAddress] = useState('');
   const [newLabel, setNewLabel] = useState('');
@@ -108,18 +110,25 @@ export default function WalletSwitcher({
       : undefined;
   const pillLabel =
     selection.kind === 'all'
-      ? 'All Tracked Wallets'
+      ? t('layout.switcher.allTracked')
       : selectedEntry
         ? selectedEntry.label
         : connectedAddress
-          ? (entryForAddr(connectedAddress)?.label ?? 'Connected Wallet')
+          ? (entryForAddr(connectedAddress)?.label ??
+            t('layout.switcher.connectedWallet'))
           : manualAddress
-            ? (entryForAddr(manualAddress)?.label ?? 'Manual Wallet')
-            : 'Connect Wallet';
+            ? (entryForAddr(manualAddress)?.label ??
+              t('layout.switcher.manualWallet'))
+            : t('layout.connectWallet');
 
   const rawPillAddress =
     selection.kind === 'all'
-      ? `${totalWallets} wallet${totalWallets === 1 ? '' : 's'}`
+      ? t(
+          totalWallets === 1
+            ? 'layout.switcher.walletCountOne'
+            : 'layout.switcher.walletCountMany',
+          { count: totalWallets },
+        )
       : selectedEntry
         ? shortenAddress(selectedEntry.address)
         : connectedAddress
@@ -155,7 +164,7 @@ export default function WalletSwitcher({
       return;
     }
     setAddError('');
-    setAddOk(`"${res.entry.label}" added to watchlist.`);
+    setAddOk(t('layout.addedToWatchlist', { label: res.entry.label }));
     setNewAddress('');
     setNewLabel('');
   }
@@ -171,7 +180,7 @@ export default function WalletSwitcher({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="true"
         aria-expanded={open}
-        title="Switch active wallet — connected, watchlist, or all wallets"
+        title={t('layout.switcher.switchTitle')}
         className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface py-1.5 pl-3 pr-2.5 font-mono text-xs text-slate-200 transition-colors hover:border-accent/50"
       >
         {selection.kind === 'all' ? (
@@ -193,15 +202,17 @@ export default function WalletSwitcher({
       {open && (
         <>
           <button
-            aria-label="Close wallet picker"
+            aria-label={t('layout.switcher.closePicker')}
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-black/40"
           />
           <div className="anim-fade absolute right-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
             <div className="border-b border-line px-4 py-3">
-              <p className="text-sm font-bold text-white">Active wallet</p>
+              <p className="text-sm font-bold text-white">
+                {t('layout.switcher.activeWallet')}
+              </p>
               <p className="text-xs text-muted">
-                Switch data source — every view follows this choice.
+                {t('layout.switcher.activeWalletHint')}
               </p>
             </div>
 
@@ -220,17 +231,22 @@ export default function WalletSwitcher({
                   <Layers className="h-4 w-4 shrink-0 text-accent-2" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">
-                      All Tracked Wallets · {totalWallets} wallet
-                      {totalWallets === 1 ? '' : 's'}
+                      {t(
+                        totalWallets === 1
+                          ? 'layout.switcher.allTrackedCountOne'
+                          : 'layout.switcher.allTrackedCountMany',
+                        { count: totalWallets },
+                      )}
                       {isActive('all') && (
                         <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
-                          active
+                          {t('layout.switcher.active')}
                         </span>
                       )}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      Combined across {totalWallets} wallets — Net Worth,
-                      tokens, and approvals merged
+                      {t('layout.switcher.combinedDesc', {
+                        count: totalWallets,
+                      })}
                     </span>
                   </span>
                   {isActive('all') && (
@@ -253,10 +269,10 @@ export default function WalletSwitcher({
                   <Wallet className="h-4 w-4 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">
-                      Connected Wallet
+                      {t('layout.switcher.connectedWallet')}
                       {isActive('connected') && (
                         <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
-                          active
+                          {t('layout.switcher.active')}
                         </span>
                       )}
                     </span>
@@ -279,10 +295,10 @@ export default function WalletSwitcher({
                   <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">
-                      Connect browser wallet…
+                      {t('layout.switcher.connectBrowserWallet')}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      MetaMask / wallet browser via wagmi
+                      {t('layout.switcher.metaMaskHint')}
                     </span>
                   </span>
                 </button>
@@ -292,7 +308,9 @@ export default function WalletSwitcher({
               {entries.length > 0 && (
                 <>
                   <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Watchlist · {entries.length}
+                    {t('layout.switcher.watchlistCount', {
+                      count: entries.length,
+                    })}
                   </p>
                   {entries.map((e) => {
                     const active = isActive('entry', e.id);
@@ -330,7 +348,7 @@ export default function WalletSwitcher({
                                       setRenamingId(null);
                                   }}
                                   onBlur={() => commitRename(e.id)}
-                                  aria-label="New name"
+                                  aria-label={t('layout.switcher.newNameAria')}
                                   className="w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-ink focus:border-accent focus:outline-none"
                                 />
                               </span>
@@ -339,7 +357,7 @@ export default function WalletSwitcher({
                                 {e.label}
                                 {active && (
                                   <span className="ml-2 text-[10px] font-bold uppercase text-accent-2">
-                                    active
+                                    {t('layout.switcher.active')}
                                   </span>
                                 )}
                               </span>
@@ -360,16 +378,24 @@ export default function WalletSwitcher({
                               setRenameValue(e.label);
                               setRenamingId(e.id);
                             }}
-                            title={`Rename "${e.label}"`}
-                            aria-label={`Rename ${e.label}`}
+                            title={t('layout.switcher.renameTitle', {
+                              label: e.label,
+                            })}
+                            aria-label={t('layout.switcher.renameAria', {
+                              label: e.label,
+                            })}
                             className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => onRemove(e.id)}
-                            title={`Remove "${e.label}" from watchlist`}
-                            aria-label={`Remove ${e.label}`}
+                            title={t('layout.removeFromWatchlistTitle', {
+                              label: e.label,
+                            })}
+                            aria-label={t('layout.removeAria', {
+                              label: e.label,
+                            })}
                             className="rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -384,7 +410,7 @@ export default function WalletSwitcher({
               {/* Quick add form */}
               <div className="mt-2 border-t border-line px-3 pb-1 pt-3">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Add to watchlist
+                  {t('layout.switcher.addToWatchlist')}
                 </p>
                 <div className="space-y-2">
                   <input
@@ -400,8 +426,8 @@ export default function WalletSwitcher({
                     }}
                     type="text"
                     spellCheck={false}
-                    placeholder="0x… address or name.eth"
-                    aria-label="New EVM address"
+                    placeholder={t('layout.addressPlaceholder')}
+                    aria-label={t('layout.switcher.newAddressAria')}
                     className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                   <div className="flex gap-2">
@@ -417,8 +443,8 @@ export default function WalletSwitcher({
                       }}
                       type="text"
                       spellCheck={false}
-                      placeholder="Label, e.g. Whale Watch"
-                      aria-label="Address label"
+                      placeholder={t('layout.switcher.labelPlaceholder')}
+                      aria-label={t('layout.addressLabelAria')}
                       className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                     />
                     <button
@@ -426,7 +452,7 @@ export default function WalletSwitcher({
                       className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      {resolving ? 'Resolving…' : 'Add'}
+                      {resolving ? t('layout.resolving') : t('layout.add')}
                     </button>
                   </div>
                   {addError !== '' && (
@@ -451,7 +477,7 @@ export default function WalletSwitcher({
               className="flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-xs font-semibold text-accent transition-colors hover:bg-surface-2"
             >
               <Plus className="h-3.5 w-3.5" />
-              Watch / Add Address
+              {t('layout.switcher.watchAddAddress')}
             </button>
 
             {/* Manage Watchlist — opens the Settings drawer. */}
@@ -463,7 +489,7 @@ export default function WalletSwitcher({
               className="flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-surface-2 hover:text-white"
             >
               <Settings className="h-3.5 w-3.5" />
-              Manage Watchlist
+              {t('layout.switcher.manageWatchlist')}
             </button>
 
             <div className="flex items-center justify-between border-t border-line px-4 py-2.5">
@@ -474,11 +500,11 @@ export default function WalletSwitcher({
                 }}
                 className="text-xs font-semibold text-accent hover:underline"
               >
-                Open Connect Wallet…
+                {t('layout.switcher.openConnectWallet')}
               </button>
               <button
                 onClick={() => setOpen(false)}
-                aria-label="Close"
+                aria-label={t('common.close')}
                 className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-white"
               >
                 <X className="h-4 w-4" />

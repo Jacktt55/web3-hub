@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import Portal from '../ui/Portal';
 
 interface DetailDrawerProps {
@@ -19,6 +20,7 @@ export default function DetailDrawer({
   children,
   size = 'md',
 }: DetailDrawerProps) {
+  const { t } = useLanguage();
   // Esc closes the drawer (backdrop click already does). Capture
   // phase so it fires reliably even if a child control stops
   // keydown propagation — this covers every drawer built on this
@@ -37,7 +39,7 @@ export default function DetailDrawer({
     <Portal>
     <div className="anim-fade fixed inset-0 z-50" role="dialog" aria-modal="true">
       <button
-        aria-label="Close panel"
+        aria-label={t('layout.drawer.closePanel')}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -48,7 +50,7 @@ export default function DetailDrawer({
           <h2 className="truncate text-base font-bold text-white">{title}</h2>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />

@@ -11,6 +11,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
+import { TRANSLATIONS } from '../../i18n/translations';
 import { VIEWS } from '../../lib/router';
 import { isAddress, shortenAddress } from '../../lib/format';
 import { isEnsName, resolveAddressInput } from '../../lib/ens';
@@ -62,6 +64,7 @@ export default function CommandPalette({
   onOpenSettings,
   onOpenExportReport,
 }: CommandPaletteProps) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,16 +94,16 @@ export default function CommandPalette({
   // inspect action, same as a pasted 0x address. State is only
   // written from the async callback; "busy" is derived.
   useEffect(() => {
-    const t = query.trim();
-    if (!open || !isEnsName(t)) return;
+    const trimmed = query.trim();
+    if (!open || !isEnsName(trimmed)) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void resolveAddressInput(t).then((res) => {
+      void resolveAddressInput(trimmed).then((res) => {
         if (cancelled) return;
         setEnsState(
           res.ok && res.ensName
-            ? { inputKey: t.toLowerCase(), name: res.ensName, address: res.address }
-            : { inputKey: t.toLowerCase(), name: '', address: '' as Address },
+            ? { inputKey: trimmed.toLowerCase(), name: res.ensName, address: res.address }
+            : { inputKey: trimmed.toLowerCase(), name: '', address: '' as Address },
         );
       });
     }, 500);
@@ -123,17 +126,16 @@ export default function CommandPalette({
       });
     }
     for (const v of VIEWS) {
+      const label = t(v.labelKey);
+      const hint = t(v.descriptionKey);
       if (
         q === '' ||
-        v.label.toLowerCase().includes(q) ||
-        v.description.toLowerCase().includes(q)
+        label.toLowerCase().includes(q) ||
+        hint.toLowerCase().includes(q) ||
+        TRANSLATIONS.en[v.labelKey].toLowerCase().includes(q) ||
+        TRANSLATIONS.en[v.descriptionKey].toLowerCase().includes(q)
       ) {
-        out.push({
-          kind: 'view',
-          view: v.id,
-          label: v.label,
-          hint: v.description,
-        });
+        out.push({ kind: 'view', view: v.id, label, hint });
       }
     }
     // Settings action — matches "settings" / "preferences" / empty query.
@@ -141,13 +143,15 @@ export default function CommandPalette({
       q === '' ||
       'settings'.includes(q) ||
       'preferences'.includes(q) ||
-      'options'.includes(q)
+      'options'.includes(q) ||
+      'pengaturan'.includes(q) ||
+      'preferensi'.includes(q)
     ) {
       out.push({
         kind: 'action',
         id: 'settings',
-        label: 'Open Settings',
-        hint: 'Preferences — currency, refresh, RPC, watchlist',
+        label: t('layout.palette.openSettings'),
+        hint: t('layout.palette.openSettingsHint'),
       });
     }
     // Export report action — matches "export" / "report" / "download" / empty query.
@@ -156,17 +160,21 @@ export default function CommandPalette({
       'export'.includes(q) ||
       'report'.includes(q) ||
       'download'.includes(q) ||
-      'portfolio'.includes(q)
+      'portfolio'.includes(q) ||
+      'ekspor'.includes(q) ||
+      'laporan'.includes(q) ||
+      'unduh'.includes(q) ||
+      'portofolio'.includes(q)
     ) {
       out.push({
         kind: 'action',
         id: 'export-report',
-        label: 'Export Portfolio Report',
-        hint: 'Holdings & activity CSV, JSON backup, snapshots',
+        label: t('layout.palette.exportReport'),
+        hint: t('layout.palette.exportReportHint'),
       });
     }
     return out;
-  }, [query, ensHit]);
+  }, [query, ensHit, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -199,10 +207,10 @@ export default function CommandPalette({
       className="anim-fade fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Quick commands"
+      aria-label={t('layout.palette.quickCommands')}
     >
       <button
-        aria-label="Close"
+        aria-label={t('common.close')}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -234,8 +242,8 @@ export default function CommandPalette({
             }}
             type="text"
             spellCheck={false}
-            placeholder="Go to a page, paste a 0x address, or type name.eth…"
-            aria-label="Quick commands"
+            placeholder={t('layout.palette.placeholder')}
+            aria-label={t('layout.palette.quickCommands')}
             className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
           />
           <kbd className="rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
@@ -247,11 +255,13 @@ export default function CommandPalette({
           ref={listRef}
           className="max-h-[50vh] overflow-y-auto p-2"
           role="listbox"
-          aria-label="Results"
+          aria-label={t('layout.palette.results')}
         >
           {items.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted">
-              {ensBusy ? 'Resolving ENS name on Ethereum mainnet…' : 'No matches — type a page name, paste a 0x address, or type an ENS name like vitalik.eth.'}
+              {ensBusy
+                ? t('layout.palette.resolvingEns')
+                : t('layout.palette.noMatches')}
             </p>
           )}
           {items.map((item, i) => {
@@ -272,13 +282,14 @@ export default function CommandPalette({
                   <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">
-                      Inspect{' '}
-                      {item.ensName
-                        ? `${item.ensName} (${shortenAddress(item.address)})`
-                        : shortenAddress(item.address)}
+                      {t('layout.palette.inspectTarget', {
+                        target: item.ensName
+                          ? `${item.ensName} (${shortenAddress(item.address)})`
+                          : shortenAddress(item.address),
+                      })}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      Open this address's portfolio in Overview
+                      {t('layout.palette.inspectHint')}
                     </span>
                   </span>
                   <span className="ml-auto shrink-0 font-mono text-xs text-muted">
@@ -327,19 +338,19 @@ export default function CommandPalette({
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               ↓
             </kbd>{' '}
-            select
+            {t('layout.palette.select')}
           </span>
           <span>
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               Enter
             </kbd>{' '}
-            open
+            {t('layout.palette.open')}
           </span>
           <span>
             <kbd className="rounded border border-line bg-bg px-1 py-0.5 font-mono">
               Esc
             </kbd>{' '}
-            close
+            {t('layout.palette.close')}
           </span>
         </div>
       </div>

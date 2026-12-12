@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Settings } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import { usePrivacy } from '../../lib/privacy';
 import { getViewMeta } from '../../lib/router';
 import type { GasFee, View } from '../../types';
@@ -64,13 +65,14 @@ export default function Topbar({
 }: TopbarProps) {
   const meta = getViewMeta(view);
   const { privateMode, togglePrivacy } = usePrivacy();
+  const { lang, setLang, t } = useLanguage();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-14 items-center gap-2 sm:gap-3">
           <h1 className="min-w-0 shrink truncate text-base font-semibold text-white md:w-36 md:shrink-0">
-            {meta.label}
+            {t(meta.labelKey)}
           </h1>
 
           {/* Centered quick-inspect search — md+ inline in the bar. */}
@@ -95,16 +97,42 @@ export default function Topbar({
               />
             </div>
 
+            {/* Language toggle — compact EN | ID pill, shrink-0 so
+                the centered search keeps its min width. */}
+            <div
+              role="group"
+              aria-label={t('common.language')}
+              title={t('layout.topbar.switchLanguage')}
+              className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl border border-line bg-surface p-0.5"
+            >
+              {(['en', 'id'] as const).map((code) => (
+                <button
+                  key={code}
+                  onClick={() => setLang(code)}
+                  aria-pressed={lang === code}
+                  className={`min-h-9 shrink-0 rounded-lg px-2 text-[11px] font-bold uppercase tracking-wide transition-colors duration-150 ${
+                    lang === code
+                      ? 'bg-accent/15 text-accent'
+                      : 'text-muted hover:text-white'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+
             {/* Privacy mode toggle — masks all fiat/token balances. */}
             <button
               onClick={togglePrivacy}
               title={
                 privateMode
-                  ? 'Privacy mode on — click to show balances'
-                  : 'Privacy mode — click to hide balances'
+                  ? t('layout.topbar.privacyOnTitle')
+                  : t('layout.topbar.privacyOffTitle')
               }
               aria-label={
-                privateMode ? 'Turn off privacy mode' : 'Toggle privacy mode'
+                privateMode
+                  ? t('layout.topbar.privacyTurnOff')
+                  : t('layout.topbar.privacyToggle')
               }
               aria-pressed={privateMode}
               className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border p-2 transition-colors duration-150 ${
@@ -123,8 +151,8 @@ export default function Topbar({
             {/* Settings gear — next to the Privacy toggle, on mobile too. */}
             <button
               onClick={onOpenSettings}
-              title="Settings"
-              aria-label="Open settings"
+              title={t('layout.topbar.settings')}
+              aria-label={t('layout.topbar.openSettings')}
               className="flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
             >
               <Settings className="h-4 w-4" />

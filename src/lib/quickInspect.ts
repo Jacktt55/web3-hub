@@ -7,6 +7,8 @@
  * an already-saved address still works when the watchlist is full.
  */
 
+import { translateStored } from '../i18n/translations';
+
 export interface QuickInspectEntryRef {
   id: string;
   address: string;
@@ -36,7 +38,7 @@ export function planQuickInspect(
   if (entries.length >= maxEntries) {
     return {
       kind: 'error',
-      error: `Watchlist is full — max ${maxEntries} addresses. Remove one in Settings to inspect a new address.`,
+      error: translateStored('lib.quickInspect.full', { max: maxEntries }),
     };
   }
   return { kind: 'add' };

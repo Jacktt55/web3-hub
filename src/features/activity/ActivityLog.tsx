@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { chainInfo } from '../../data';
-import {
-  historySourceLabel,
-  type ActivityResult,
-} from '../../lib/blockscout';
+import type { ActivityResult } from '../../lib/blockscout';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import { buildActivityValue } from '../../lib/activityValue';
 import { formatDateTime, shortenAddress, timeAgo } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
@@ -20,26 +19,36 @@ import SegmentedControl from '../../components/ui/SegmentedControl';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
 const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'transfer', label: 'Transfer' },
-  { id: 'swap', label: 'Swap' },
-  { id: 'approve', label: 'Approve' },
-  { id: 'revoke', label: 'Revoke' },
-  { id: 'mint', label: 'Mint' },
-  { id: 'stake', label: 'Stake' },
-  { id: 'contract', label: 'Contract Call' },
-] as const;
+  { id: 'all', labelKey: 'common.all' },
+  { id: 'transfer', labelKey: 'features.activity.kind.transfer' },
+  { id: 'swap', labelKey: 'features.activity.kind.swap' },
+  { id: 'approve', labelKey: 'features.activity.kind.approve' },
+  { id: 'revoke', labelKey: 'features.activity.kind.revoke' },
+  { id: 'mint', labelKey: 'features.activity.kind.mint' },
+  { id: 'stake', labelKey: 'features.activity.kind.stake' },
+  { id: 'contract', labelKey: 'features.activity.kind.contract' },
+] as const satisfies readonly { id: string; labelKey: TranslationKey }[];
 
 type FilterId = (typeof FILTERS)[number]['id'];
 
-const KIND_LABEL: Record<LiveTxKind, string> = {
-  transfer: 'Transfer',
-  swap: 'Swap',
-  approve: 'Approve',
-  revoke: 'Revoke',
-  mint: 'Mint',
-  stake: 'Stake',
-  contract: 'Contract Call',
+const KIND_LABEL_KEY: Record<LiveTxKind, TranslationKey> = {
+  transfer: 'features.activity.kind.transfer',
+  swap: 'features.activity.kind.swap',
+  approve: 'features.activity.kind.approve',
+  revoke: 'features.activity.kind.revoke',
+  mint: 'features.activity.kind.mint',
+  stake: 'features.activity.kind.stake',
+  contract: 'features.activity.kind.contract',
+};
+
+/** History-source badge keys (lib/blockscout only exposes the enum). */
+const SOURCE_LABEL_KEY: Record<
+  NonNullable<ActivityResult['source']>,
+  TranslationKey
+> = {
+  blockscout: 'features.activity.sourceBlockscout',
+  alchemy: 'features.activity.sourceAlchemy',
+  'alchemy+blockscout': 'features.activity.sourceBoth',
 };
 
 const STATUS_DOT = {
@@ -48,11 +57,11 @@ const STATUS_DOT = {
   failed: 'bg-loss',
 } as const;
 
-const STATUS_LABEL = {
-  success: 'Succeeded',
-  pending: 'Pending',
-  failed: 'Failed',
-} as const;
+const STATUS_LABEL_KEY = {
+  success: 'features.activity.status.success',
+  pending: 'features.activity.status.pending',
+  failed: 'features.activity.status.failed',
+} as const satisfies Record<string, TranslationKey>;
 
 interface ActivityLogProps {
   /** Live activity state from useWalletActivity (null = not fetched yet). */
@@ -83,30 +92,105 @@ export default function ActivityLog({
   onScanContract,
 }: ActivityLogProps) {
   const [filter, setFilter] = useState<FilterId>('all');
+  const { t } = useLanguage();
   const { mask } = usePrivacy();
   const { formatMoney } = useSettings();
 
   const txs = activity?.txs ?? [];
   const shown =
-    filter === 'all' ? txs : txs.filter((t) => t.kind === filter);
+    filter === 'all' ? txs : txs.filter((tx) => tx.kind === filter);
+
+  /**
+   * lib/activityValue composes the value line with English fragments
+   * ("Approve unlimited X", "· token amount unavailable", "+2 more").
+   * Map those known fragments through t() here — amounts, symbols
+   * and signs pass through untouched, and the English keys reproduce
+   * the original line exactly.
+   */
+  function localizeValueLine(line: string): string {
+    if (line === 'Token amount unavailable') {
+      return t('features.activity.value.tokenAmountUnavailable');
+    }
+    let out = line.replace(
+      ' · token amount unavailable',
+      t('features.activity.value.tokenAmountUnavailableSuffix'),
+    );
+    out = out.replace(/ · \+(\d+) more(?= ·|$)/, (_m, count: string) =>
+      t('features.activity.value.moreSuffix', { count }),
+    );
+    const approveUnlimited = /^Approve unlimited (.+)$/.exec(out);
+    if (approveUnlimited) {
+      return t('features.activity.value.approveUnlimited', {
+        label: approveUnlimited[1],
+      });
+    }
+    const approveAll = /^Approve all (.+)$/.exec(out);
+    if (approveAll) {
+      return t('features.activity.value.approveAll', {
+        label: approveAll[1],
+      });
+    }
+    const revokeAll = /^Revoke all (.+)$/.exec(out);
+    if (revokeAll) {
+      return t('features.activity.value.revokeAll', {
+        label: revokeAll[1],
+      });
+    }
+    const approve = /^Approve (.+)$/.exec(out);
+    if (approve) {
+      return t('features.activity.value.approve', { rest: approve[1] });
+    }
+    const revoke = /^Revoke (.+)$/.exec(out);
+    if (revoke) {
+      return t('features.activity.value.revoke', { rest: revoke[1] });
+    }
+    return out;
+  }
 
   function valueLine(tx: LiveTx): string {
-    return buildActivityValue(
-      tx,
-      chainInfo(tx.chain).nativeSymbol,
-      prices,
-      formatMoney,
+    return localizeValueLine(
+      buildActivityValue(
+        tx,
+        chainInfo(tx.chain).nativeSymbol,
+        prices,
+        formatMoney,
+      ),
     );
+  }
+
+  /** lib/format timeAgo speaks English; map its known shapes. */
+  function localizeTimeAgo(iso: string): string {
+    const raw = timeAgo(iso);
+    if (raw === 'just now') return t('features.activity.time.justNow');
+    const minutes = /^(\d+)m ago$/.exec(raw);
+    if (minutes) {
+      return t('features.activity.time.minutesAgo', {
+        count: minutes[1],
+      });
+    }
+    const hours = /^(\d+)h ago$/.exec(raw);
+    if (hours) {
+      return t('features.activity.time.hoursAgo', { count: hours[1] });
+    }
+    const days = /^(\d+)d ago$/.exec(raw);
+    if (days) {
+      return t('features.activity.time.daysAgo', { count: days[1] });
+    }
+    return raw;
   }
 
   return (
     <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-white">Activity Log</h2>
+        <h2 className="text-base font-semibold text-white">
+          {t('features.activity.title')}
+        </h2>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted">
-            {historySourceLabel(activity?.source)}
-            {loading && activity !== null ? ' · loading more chains…' : ''}
+            {t(SOURCE_LABEL_KEY[activity?.source ?? 'blockscout'])}
+            {loading && activity !== null
+              ? t('features.activity.loadingMoreChains')
+              : ''}
           </span>
           {onExportReport && (
             <button
@@ -114,7 +198,7 @@ export default function ActivityLog({
               className="flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
             >
               <Download className="h-3.5 w-3.5 text-accent" />
-              Export Report
+              {t('features.activity.exportReport')}
             </button>
           )}
         </div>
@@ -122,10 +206,10 @@ export default function ActivityLog({
 
       <div className="mb-2 overflow-x-auto">
         <SegmentedControl
-          options={FILTERS}
+          options={FILTERS.map((f) => ({ id: f.id, label: t(f.labelKey) }))}
           value={filter}
           onChange={setFilter}
-          ariaLabel="Filter activity"
+          ariaLabel={t('features.activity.filterAria')}
         />
       </div>
 
@@ -138,8 +222,8 @@ export default function ActivityLog({
       ) : shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
           {txs.length === 0
-            ? 'No transactions found for this address on the readable chains.'
-            : 'No activity for this filter.'}
+            ? t('features.activity.emptyNone')
+            : t('features.activity.emptyFilter')}
         </p>
       ) : (
         <ul className="divide-y divide-line">
@@ -155,11 +239,11 @@ export default function ActivityLog({
               >
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[tx.status]}`}
-                  title={STATUS_LABEL[tx.status]}
+                  title={t(STATUS_LABEL_KEY[tx.status])}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-white">
-                    {KIND_LABEL[tx.kind]}
+                    {t(KIND_LABEL_KEY[tx.kind])}
                     {tx.method && tx.kind !== 'transfer'
                       ? ` · ${tx.method}`
                       : ''}
@@ -170,7 +254,9 @@ export default function ActivityLog({
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-accent hover:underline"
-                      title={`View on ${new URL(chain.explorer).hostname}`}
+                      title={t('features.activity.viewOnHost', {
+                        host: new URL(chain.explorer).hostname,
+                      })}
                     >
                       {shortenAddress(tx.hash)}
                       <ExternalLink className="h-3 w-3" />
@@ -186,18 +272,23 @@ export default function ActivityLog({
                       {counterparty ? (
                         <>
                           <span>
-                            {` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`}
+                            {t(
+                              tx.direction === 'in'
+                                ? 'features.activity.fromAddress'
+                                : 'features.activity.toAddress',
+                              { address: shortenAddress(counterparty) },
+                            )}
                           </span>
                           <AddressLabelBadge address={counterparty} />
                           <AddressLabelButton address={counterparty} className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100" />
                         </>
                       ) : (
-                        <span> · contract creation</span>
+                        <span>{t('features.activity.contractCreation')}</span>
                       )}
                       <span>
                         {' · '}
                         <span title={formatDateTime(tx.timestampIso)}>
-                          {timeAgo(tx.timestampIso)}
+                          {localizeTimeAgo(tx.timestampIso)}
                         </span>
                       </span>
                     </span>
@@ -213,12 +304,15 @@ export default function ActivityLog({
                     {mask(valueLine(tx))}
                   </span>
                   <span className="block text-xs text-muted">
-                    {STATUS_LABEL[tx.status]}
+                    {t(STATUS_LABEL_KEY[tx.status])}
                   </span>
                   {scanTarget && (
                     <ScanContractButton
                       className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
-                      title={`Scan contract ${shortenAddress(scanTarget.address)} on ${chain.name}`}
+                      title={t('features.activity.scanContractTitle', {
+                        address: shortenAddress(scanTarget.address),
+                        chain: chain.name,
+                      })}
                       onScan={() =>
                         onScanContract(scanTarget.address, scanTarget.chain)
                       }
@@ -238,23 +332,24 @@ export default function ActivityLog({
         <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
           {activity.enrichmentIncomplete.map((chain) => (
             <p key={`enrichment-${chain}`}>
-              Token amounts for {chainInfo(chain).name} could not be
-              loaded right now — affected rows say &ldquo;Token amount
-              unavailable&rdquo; instead of showing a blank. Retrying
-              automatically.
+              {t('features.activity.enrichmentNote', {
+                chain: chainInfo(chain).name,
+              })}
             </p>
           ))}
           {activity.errors.map((e) => (
             <p key={e.chain}>
-              {chainInfo(e.chain).name} history could not be loaded right
-              now ({e.message}) — other chains are unaffected.
+              {t('features.activity.errorNote', {
+                chain: chainInfo(e.chain).name,
+                message: e.message,
+              })}
             </p>
           ))}
           {activity.unavailable.map((chain) => (
             <p key={chain}>
-              {chainInfo(chain).name} has no free public history API, so
-              its transactions are not listed here — use the explorer
-              links below for the full {chainInfo(chain).name} history.
+              {t('features.activity.unavailableNote', {
+                chain: chainInfo(chain).name,
+              })}
             </p>
           ))}
         </div>

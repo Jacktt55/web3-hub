@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
 import { CheckCircle2, Loader2, Search, ShieldCheck, X } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import { NOTABLE_WALLETS } from '../../lib/notableWallets';
 import type { QuickInspectState } from '../../hooks/useQuickInspect';
 import Badge from '../ui/Badge';
 
 /** Read-only trust pill shown next to the header search / presets. */
 export function ReadOnlyTrustPill({ className = '' }: { className?: string }) {
+  const { t } = useLanguage();
   return (
     <Badge variant="blue" className={`shrink-0 ${className}`}>
       <ShieldCheck className="h-3 w-3" />
-      100% Read-Only · No Signature Required
+      {t('layout.readOnlyBadge')}
     </Badge>
   );
 }
@@ -30,13 +32,14 @@ export function QuickInspectSearch({
   state: QuickInspectState;
   onOpenPalette: () => void;
 }) {
+  const { t } = useLanguage();
   const { input, resolving, resolvingKey } = state;
   return (
     <div className="relative min-w-0 flex-1">
       <form
         onSubmit={state.handleSubmit}
         role="search"
-        aria-label="Quick inspect a wallet"
+        aria-label={t('layout.quickInspect.searchAria')}
         className="flex items-center gap-2"
       >
         <div className="relative min-w-0 flex-1">
@@ -44,8 +47,8 @@ export function QuickInspectSearch({
           <input
             value={input}
             onChange={(e) => state.handleInputChange(e.target.value)}
-            placeholder="Inspect 0x... or .eth"
-            aria-label="Wallet address or ENS name to inspect"
+            placeholder={t('layout.quickInspect.placeholder')}
+            aria-label={t('layout.quickInspect.inputAria')}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -55,8 +58,8 @@ export function QuickInspectSearch({
           <button
             type="button"
             onClick={onOpenPalette}
-            title="Quick commands (Ctrl+K / Cmd+K)"
-            aria-label="Open quick commands"
+            title={t('layout.quickInspect.quickCommandsTitle')}
+            aria-label={t('layout.quickInspect.openQuickCommands')}
             className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-white sm:flex"
           >
             Ctrl K
@@ -70,10 +73,10 @@ export function QuickInspectSearch({
           {resolvingKey === 'form' ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="hidden sm:inline">Resolving…</span>
+              <span className="hidden sm:inline">{t('layout.resolving')}</span>
             </>
           ) : (
-            'Inspect'
+            t('layout.quickInspect.inspect')
           )}
         </button>
       </form>
@@ -91,12 +94,13 @@ export function QuickInspectSearch({
  * the selection scope changes.
  */
 export function QuickInspectToast({ state }: { state: QuickInspectState }) {
+  const { t } = useLanguage();
   const { error, visibleSuccess, statusNonce, dismissStatus } = state;
   const message = error || visibleSuccess;
   useEffect(() => {
     if (!message) return;
-    const t = window.setTimeout(dismissStatus, 3500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(dismissStatus, 3500);
+    return () => window.clearTimeout(timer);
     // statusNonce re-arms the timer when a fresh status replaces
     // an identical message.
   }, [message, statusNonce, dismissStatus]);
@@ -116,7 +120,7 @@ export function QuickInspectToast({ state }: { state: QuickInspectState }) {
         <button
           type="button"
           onClick={dismissStatus}
-          aria-label="Dismiss"
+          aria-label={t('layout.quickInspect.dismiss')}
           className="shrink-0 rounded-md p-0.5 text-muted transition-colors duration-150 hover:text-white"
         >
           <X className="h-4 w-4" />
@@ -133,14 +137,15 @@ export function QuickInspectToast({ state }: { state: QuickInspectState }) {
  * (in the header it only fits on very wide viewports).
  */
 export function NotableWalletStrip({ state }: { state: QuickInspectState }) {
+  const { t } = useLanguage();
   const { resolving, resolvingKey } = state;
   return (
     <section
-      aria-label="Notable public wallets"
+      aria-label={t('layout.quickInspect.notableAria')}
       className="flex flex-wrap items-center gap-x-2 gap-y-2"
     >
       <span className="text-xs font-medium text-muted">
-        Notable Wallets:
+        {t('layout.quickInspect.notableWallets')}
       </span>
       {NOTABLE_WALLETS.map((preset) => {
         const active = state.isActive(preset);

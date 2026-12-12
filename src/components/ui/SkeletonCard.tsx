@@ -1,3 +1,5 @@
+import { useLanguage } from '../../i18n/useLanguage';
+
 interface SkeletonCardProps {
   /** Number of shimmer lines in the body. */
   lines?: number;
@@ -9,10 +11,11 @@ export default function SkeletonCard({
   lines = 3,
   className = '',
 }: SkeletonCardProps) {
+  const { t } = useLanguage();
   return (
     <div
       className={`rounded-xl border border-line bg-surface p-6 ${className}`}
-      aria-label="Loading…"
+      aria-label={t('common.loading')}
     >
       <div className="skeleton-shimmer mb-4 h-5 w-1/3 rounded-lg" />
       {Array.from({ length: lines }, (_, i) => (

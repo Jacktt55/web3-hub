@@ -10,6 +10,7 @@ import { formatUnits, isAddress, shortenAddress } from '../../lib/format';
 import { isEnsName, resolveAddressInput } from '../../lib/ens';
 import { fetchNativeBalances } from '../../lib/live';
 import { chainIdToName, walletConnectEnabled } from '../../lib/wagmi';
+import { useLanguage } from '../../i18n/useLanguage';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
@@ -47,6 +48,7 @@ export default function WalletModal({
   onApply,
   onDisconnect,
 }: WalletModalProps) {
+  const { t } = useLanguage();
   const [input, setInput] = useState<string>(current ?? '');
   const [balances, setBalances] = useState<NativeBalance[] | null>(null);
   const [checking, setChecking] = useState(false);
@@ -103,7 +105,7 @@ export default function WalletModal({
   useEffect(() => {
     if (!open || !ensCandidate) return;
     let cancelled = false;
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       void resolveAddressInput(trimmedInput).then((res) => {
         if (cancelled) return;
         setEnsState(
@@ -122,7 +124,7 @@ export default function WalletModal({
     }, 500);
     return () => {
       cancelled = true;
-      window.clearTimeout(t);
+      window.clearTimeout(timer);
     };
   }, [open, ensCandidate, trimmedInput]);
 
@@ -136,13 +138,13 @@ export default function WalletModal({
     const address = effectiveAddress;
     if (!address) return;
     setChecking(true);
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       void fetchNativeBalances(address)
         .then((b) => setBalances(b))
         .catch(() => setBalances([]))
         .finally(() => setChecking(false));
     }, 500);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [open, valid, effectiveAddress]);
 
   if (!open) return null;
@@ -165,16 +167,12 @@ export default function WalletModal({
         { connector: injectedConnector },
         {
           onError: () => {
-            setConnectError(
-              'No wallet detected in this browser — install MetaMask or inspect any address below.',
-            );
+            setConnectError(t('layout.walletModal.noWalletDetected'));
           },
         },
       );
     } catch {
-      setConnectError(
-        'No wallet detected in this browser — install MetaMask or inspect any address below.',
-      );
+      setConnectError(t('layout.walletModal.noWalletDetected'));
     }
   }
 
@@ -184,10 +182,10 @@ export default function WalletModal({
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Connect wallet"
+      aria-label={t('layout.walletModal.aria')}
     >
       <button
-        aria-label="Close"
+        aria-label={t('common.close')}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -196,18 +194,18 @@ export default function WalletModal({
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-base font-bold text-white">
               <Wallet className="h-5 w-5 shrink-0 text-accent-2" />
-              Connect Wallet
+              {t('layout.connectWallet')}
             </h2>
             <div className="mt-1.5">
               <Badge variant="blue">
                 <ShieldCheck className="h-3 w-3" />
-                100% Read-Only · No Signature Required
+                {t('layout.readOnlyBadge')}
               </Badge>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -218,19 +216,23 @@ export default function WalletModal({
           {isConnected && connectedAddress ? (
             <div className="rounded-lg border border-accent/30 bg-accent/10 p-3.5">
               <p className="text-xs font-semibold text-accent">
-                Wallet connected (wagmi)
+                {t('layout.walletModal.connected')}
               </p>
               <div className="mt-1">
                 <CopyAddressButton address={connectedAddress} />
               </div>
               <p className="mt-1.5 text-sm text-slate-200">
-                Chain:{' '}
+                {t('layout.walletModal.chain')}{' '}
                 <b className="text-white">
-                  {chainIdToName(chainId) ?? `Chain ${chainId ?? '?'}`}
+                  {chainIdToName(chainId) ??
+                    t('layout.walletModal.chainFallback', {
+                      chainId: chainId ?? '?',
+                    })}
                 </b>
                 {connectedBalance && (
                   <>
-                    {' · '}Balance:{' '}
+                    {' · '}
+                    {t('layout.walletModal.balance')}{' '}
                     <span className="font-mono tabular-nums text-white">
                       {mask(
                         formatUnits(
@@ -244,11 +246,11 @@ export default function WalletModal({
                 )}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Read-only — no signing, no transactions from this app.
+                {t('layout.walletModal.readOnlyNote')}
               </p>
               <div className="mt-3">
                 <p className="text-xs font-semibold text-muted">
-                  Switch network
+                  {t('layout.walletModal.switchNetwork')}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {(
@@ -276,12 +278,12 @@ export default function WalletModal({
                 </div>
                 {isSwitching && (
                   <p className="mt-1.5 text-xs text-muted">
-                    Asking wallet to switch network…
+                    {t('layout.walletModal.switchingNetwork')}
                   </p>
                 )}
                 {switchError && (
                   <p className="mt-1.5 text-xs text-loss">
-                    Network switch failed — try from your wallet directly.
+                    {t('layout.walletModal.switchFailed')}
                   </p>
                 )}
               </div>
@@ -290,13 +292,13 @@ export default function WalletModal({
                 className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
-                Disconnect wallet
+                {t('layout.walletModal.disconnectWallet')}
               </button>
             </div>
           ) : (
             <div>
               <p className="mb-2 text-xs font-semibold text-muted">
-                Real wallet
+                {t('layout.walletModal.realWallet')}
               </p>
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <button
@@ -306,8 +308,8 @@ export default function WalletModal({
                 >
                   <Wallet className="h-4 w-4" />
                   {isPending
-                    ? 'Connecting…'
-                    : 'Connect browser wallet'}
+                    ? t('layout.walletModal.connecting')
+                    : t('layout.walletModal.connectBrowserWallet')}
                 </button>
                 {walletConnectEnabled && wcConnector && (
                   <button
@@ -318,7 +320,7 @@ export default function WalletModal({
                         {
                           onError: () =>
                             setConnectError(
-                              'WalletConnect failed — try again or inspect any address below.',
+                              t('layout.walletModal.walletConnectFailed'),
                             ),
                         },
                       );
@@ -337,7 +339,7 @@ export default function WalletModal({
               )}
               {!walletConnectEnabled && (
                 <p className="mt-2 text-xs text-muted">
-                  WalletConnect needs VITE_WALLETCONNECT_PROJECT_ID (see README) — use a browser wallet or inspect an address below.
+                  {t('layout.walletModal.walletConnectNeedsId')}
                 </p>
               )}
             </div>
@@ -345,27 +347,29 @@ export default function WalletModal({
 
           <div className="flex items-center gap-3 text-xs text-muted">
             <span className="h-px flex-1 bg-line" />
-            or inspect an address (read-only)
+            {t('layout.walletModal.orInspect')}
             <span className="h-px flex-1 bg-line" />
           </div>
 
           <p className="text-sm text-muted">
-            Type any EVM address — it is only used to{' '}
-            <b className="text-white">read public on-chain data</b>
-            (approvals, native balances, transaction previews). No wallet connection
-            wallet, no signatures, and nothing can
-            move funds.
+            {t('layout.walletModal.inspectIntroBefore')}
+            <b className="text-white">
+              {t('layout.walletModal.inspectIntroBold')}
+            </b>
+            {t('layout.walletModal.inspectIntroAfter')}
           </p>
 
           <button
             onClick={() => onApply(PUBLIC_WALLET_ADDRESS)}
             disabled={isConnected}
-            title="Inspect the public vitalik.eth address — live read-only on-chain data"
+            title={t('layout.walletModal.inspectPublicTitle')}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Eye className="h-4 w-4" />
-            Inspect Public Wallet ({PUBLIC_WALLET_LABEL}) —
-            {shortenAddress(PUBLIC_WALLET_ADDRESS)}
+            {t('layout.walletModal.inspectPublicButton', {
+              label: PUBLIC_WALLET_LABEL,
+              address: shortenAddress(PUBLIC_WALLET_ADDRESS),
+            })}
           </button>
 
           <div>
@@ -373,7 +377,7 @@ export default function WalletModal({
               htmlFor="wallet-address"
               className="mb-1.5 block text-xs font-semibold text-muted"
             >
-              Wallet address (EVM) or ENS name
+              {t('layout.walletModal.addressLabel')}
             </label>
             <input
               id="wallet-address"
@@ -381,13 +385,15 @@ export default function WalletModal({
               onChange={(e) => setInput(e.target.value)}
               type="text"
               spellCheck={false}
-              placeholder="0x… or name.eth"
+              placeholder={t('layout.walletModal.addressPlaceholder')}
               disabled={isConnected}
               className="w-full rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
             />
             {ensResolving && (
               <p className="mt-1.5 text-xs text-muted">
-                Resolving {trimmedInput} on Ethereum mainnet…
+                {t('layout.walletModal.resolvingEnsName', {
+                  name: trimmedInput,
+                })}
               </p>
             )}
             {ensResolved && effectiveAddress && (
@@ -399,12 +405,12 @@ export default function WalletModal({
               <p className="mt-1.5 text-xs text-loss">
                 {ensError !== ''
                   ? ensError
-                  : 'Invalid address — enter 0x followed by 40 hex characters, or an ENS name like vitalik.eth.'}
+                  : t('layout.walletModal.invalidAddress')}
               </p>
             )}
             {isConnected && (
               <p className="mt-1.5 text-xs text-muted">
-                A real wallet is connected — disconnect it first to use a manual address.
+                {t('layout.walletModal.realWalletConnectedNote')}
               </p>
             )}
           </div>
@@ -412,7 +418,7 @@ export default function WalletModal({
           {current && !isConnected && (
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
-                Currently active wallet
+                {t('layout.walletModal.currentlyActive')}
               </p>
               <div className="mt-1">
                 <CopyAddressButton address={current} />
@@ -423,17 +429,17 @@ export default function WalletModal({
           {valid && !isConnected && (
             <div className="rounded-lg border border-line bg-bg p-3.5">
               <p className="text-xs font-semibold text-muted">
-                Native balances of this address
+                {t('layout.walletModal.nativeBalances')}
               </p>
               {checking ? (
                 <p className="mt-1.5 text-sm text-muted">
-                  Checking on-chain balances…
+                  {t('layout.walletModal.checkingBalances')}
                 </p>
               ) : balances === null ? (
                 <p className="mt-1.5 text-sm text-muted">—</p>
               ) : balances.length === 0 ? (
                 <p className="mt-1.5 text-sm text-muted">
-                  Unreadable (RPC not responding) — the address can still be used.
+                  {t('layout.walletModal.unreadableBalances')}
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1 text-sm text-slate-200">
@@ -468,7 +474,7 @@ export default function WalletModal({
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Check className="h-4 w-4" />
-              Use this address
+              {t('layout.walletModal.useThisAddress')}
             </button>
             {current && !isConnected && (
               <button
@@ -476,13 +482,13 @@ export default function WalletModal({
                 className="flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
-                Disconnect
+                {t('layout.walletModal.disconnect')}
               </button>
             )}
           </div>
 
           <p className="text-center text-xs text-muted">
-            The address is stored in this browser only (localStorage) — every visitor uses their own address.
+            {t('layout.walletModal.storedLocally')}
           </p>
           {current && (
             <p className="text-center font-mono text-xs text-muted">

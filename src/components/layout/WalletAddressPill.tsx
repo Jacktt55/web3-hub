@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, Wallet } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import { shortenAddress } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address } from '../../types';
@@ -19,6 +20,7 @@ interface WalletAddressPillProps {
 export default function WalletAddressPill({
   address,
 }: WalletAddressPillProps) {
+  const { t } = useLanguage();
   const { mask } = usePrivacy();
   const [copied, setCopied] = useState(false);
 
@@ -46,8 +48,12 @@ export default function WalletAddressPill({
   return (
     <button
       onClick={() => void copy()}
-      title={copied ? 'Copied!' : 'Copy active wallet address'}
-      aria-label="Copy active wallet address"
+      title={
+        copied
+          ? t('layout.copiedExclaim')
+          : t('layout.walletPill.copyActiveAddress')
+      }
+      aria-label={t('layout.walletPill.copyActiveAddress')}
       className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 font-mono text-xs text-slate-200 transition-colors duration-150 hover:border-white/15 hover:text-white"
     >
       <Wallet className="h-3.5 w-3.5 shrink-0 text-accent" />
@@ -55,7 +61,9 @@ export default function WalletAddressPill({
       {copied ? (
         <>
           <Check className="h-3.5 w-3.5 shrink-0 text-accent" />
-          <span className="font-sans font-semibold text-accent">Copied</span>
+          <span className="font-sans font-semibold text-accent">
+            {t('common.copied')}
+          </span>
         </>
       ) : (
         <Copy className="h-3.5 w-3.5 shrink-0 text-muted" />

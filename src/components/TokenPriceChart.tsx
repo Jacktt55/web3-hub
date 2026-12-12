@@ -5,6 +5,7 @@ import type { ChartRange } from '../lib/tokenChart';
 import { useTokenChart } from '../hooks/useTokenChart';
 import SegmentedControl from './ui/SegmentedControl';
 import Badge from './ui/Badge';
+import { useLanguage } from '../i18n/useLanguage';
 
 const W = 480;
 const H = 160;
@@ -47,6 +48,7 @@ export default function TokenPriceChart({
   formatPrice,
   symbol,
 }: TokenPriceChartProps) {
+  const { t } = useLanguage();
   const gid = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -110,29 +112,29 @@ export default function TokenPriceChart({
           options={RANGE_OPTIONS}
           value={range}
           onChange={onRangeChange}
-          ariaLabel="Price history timeframe"
+          ariaLabel={t('misc.chart.timeframeAria')}
         />
         {status === 'live' ? (
-          <Badge variant="blue">Live history · DefiLlama</Badge>
+          <Badge variant="blue">{t('misc.chart.liveHistory')}</Badge>
         ) : status === 'fallback' ? (
-          <span title="No price history available for this token on DefiLlama — this curve is extrapolated from the live price and 24h change, like the portfolio sparkline.">
-            <Badge variant="amber">Illustrative trend</Badge>
+          <span title={t('misc.chart.illustrativeTitle')}>
+            <Badge variant="amber">{t('misc.chart.illustrativeTrend')}</Badge>
           </span>
         ) : status === 'loading' ? (
-          <Badge variant="blue">Loading history…</Badge>
+          <Badge variant="blue">{t('misc.chart.loadingHistory')}</Badge>
         ) : (
-          <Badge variant="amber">No history</Badge>
+          <Badge variant="amber">{t('misc.chart.noHistory')}</Badge>
         )}
       </div>
 
       {status === 'loading' ? (
         <div
           className="skeleton-shimmer h-[160px] w-full rounded-lg"
-          aria-label="Loading price history"
+          aria-label={t('misc.chart.loadingPriceHistory')}
         />
       ) : status === 'empty' || !geom ? (
         <p className="flex h-[160px] items-center justify-center rounded-lg border border-line bg-bg px-4 text-center text-sm text-muted">
-          Price history unavailable for this token.
+          {t('misc.chart.historyUnavailable')}
         </p>
       ) : (
         <div
@@ -142,7 +144,11 @@ export default function TokenPriceChart({
           onPointerDown={handlePointer}
           onPointerLeave={() => setHoverIdx(null)}
           role="img"
-          aria-label={`${symbol} price history, ${formatPct(geom.delta)} over ${range}${status === 'fallback' ? ' (illustrative trend, not fetched history)' : ''}`}
+          aria-label={`${t('misc.chart.chartAria', {
+            symbol,
+            delta: formatPct(geom.delta),
+            range,
+          })}${status === 'fallback' ? t('misc.chart.illustrativeSuffix') : ''}`}
         >
           {hovered && (
             <div
@@ -211,7 +217,10 @@ export default function TokenPriceChart({
               {formatPct(geom.delta)} · {range}
             </span>
             <span className="font-mono tabular-nums">
-              Low {formatPrice(geom.min)} · High {formatPrice(geom.max)}
+              {t('misc.chart.lowHigh', {
+                low: formatPrice(geom.min),
+                high: formatPrice(geom.max),
+              })}
             </span>
           </div>
         </div>

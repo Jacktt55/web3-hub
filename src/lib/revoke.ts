@@ -3,6 +3,7 @@ import { shortenAddress } from './format';
 import type { ApprovalWatch } from './live';
 import { CHAIN_ID_NUMBERS } from './rpc';
 import type { Address, TokenApproval } from '../types';
+import { translateStored } from '../i18n/translations';
 
 /**
  * One-click ERC-20 allowance revoke — pure helpers for the Security
@@ -98,10 +99,10 @@ export function revokeErrorMessage(error: unknown): string {
       message,
     )
   ) {
-    return 'Transaction cancelled in wallet.';
+    return translateStored('lib.revoke.cancelled');
   }
   if (/switch|chain/i.test(message)) {
-    return 'Could not switch the wallet network — switch manually, then retry.';
+    return translateStored('lib.revoke.switchFailed');
   }
-  return 'Failed to send transaction — check the chain and gas balance.';
+  return translateStored('lib.revoke.sendFailed');
 }

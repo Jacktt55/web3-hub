@@ -2,6 +2,7 @@ import { isAddress } from 'viem';
 import { normalize } from 'viem/ens';
 import { getEthereumClient } from './viemClients';
 import type { Address } from '../types';
+import { translateStored } from '../i18n/translations';
 
 /**
  * ENS name resolution (Ethereum mainnet) for address entry points.
@@ -50,7 +51,7 @@ export async function resolveAddressInput(
   try {
     name = normalize(trimmed);
   } catch {
-    return { ok: false, error: `"${trimmed}" is not a valid ENS name.` };
+    return { ok: false, error: translateStored('lib.ens.invalid', { name: trimmed }) };
   }
   const cached = cache.get(name);
   if (cached) return { ok: true, address: cached, ensName: name };
@@ -60,13 +61,13 @@ export async function resolveAddressInput(
   } catch {
     return {
       ok: false,
-      error: `Could not resolve ${name} — Ethereum RPC not responding. Try again, or paste the 0x address.`,
+      error: translateStored('lib.ens.rpcDown', { name }),
     };
   }
   if (!address) {
     return {
       ok: false,
-      error: `${name} does not resolve to an address (unregistered or no ETH record set).`,
+      error: translateStored('lib.ens.unresolved', { name }),
     };
   }
   cache.set(name, address);

@@ -1,4 +1,5 @@
 import type { ChainId } from '../types';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Minimal dependency-free JSON-RPC client over public endpoints.
@@ -114,12 +115,12 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
   try {
     parsed = new URL(url);
   } catch {
-    return { ok: false, error: 'Invalid URL.', kind: 'invalid-url' };
+    return { ok: false, error: translateStored('lib.rpc.invalidUrl'), kind: 'invalid-url' };
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return {
       ok: false,
-      error: 'URL must start with http:// or https://.',
+      error: translateStored('lib.rpc.urlScheme'),
       kind: 'invalid-url',
     };
   }
@@ -142,14 +143,13 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
     if (err instanceof Error && err.name === 'AbortError') {
       return {
         ok: false,
-        error: 'Timed out after 8s — the endpoint did not answer in time.',
+        error: translateStored('lib.rpc.timeout'),
         kind: 'timeout',
       };
     }
     return {
       ok: false,
-      error:
-        'Could not reach this endpoint — the request was blocked or the host is down. Browsers hide the exact cause; this is often a CORS block, a DNS failure, or a down endpoint — for example a Cloudflare 525 SSL handshake failure.',
+      error: translateStored('lib.rpc.unreachable'),
       kind: 'network',
     };
   } finally {
@@ -159,29 +159,27 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
     if (res.status === 525) {
       return {
         ok: false,
-        error:
-          'HTTP 525 — the endpoint’s server failed its SSL handshake (Cloudflare 525). The endpoint looks down right now.',
+        error: translateStored('lib.rpc.http525'),
         kind: 'http',
       };
     }
     if (res.status === 502 || res.status === 503 || res.status === 504) {
       return {
         ok: false,
-        error: `HTTP ${res.status} — the endpoint is down or overloaded right now.`,
+        error: translateStored('lib.rpc.httpDown', { status: res.status }),
         kind: 'http',
       };
     }
     if (res.status === 429) {
       return {
         ok: false,
-        error:
-          'HTTP 429 — the endpoint is rate-limiting requests. Try again later.',
+        error: translateStored('lib.rpc.http429'),
         kind: 'http',
       };
     }
     return {
       ok: false,
-      error: `HTTP ${res.status} — the endpoint rejected the request.`,
+      error: translateStored('lib.rpc.httpRejected', { status: res.status }),
       kind: 'http',
     };
   }
@@ -191,21 +189,21 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
   } catch {
     return {
       ok: false,
-      error: 'Endpoint answered but did not return valid JSON.',
+      error: translateStored('lib.rpc.invalidJson'),
       kind: 'rpc',
     };
   }
   if (json.error) {
     return {
       ok: false,
-      error: json.error.message ?? 'RPC error.',
+      error: json.error.message ?? translateStored('lib.rpc.error'),
       kind: 'rpc',
     };
   }
   if (typeof json.result !== 'string') {
     return {
       ok: false,
-      error: 'Endpoint did not return a chain ID.',
+      error: translateStored('lib.rpc.noChainId'),
       kind: 'rpc',
     };
   }
@@ -213,14 +211,14 @@ export async function testRpcUrl(url: string): Promise<TestRpcResult> {
   if (!Number.isFinite(chainId)) {
     return {
       ok: false,
-      error: 'Endpoint returned an invalid chain ID.',
+      error: translateStored('lib.rpc.invalidChainId'),
       kind: 'rpc',
     };
   }
   if (chainId !== 1) {
     return {
       ok: false,
-      error: `Endpoint is on chain ${chainId}, not Ethereum (1).`,
+      error: translateStored('lib.rpc.wrongChain', { chainId }),
       kind: 'wrong-chain',
     };
   }

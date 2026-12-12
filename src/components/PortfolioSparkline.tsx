@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { formatPct } from '../lib/format';
+import { useLanguage } from '../i18n/useLanguage';
 import {
   buildDeterministicSeries,
   smoothPath,
@@ -58,6 +59,7 @@ export default function PortfolioSparkline({
   total,
   changePct,
 }: PortfolioSparklineProps) {
+  const { t } = useLanguage();
   const [range, setRange] = useState<Range>('24H');
   const gid = useId();
 
@@ -98,25 +100,31 @@ export default function PortfolioSparkline({
     };
   }, [total, changePct, range]);
 
+  const rangeLabel = (r: Range): string =>
+    r === 'ALL' ? t('app.sparkline.all') : r;
+
   return (
     <div className="w-full min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
-          Portfolio trend
+          {t('app.sparkline.title')}
         </span>
         <span
           className={`font-mono text-xs tabular-nums ${
             delta >= 0 ? 'text-profit' : 'text-loss'
           }`}
         >
-          {formatPct(delta)} · {range}
+          {formatPct(delta)} · {rangeLabel(range)}
         </span>
       </div>
       <svg
         viewBox="0 0 240 96"
         className="mt-2 h-24 w-full sm:h-28"
         role="img"
-        aria-label={`Portfolio trend, ${formatPct(delta)} over ${range}`}
+        aria-label={t('app.sparkline.aria', {
+          change: formatPct(delta),
+          range: rangeLabel(range),
+        })}
         preserveAspectRatio="none"
       >
         <defs>
@@ -139,8 +147,8 @@ export default function PortfolioSparkline({
       <div
         className="mt-2.5 inline-flex gap-1 rounded-full border border-line bg-bg p-1"
         role="tablist"
-        aria-label="Sparkline timeframe"
-        title="24H is read live from the portfolio change; 7D / 30D / ALL are illustrative extrapolations of the same live move — no history endpoint exists."
+        aria-label={t('app.sparkline.timeframeAria')}
+        title={t('app.sparkline.tooltip')}
       >
         {RANGES.map((r) => {
           const active = r === range;
@@ -156,7 +164,7 @@ export default function PortfolioSparkline({
                   : 'text-muted hover:text-ink'
               }`}
             >
-              {r}
+              {rangeLabel(r)}
             </button>
           );
         })}

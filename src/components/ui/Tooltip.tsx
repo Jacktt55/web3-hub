@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { useLanguage } from '../../i18n/useLanguage';
 
 interface TooltipProps {
   /** Plain-language explanation, 1–2 short sentences — never a paragraph. */
@@ -13,6 +14,7 @@ interface TooltipProps {
  * past the viewport edge on mobile.
  */
 export default function Tooltip({ text, children }: TooltipProps) {
+  const { t } = useLanguage();
   const [hover, setHover] = useState(false);
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
@@ -45,7 +47,7 @@ export default function Tooltip({ text, children }: TooltipProps) {
         className="inline-flex cursor-help"
         role="button"
         tabIndex={0}
-        aria-label="Explanation"
+        aria-label={t('misc.ui.explanation')}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();

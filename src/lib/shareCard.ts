@@ -5,6 +5,8 @@
  * showing the total value with `showUsd`.
  */
 
+import { translateStored } from '../i18n/translations';
+
 export const SHARE_CARD_WIDTH = 1200;
 export const SHARE_CARD_HEIGHT = 630;
 
@@ -74,9 +76,9 @@ function scoreColor(score: number): string {
 }
 
 function scoreWord(score: number): string {
-  if (score >= 80) return 'HEALTHY';
-  if (score >= 50) return 'CAUTION';
-  return 'AT RISK';
+  if (score >= 80) return translateStored('lib.share.healthy');
+  if (score >= 50) return translateStored('lib.share.caution');
+  return translateStored('lib.share.atRisk');
 }
 
 const usdFmt = new Intl.NumberFormat('en-US', {
@@ -139,7 +141,7 @@ export function drawShareCard(
   );
   ctx.fillStyle = FAINT;
   ctx.font = '500 18px "JetBrains Mono", monospace';
-  ctx.fillText('PORTFOLIO FLEX CARD', W - 64, 118);
+  ctx.fillText(translateStored('lib.share.flexCard'), W - 64, 118);
   ctx.textAlign = 'left';
 
   // Divider.
@@ -155,12 +157,12 @@ export function drawShareCard(
   const leftW = 620;
   ctx.fillStyle = MUTED;
   ctx.font = '700 19px Inter, sans-serif';
-  ctx.fillText('ASSET ALLOCATION', leftX, 182);
+  ctx.fillText(translateStored('lib.share.allocation'), leftX, 182);
   if (data.allocation.length === 0) {
     ctx.fillStyle = FAINT;
     ctx.font = '500 20px Inter, sans-serif';
-    ctx.fillText('No holdings yet — connect a wallet', leftX, 240);
-    ctx.fillText('or inspect a public wallet.', leftX, 272);
+    ctx.fillText(translateStored('lib.share.noHoldings1'), leftX, 240);
+    ctx.fillText(translateStored('lib.share.noHoldings2'), leftX, 272);
   } else {
     let y = 196;
     for (const a of data.allocation.slice(0, 5)) {
@@ -213,7 +215,7 @@ export function drawShareCard(
   // Security score.
   ctx.fillStyle = MUTED;
   ctx.font = '700 17px Inter, sans-serif';
-  ctx.fillText('SECURITY HEALTH', cardX + pad, ry);
+  ctx.fillText(translateStored('lib.share.securityHealth'), cardX + pad, ry);
   ry += 52;
   if (data.securityScore !== null) {
     const c = scoreColor(data.securityScore);
@@ -230,7 +232,7 @@ export function drawShareCard(
   } else {
     ctx.fillStyle = FAINT;
     ctx.font = '600 24px Inter, sans-serif';
-    ctx.fillText('No wallet connected', cardX + pad, ry);
+    ctx.fillText(translateStored('lib.share.noWallet'), cardX + pad, ry);
   }
   ry += 78;
   // Divider inside card.
@@ -243,7 +245,7 @@ export function drawShareCard(
   // Active chains.
   ctx.fillStyle = MUTED;
   ctx.font = '700 17px Inter, sans-serif';
-  ctx.fillText('ACTIVE CHAINS', cardX + pad, ry);
+  ctx.fillText(translateStored('lib.share.activeChains'), cardX + pad, ry);
   ctx.fillStyle = INK;
   ctx.font = '800 30px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
@@ -253,7 +255,7 @@ export function drawShareCard(
   // Total value.
   ctx.fillStyle = MUTED;
   ctx.font = '700 17px Inter, sans-serif';
-  ctx.fillText('TOTAL VALUE', cardX + pad, ry);
+  ctx.fillText(translateStored('lib.share.totalValue'), cardX + pad, ry);
   ctx.fillStyle = INK;
   ctx.font = '800 30px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';

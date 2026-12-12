@@ -1,4 +1,5 @@
 import { chainInfo } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
 import { formatPct, roundToCents, shortenAddress } from '../../lib/format';
 import { useSettings } from '../../lib/settings';
 import { isBlueChipSymbol } from '../../lib/tokenIcon';
@@ -84,13 +85,14 @@ export default function PortfolioTable({
   const { settings, setDustThreshold, formatMoney, formatMoneyCompact } =
     useSettings();
   const { mask } = usePrivacy();
+  const { t } = useLanguage();
 
   if (!wallet) {
     return (
       <PublicWalletEmptyState
         onInspectPublic={onInspectPublic}
         onConnect={onConnect}
-        title="Token Portfolio — explore without a wallet"
+        title={t('features.portfolio.emptyTitle')}
       />
     );
   }
@@ -98,7 +100,9 @@ export default function PortfolioTable({
   if (rows === null) {
     return (
       <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
-        <h2 className="mb-4 text-lg font-bold text-white">Token Portfolio</h2>
+        <h2 className="mb-4 text-lg font-bold text-white">
+          {t('features.portfolio.title')}
+        </h2>
         <div className="space-y-2.5">
           <SkeletonRow />
           <SkeletonRow />
@@ -141,21 +145,28 @@ export default function PortfolioTable({
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">
-            Token Portfolio
+            {t('features.portfolio.title')}
             {live ? (
-              <Badge variant="blue">LIVE · DefiLlama</Badge>
+              <Badge variant="blue">
+                {t('features.portfolio.liveBadge')}
+              </Badge>
             ) : (
-              <Badge variant="blue">Waiting for live prices</Badge>
+              <Badge variant="blue">
+                {t('features.portfolio.waitingPrices')}
+              </Badge>
             )}
           </h2>
           <p className="text-sm text-muted">
-            {rows.length} assets · {shown.length} shown
+            {t('features.portfolio.assetsShown', {
+              count: rows.length,
+              shown: shown.length,
+            })}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <p className="text-right">
             <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Total Value
+              {t('features.portfolio.totalValue')}
             </span>
             <span className="font-mono text-xl font-bold tabular-nums text-white">
               {hasPrice ? mask(formatMoney(total)) : '—'}
@@ -170,7 +181,9 @@ export default function PortfolioTable({
               }
               className="h-4 w-4 accent-[#22D3EE]"
             />
-            Hide dust (&lt;{formatMoneyCompact(settings.dustThreshold || 10)})
+            {t('features.portfolio.hideDust', {
+              amount: formatMoneyCompact(settings.dustThreshold || 10),
+            })}
           </label>
         </div>
       </div>
@@ -179,11 +192,21 @@ export default function PortfolioTable({
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
-              <th className="pb-2.5 pr-2 font-semibold">Asset</th>
-              <th className="pb-2.5 pr-2 font-semibold">Chain</th>
-              <th className="pb-2.5 pr-2 text-right font-semibold">Price</th>
-              <th className="pb-2.5 pr-2 text-right font-semibold">Balance</th>
-              <th className="pb-2.5 pr-2 text-right font-semibold">Value</th>
+              <th className="pb-2.5 pr-2 font-semibold">
+                {t('features.portfolio.col.asset')}
+              </th>
+              <th className="pb-2.5 pr-2 font-semibold">
+                {t('features.chain')}
+              </th>
+              <th className="pb-2.5 pr-2 text-right font-semibold">
+                {t('features.portfolio.col.price')}
+              </th>
+              <th className="pb-2.5 pr-2 text-right font-semibold">
+                {t('features.portfolio.col.balance')}
+              </th>
+              <th className="pb-2.5 pr-2 text-right font-semibold">
+                {t('features.portfolio.col.value')}
+              </th>
               <th className="pb-2.5 text-right font-semibold">24h %</th>
             </tr>
           </thead>
@@ -200,7 +223,9 @@ export default function PortfolioTable({
                   key={r.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`View ${r.symbol} details`}
+                  aria-label={t('features.portfolio.viewDetailsAria', {
+                    symbol: r.symbol,
+                  })}
                   onClick={() => onSelect(r)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -241,16 +266,19 @@ export default function PortfolioTable({
                               }
                             >
                               {honeypot === true
-                                ? 'Honeypot'
+                                ? t('features.honeypot')
                                 : honeypot === false && risk.verified
-                                  ? 'Verified'
-                                  : 'Not verified'}
+                                  ? t('features.verified')
+                                  : t('features.notVerified')}
                             </Badge>
                           )}
                           {scanTarget && (
                             <ScanContractButton
                               className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
-                              title={`Scan ${r.symbol} contract on ${chain.name}`}
+                              title={t('features.portfolio.scanTitle', {
+                                symbol: r.symbol,
+                                chain: chain.name,
+                              })}
                               onScan={() =>
                                 onScanContract(
                                   scanTarget.address,
@@ -278,7 +306,9 @@ export default function PortfolioTable({
                               ))}
                               {r.walletBreakdown.length > 3 && (
                                 <span className="inline-flex items-center rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
-                                  +{r.walletBreakdown.length - 3} more
+                                  {t('features.more', {
+                                    count: r.walletBreakdown.length - 3,
+                                  })}
                                 </span>
                               )}
                             </span>
@@ -342,8 +372,8 @@ export default function PortfolioTable({
               <tr>
                 <td colSpan={6} className="py-8 text-center text-muted">
                   {q !== ''
-                    ? `No assets match “${query}”.`
-                    : 'No assets shown — try turning off the small-balance filter.'}
+                    ? t('features.portfolio.noMatch', { query })
+                    : t('features.portfolio.noneShown')}
                 </td>
               </tr>
             )}

@@ -1,4 +1,5 @@
 import { ScanLine } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 
 /**
  * Compact "Scan" cross-link button shown on Holdings, Token
@@ -19,6 +20,7 @@ export default function ScanContractButton({
   /** Tooltip / accessible name, e.g. "Scan USDC contract". */
   title: string;
 }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
@@ -36,7 +38,7 @@ export default function ScanContractButton({
       className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-1 text-[10px] font-semibold text-accent transition duration-150 hover:border-accent hover:text-white ${className}`}
     >
       <ScanLine className="h-3 w-3" />
-      Scan
+      {t('misc.ui.scan')}
     </button>
   );
 }

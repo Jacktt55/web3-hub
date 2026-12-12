@@ -10,7 +10,16 @@ import {
   type AddressLabelStatus,
 } from '../../lib/addressLabels';
 import { shortenAddress } from '../../lib/format';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import Badge from './Badge';
+
+const STATUS_KEY: Record<AddressLabelStatus, TranslationKey> = {
+  Safe: 'misc.label.statusSafe',
+  Trusted: 'misc.label.statusTrusted',
+  Watch: 'misc.label.statusWatch',
+  Risky: 'misc.label.statusRisky',
+};
 
 /**
  * Saved-label badge for an address — renders nothing until the
@@ -18,6 +27,7 @@ import Badge from './Badge';
  * Safe green, Trusted blue, Watch amber, Risky red.
  */
 export function AddressLabelBadge({ address }: { address: string }) {
+  const { t } = useLanguage();
   const saved = useAddressLabel(address);
   if (!saved) return null;
   return (
@@ -25,7 +35,7 @@ export function AddressLabelBadge({ address }: { address: string }) {
       variant={ADDRESS_LABEL_BADGE_VARIANT[saved.status]}
       className="font-sans"
     >
-      <span title={`${saved.status} · ${address}`}>{saved.label}</span>
+      <span title={`${t(STATUS_KEY[saved.status])} · ${address}`}>{saved.label}</span>
     </Badge>
   );
 }
@@ -48,6 +58,7 @@ export function AddressLabelButton({
   /** Pre-filled name for a fresh label, e.g. the spender's name. */
   suggestedLabel?: string;
 }) {
+  const { t } = useLanguage();
   const saved = useAddressLabel(address);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -94,13 +105,20 @@ export function AddressLabelButton({
         type="button"
         title={
           saved
-            ? `Edit label "${saved.label}" (${saved.status})`
-            : `Label ${shortenAddress(address)}`
+            ? t('misc.label.editTitle', {
+                label: saved.label,
+                status: t(STATUS_KEY[saved.status]),
+              })
+            : t('misc.label.labelAddress', {
+                address: shortenAddress(address),
+              })
         }
         aria-label={
           saved
-            ? `Edit label for ${shortenAddress(address)}`
-            : `Label ${shortenAddress(address)}`
+            ? t('misc.label.editFor', { address: shortenAddress(address) })
+            : t('misc.label.labelAddress', {
+                address: shortenAddress(address),
+              })
         }
         aria-expanded={open}
         onClick={(e) => {
@@ -115,13 +133,13 @@ export function AddressLabelButton({
         }`}
       >
         <Tag className="h-3 w-3" />
-        Label
+        {t('misc.label.label')}
       </button>
 
       {open && (
         <span
           role="dialog"
-          aria-label={`Label ${shortenAddress(address)}`}
+          aria-label={t('misc.label.labelAddress', { address: shortenAddress(address) })}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
           className="anim-fade absolute left-0 top-full z-50 mt-1.5 block w-60 rounded-xl border border-line bg-surface-solid p-3 text-left shadow-2xl shadow-black/60"
@@ -139,8 +157,8 @@ export function AddressLabelButton({
             type="text"
             spellCheck={false}
             maxLength={ADDRESS_LABEL_MAX_LENGTH}
-            placeholder="Name, e.g. Uniswap Router"
-            aria-label="Label name"
+            placeholder={t('misc.label.namePlaceholder')}
+            aria-label={t('misc.label.name')}
             className="mt-2 w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-sans text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
           <span className="mt-2 flex flex-wrap gap-1.5">
@@ -156,7 +174,7 @@ export function AddressLabelButton({
                     : 'border-line text-muted hover:border-white/20 hover:text-white'
                 }`}
               >
-                {s}
+                {t(STATUS_KEY[s])}
               </button>
             ))}
           </span>
@@ -167,20 +185,20 @@ export function AddressLabelButton({
               disabled={!canSave}
               className="rounded-lg bg-accent px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save label
+              {t('misc.label.save')}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="rounded-lg border border-line px-3 py-1.5 font-sans text-xs font-semibold text-muted transition-colors hover:text-white"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             {saved && (
               <button
                 type="button"
-                title={`Delete label "${saved.label}"`}
-                aria-label={`Delete label ${saved.label}`}
+                title={t('misc.label.deleteTitle', { label: saved.label })}
+                aria-label={t('misc.label.delete', { label: saved.label })}
                 onClick={() => {
                   deleteAddressLabel(address);
                   setOpen(false);

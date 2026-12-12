@@ -4,6 +4,7 @@ import {
   shortenAddress,
   tokenAmountNumber,
 } from './format';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Honest value display for one live Activity row.
@@ -142,13 +143,15 @@ export function buildActivityValue(
     }
   }
   if (legs.length === 0) {
-    return tx.tokenDataMissing ? 'Token amount unavailable' : '—';
+    return tx.tokenDataMissing
+      ? translateStored('lib.activity.tokenUnavailable')
+      : '—';
   }
   // Some legs loaded but the token side is missing (e.g. a swap
   // whose native payment is known): show what is real and say
   // the rest could not be loaded.
   const missingSuffix = tx.tokenDataMissing
-    ? ' · token amount unavailable'
+    ? translateStored('lib.activity.tokenUnavailableSuffix')
     : '';
 
   if (tx.kind === 'swap') {

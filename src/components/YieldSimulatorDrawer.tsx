@@ -15,6 +15,16 @@ import {
 import type { YieldPool } from '../types';
 import Badge from './ui/Badge';
 import DetailDrawer from './layout/DetailDrawer';
+import { useLanguage } from '../i18n/useLanguage';
+import type { TranslationKey } from '../i18n/translations';
+import type { PoolCategory } from '../types';
+
+const CATEGORY_KEY: Record<PoolCategory, TranslationKey> = {
+  lending: 'misc.yield.categoryLending',
+  lp: 'misc.yield.categoryLp',
+  staking: 'misc.yield.categoryStaking',
+  vault: 'misc.yield.categoryVault',
+};
 
 interface YieldSimulatorDrawerProps {
   pool: YieldPool | null;
@@ -33,6 +43,7 @@ export default function YieldSimulatorDrawer({
   open,
   onClose,
 }: YieldSimulatorDrawerProps) {
+  const { t } = useLanguage();
   const [deposit, setDeposit] = useState('1000');
   const [horizon, setHorizon] = useState<HorizonKey>('30D');
   const [priceChange, setPriceChange] = useState(0);
@@ -72,11 +83,16 @@ export default function YieldSimulatorDrawer({
       open={open}
       onClose={onClose}
       title={
-        pool ? `Simulate — ${formatProtocolName(pool.protocol)} · ${pool.pair}` : 'Simulate Pool'
+        pool
+          ? t('misc.yield.simulateTitle', {
+              protocol: formatProtocolName(pool.protocol),
+              pair: pool.pair,
+            })
+          : t('misc.yield.simulatePool')
       }
     >
       {!pool ? (
-        <p className="text-sm text-muted">Choose a pool to simulate.</p>
+        <p className="text-sm text-muted">{t('misc.yield.choosePool')}</p>
       ) : (
         <div className="space-y-5 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -88,12 +104,12 @@ export default function YieldSimulatorDrawer({
               {chainInfo(pool.chain).name}
             </span>
             <Badge variant="green">
-              APY {pool.apy.toFixed(1)}% · live
+              {t('misc.yield.apyLive', { apy: pool.apy.toFixed(1) })}
             </Badge>
-            <Badge variant="blue">{pool.category}</Badge>
+            <Badge variant="blue">{t(CATEGORY_KEY[pool.category])}</Badge>
             {isStable && (
               <Badge variant="green">
-                Stablecoin Pair — Minimal IL
+                {t('misc.yield.stablePairBadge')}
               </Badge>
             )}
           </div>
@@ -104,7 +120,7 @@ export default function YieldSimulatorDrawer({
               htmlFor="sim-deposit"
               className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
             >
-              Initial Deposit (USD)
+              {t('misc.yield.initialDeposit')}
             </label>
             <div className="flex items-center gap-2">
               <span className="font-mono text-sm text-muted">$</span>
@@ -115,7 +131,7 @@ export default function YieldSimulatorDrawer({
                   setDeposit(e.target.value.replace(/[^0-9.]/g, ''))
                 }
                 inputMode="decimal"
-                aria-label="Initial deposit in USD"
+                aria-label={t('misc.yield.initialDepositAria')}
                 className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
               />
             </div>
@@ -139,9 +155,9 @@ export default function YieldSimulatorDrawer({
           {/* Horizon */}
           <div>
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Time Horizon
+              {t('misc.yield.timeHorizon')}
             </span>
-            <div className="flex gap-2" role="tablist" aria-label="Time horizon">
+            <div className="flex gap-2" role="tablist" aria-label={t('misc.yield.timeHorizonAria')}>
               {HORIZONS.map((h) => (
                 <button
                   key={h.key}
@@ -167,10 +183,12 @@ export default function YieldSimulatorDrawer({
                 htmlFor="sim-price-change"
                 className="text-[11px] font-semibold uppercase tracking-wide text-muted"
               >
-                Simulated Token Price Change
+                {t('misc.yield.priceChange')}
               </label>
               <span className="font-mono text-sm font-bold tabular-nums text-white">
-                {isStable ? '0% (locked)' : `${priceChange > 0 ? '+' : ''}${priceChange}%`}
+                {isStable
+                  ? t('misc.yield.locked')
+                  : `${priceChange > 0 ? '+' : ''}${priceChange}%`}
               </span>
             </div>
             <input
@@ -181,7 +199,7 @@ export default function YieldSimulatorDrawer({
               value={isStable ? 0 : priceChange}
               disabled={isStable}
               onChange={(e) => setPriceChange(Number.parseInt(e.target.value, 10))}
-              aria-label="Simulated token price change in percent"
+              aria-label={t('misc.yield.priceChangeAria')}
               className="w-full accent-accent disabled:opacity-40"
             />
             <div className="flex justify-between font-mono text-[11px] tabular-nums text-faint">
@@ -191,15 +209,17 @@ export default function YieldSimulatorDrawer({
             </div>
             {isStable ? (
               <p className="mt-2 rounded-lg border border-profit/30 bg-profit/10 px-3 py-2 text-xs text-profit">
-                Stablecoin Pair — Minimal IL: both sides of the pair are pegged to $1, so prices do not move and impermanent loss ≈ 0.
+                {t('misc.yield.stableNote')}
               </p>
             ) : !isLp ? (
               <p className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-                Single-asset pool ({pool.category}) — no AMM impermanent loss. Price moves affect the position and HODL equally; the only difference is the yield.
+                {t('misc.yield.singleAssetNote', {
+                  category: t(CATEGORY_KEY[pool.category]),
+                })}
               </p>
             ) : (
               <p className="mt-2 text-xs text-muted">
-                50/50 AMM model: relative price change of the first token vs the second token in the pair.
+                {t('misc.yield.ammNote')}
               </p>
             )}
           </div>
@@ -210,18 +230,20 @@ export default function YieldSimulatorDrawer({
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-line bg-bg p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Yield Earned
+                    {t('misc.yield.yieldEarned')}
                   </p>
                   <p className="mt-1.5 font-mono text-lg font-bold tabular-nums text-profit">
                     {formatUsd(result.yieldCompoundedUsd)}
                   </p>
                   <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
-                    compounded · simple {formatUsd(result.yieldSimpleUsd)}
+                    {t('misc.yield.compoundedSimple', {
+                      amount: formatUsd(result.yieldSimpleUsd),
+                    })}
                   </p>
                 </div>
                 <div className="rounded-lg border border-line bg-bg p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Impermanent Loss
+                    {t('misc.yield.impermanentLoss')}
                   </p>
                   <p
                     className={`mt-1.5 font-mono text-lg font-bold tabular-nums ${
@@ -246,17 +268,17 @@ export default function YieldSimulatorDrawer({
                 }`}
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Net Position vs Simply Holding (HODL)
+                  {t('misc.yield.netVsHodl')}
                 </p>
                 <div className="mt-2 space-y-1 font-mono text-sm tabular-nums">
                   <p className="flex justify-between gap-3">
-                    <span className="text-muted">Net position</span>
+                    <span className="text-muted">{t('misc.yield.netPosition')}</span>
                     <b className="text-white">
                       {formatUsd(result.netValueUsd)}
                     </b>
                   </p>
                   <p className="flex justify-between gap-3">
-                    <span className="text-muted">HODL value</span>
+                    <span className="text-muted">{t('misc.yield.hodlValue')}</span>
                     <b className="text-white">
                       {formatUsd(result.hodlValueUsd)}
                     </b>
@@ -276,20 +298,20 @@ export default function YieldSimulatorDrawer({
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
                   {deltaPositive
-                    ? 'Yield covers the impermanent loss — the LP position beats HODL in this scenario.'
-                    : 'Impermanent loss is larger than the yield — HODL wins in this scenario.'}
+                    ? t('misc.yield.verdictPositive')
+                    : t('misc.yield.verdictNegative')}
                 </p>
               </div>
             </div>
           ) : (
             <p className="text-xs text-muted">
-              Enter a valid deposit to see the simulation.
+              {t('misc.yield.enterValidDeposit')}
             </p>
           )}
 
           <p className="flex items-start gap-2 text-xs leading-relaxed text-faint">
             <Calculator className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Simulation only, not financial advice. APY changes over time, and IL is computed with the standard constant-product formula — real pools may use different curves.
+            {t('misc.yield.disclaimer')}
           </p>
         </div>
       )}

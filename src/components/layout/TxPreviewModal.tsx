@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Check, Copy, Info, Send, X } from 'lucide-react';
 import { chainInfo } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
 import type { PreparedTx } from '../../types';
 import CopyAddressButton from '../ui/CopyAddressButton';
 import Portal from '../ui/Portal';
@@ -37,6 +38,7 @@ export default function TxPreviewModal({
   sendState = { status: 'idle' },
   onSend,
 }: TxPreviewModalProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   if (!tx) return null;
   const chain = chainInfo(tx.chain);
@@ -64,10 +66,10 @@ export default function TxPreviewModal({
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`Preview ${tx.title}`}
+      aria-label={t('layout.txPreview.previewAria', { title: tx.title })}
     >
       <button
-        aria-label="Close preview"
+        aria-label={t('layout.txPreview.closePreview')}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -76,7 +78,7 @@ export default function TxPreviewModal({
           <h2 className="text-base font-bold text-white">{tx.title}</h2>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -88,12 +90,14 @@ export default function TxPreviewModal({
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-2" />
             <p>
               {canSend ? (
-                <>
-                  Check the details below, then send from your wallet — your wallet will ask for the final signature. Your wallet pays the gas.
-                </>
+                <>{t('layout.txPreview.canSendInfo')}</>
               ) : (
                 <>
-                  This is <b className="text-white">a preview only</b> — no transaction is sent from this app. Connect a wallet to send this revoke, or execute it from your own wallet after double-checking the details.
+                  {t('layout.txPreview.previewOnlyBefore')}
+                  <b className="text-white">
+                    {t('layout.txPreview.previewOnlyBold')}
+                  </b>
+                  {t('layout.txPreview.previewOnlyAfter')}
                 </>
               )}
             </p>
@@ -108,7 +112,7 @@ export default function TxPreviewModal({
 
           <dl className="space-y-2.5 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Chain</dt>
+              <dt className="text-muted">{t('layout.txPreview.chain')}</dt>
               <dd className="flex items-center gap-1.5 font-medium text-white">
                 <i
                   className="h-2 w-2 rounded-full"
@@ -118,43 +122,51 @@ export default function TxPreviewModal({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">From</dt>
+              <dt className="text-muted">{t('layout.txPreview.from')}</dt>
               <dd>
                 <CopyAddressButton address={tx.from} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">To (contract)</dt>
+              <dt className="text-muted">
+                {t('layout.txPreview.toContract')}
+              </dt>
               <dd>
                 <CopyAddressButton address={tx.to} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Function</dt>
+              <dt className="text-muted">
+                {t('layout.txPreview.function')}
+              </dt>
               <dd className="font-mono text-white">{tx.functionName}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Value</dt>
+              <dt className="text-muted">{t('layout.txPreview.value')}</dt>
               <dd className="font-mono font-semibold text-white">
                 {tx.value}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Estimated gas</dt>
+              <dt className="text-muted">
+                {t('layout.txPreview.estimatedGas')}
+              </dt>
               <dd className="font-mono text-white">
                 {tx.gasEstimate !== null
                   ? tx.gasEstimate.toString()
-                  : '— (not estimated yet)'}
+                  : t('layout.txPreview.notEstimated')}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Fee</dt>
+              <dt className="text-muted">{t('layout.txPreview.fee')}</dt>
               <dd className="font-mono text-white">
                 {tx.feeNative} {tx.feeUsd !== '—' && `(${tx.feeUsd})`}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">Calldata</dt>
+              <dt className="text-muted">
+                {t('layout.txPreview.calldata')}
+              </dt>
               <dd className="max-w-[260px] truncate">
                 <CopyAddressButton address={tx.calldata} />
               </dd>
@@ -173,10 +185,10 @@ export default function TxPreviewModal({
               >
                 <Send className="h-4 w-4" />
                 {sendState.status === 'pending'
-                  ? 'Waiting for signature…'
+                  ? t('layout.txPreview.waitingSignature')
                   : sendState.status === 'confirming'
-                    ? 'Waiting for confirmation…'
-                    : 'Send revoke from wallet'}
+                    ? t('layout.txPreview.waitingConfirmation')
+                    : t('layout.txPreview.sendRevoke')}
               </button>
             )}
             <button
@@ -188,18 +200,20 @@ export default function TxPreviewModal({
               ) : (
                 <Copy className="h-4 w-4" />
               )}
-              {copied ? 'Copied!' : 'Copy summary'}
+              {copied
+                ? t('layout.copiedExclaim')
+                : t('layout.txPreview.copySummary')}
             </button>
             <button
               onClick={onClose}
               className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
             >
-              Close
+              {t('common.close')}
             </button>
           </div>
           {sendState.status === 'success' && sendState.hash && (
             <p className="rounded-lg border border-profit/30 bg-profit/10 p-3 text-center text-sm text-profit">
-              Revoke sent —{' '}
+              {t('layout.txPreview.revokeSent')}
               <a
                 href={`${chain.explorer}/tx/${sendState.hash}`}
                 target="_blank"
@@ -212,11 +226,11 @@ export default function TxPreviewModal({
           )}
           {sendState.status === 'error' && (
             <p className="rounded-lg border border-loss/30 bg-loss/10 p-3 text-center text-sm text-loss">
-              {sendState.error ?? 'Transaction failed or cancelled.'}
+              {sendState.error ?? t('layout.txPreview.txFailed')}
             </p>
           )}
           <p className="text-center text-xs text-muted">
-            Copy the summary and execute from your wallet — always check the chain, addresses & calldata before signing.
+            {t('layout.txPreview.footerNote')}
           </p>
         </div>
       </div>

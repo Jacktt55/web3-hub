@@ -1,4 +1,6 @@
 import { chainInfo } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import { formatDateTime, shortenAddress } from '../../lib/format';
 import { findWatch, type ContractRiskResult } from '../../lib/live';
 import { revokeGate, type RevokeRowState } from '../../lib/revoke';
@@ -19,6 +21,13 @@ const RISK_BADGE = {
   high: 'red',
   critical: 'red',
 } as const;
+
+const RISK_LABEL_KEY: Record<keyof typeof RISK_BADGE, TranslationKey> = {
+  low: 'features.risk.low',
+  medium: 'features.risk.medium',
+  high: 'features.risk.high',
+  critical: 'features.risk.critical',
+};
 
 interface ApprovalListProps {
   /** Live allowances; null while the first on-chain read is pending. */
@@ -67,28 +76,39 @@ export default function ApprovalList({
   onRevokeRequest,
 }: ApprovalListProps) {
   const { mask } = usePrivacy();
+  const { t } = useLanguage();
 
   return (
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-white">Approval Checker</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t('features.security.approvals.title')}
+        </h2>
         <span className="flex items-center gap-2">
           {approvalsLive ? (
-            <Badge variant="blue">Live · on-chain</Badge>
+            <Badge variant="blue">
+              {t('features.security.approvals.liveBadge')}
+            </Badge>
           ) : (
-            <Badge variant="blue">Waiting for live data</Badge>
+            <Badge variant="blue">
+              {t('features.security.approvals.waitingData')}
+            </Badge>
           )}
           <Badge
             variant={
               approvals === null || approvals.length > 0 ? 'amber' : 'green'
             }
           >
-            {approvals === null ? '…' : `${approvals.length} active`}
+            {approvals === null
+              ? '…'
+              : t('features.security.approvals.activeCount', {
+                  count: approvals.length,
+                })}
           </Badge>
         </span>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Token approvals to spenders, read directly from the chain (watchlist token × spender). Revoke ones you no longer use to reduce your wallet's attack surface.
+        {t('features.security.approvals.description')}
       </p>
 
       {approvals === null ? (
@@ -102,19 +122,19 @@ export default function ApprovalList({
           {approvalsLive ? (
             <>
               <p className="text-sm font-semibold text-profit">
-                No active approvals — wallet is clean.
+                {t('features.security.approvals.emptyClean')}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Read on-chain from watchlist token × spender.
+                {t('features.security.approvals.emptyCleanNote')}
               </p>
             </>
           ) : (
             <>
               <p className="text-sm font-semibold text-amber">
-                On-chain read has not succeeded yet.
+                {t('features.security.approvals.emptyNotRead')}
               </p>
               <p className="mt-1 text-xs text-muted">
-                RPC not responding — try refreshing the page.
+                {t('features.security.approvals.emptyNotReadNote')}
               </p>
             </>
           )}
@@ -132,24 +152,40 @@ export default function ApprovalList({
             // the approval: the aggregated row's wallet, or the
             // active address in single-wallet mode. A connected
             // wallet that is not the owner stays read-only.
-            const { canRevoke, hint: revokeHint } = revokeGate({
+            const ownerAddress = a.walletAddress ?? activeAddress;
+            const { canRevoke } = revokeGate({
               isConnected,
               connectedAddress,
-              ownerAddress: a.walletAddress ?? activeAddress,
+              ownerAddress,
               ownerLabel: a.walletLabel,
             });
+            // Same three cases revokeGate distinguishes, with the
+            // hint text localized here (lib/revoke stays English).
+            const revokeHint =
+              !isConnected || !connectedAddress
+                ? t('features.security.approvals.hintConnect')
+                : ownerAddress &&
+                    connectedAddress.toLowerCase() !==
+                      ownerAddress.toLowerCase()
+                  ? t('features.security.approvals.hintOwnerMismatch', {
+                      owner:
+                        a.walletLabel ?? shortenAddress(ownerAddress),
+                      ownerAddress: shortenAddress(ownerAddress),
+                      connected: shortenAddress(connectedAddress),
+                    })
+                  : t('features.security.approvals.hintSend');
             const rowState = revokeStates[a.id];
             const rowBusy =
               rowState?.status === 'signing' ||
               rowState?.status === 'confirming';
             const rowLabel =
               rowState?.status === 'signing'
-                ? 'Signing...'
+                ? t('features.security.approvals.signing')
                 : rowState?.status === 'confirming'
-                  ? 'Confirming...'
+                  ? t('features.security.approvals.confirming')
                   : rowState?.status === 'revoked'
-                    ? 'Revoked'
-                    : 'Revoke';
+                    ? t('features.security.approvals.revoked')
+                    : t('features.security.approvals.revoke');
             return (
               <li
                 key={a.id}
@@ -174,19 +210,27 @@ export default function ApprovalList({
                         {chain.name}
                       </span>
                       <span>·</span>
-                      <span>Allowance: {mask(a.allowance)}</span>
+                      <span>
+                        {t('features.security.approvals.allowance', {
+                          amount: mask(a.allowance),
+                        })}
+                      </span>
                       <span>·</span>
                       <span>
-                        Last used{' '}
-                        {a.lastUsed === ''
-                          ? 'not recorded'
-                          : formatDateTime(a.lastUsed)}
+                        {t('features.security.approvals.lastUsed', {
+                          when:
+                            a.lastUsed === ''
+                              ? t('features.security.approvals.notRecorded')
+                              : formatDateTime(a.lastUsed),
+                        })}
                       </span>
                     </p>
                     {/* Inline GoPlus / Sourcify risk badges for the token. */}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {risk === null ? (
-                        <Badge variant="muted">Token risk: checking…</Badge>
+                        <Badge variant="muted">
+                          {t('features.security.approvals.tokenRiskChecking')}
+                        </Badge>
                       ) : (
                         <>
                           <Badge
@@ -199,22 +243,28 @@ export default function ApprovalList({
                             }
                           >
                             {honeypot === true
-                              ? 'Honeypot'
+                              ? t('features.honeypot')
                               : honeypot === false
-                                ? 'Not a honeypot · GoPlus'
-                                : 'Honeypot: unknown'}
+                                ? t(
+                                    'features.security.approvals.notHoneypotGoplus',
+                                  )
+                                : t(
+                                    'features.security.approvals.honeypotUnknown',
+                                  )}
                           </Badge>
                           <Badge
                             variant={risk.verified ? 'green' : 'amber'}
                           >
                             {risk.verified
-                              ? 'Source verified · Sourcify'
-                              : 'Source not verified'}
+                              ? t('features.sourceVerified')
+                              : t('features.sourceNotVerified')}
                           </Badge>
                           {risk.goplus?.buyTax !== null &&
                             risk.goplus?.buyTax !== undefined && (
                               <Badge variant="muted">
-                                Buy tax {risk.goplus.buyTax}%
+                                {t('features.security.approvals.buyTax', {
+                                  tax: risk.goplus.buyTax,
+                                })}
                               </Badge>
                             )}
                         </>
@@ -230,7 +280,9 @@ export default function ApprovalList({
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant={RISK_BADGE[a.risk]}>{a.risk}</Badge>
+                    <Badge variant={RISK_BADGE[a.risk]}>
+                      {t(RISK_LABEL_KEY[a.risk])}
+                    </Badge>
                     {canRevoke ? (
                       <button
                         onClick={() => onRevokeRequest(a)}
@@ -256,7 +308,7 @@ export default function ApprovalList({
                             aria-label={revokeHint}
                             className="cursor-not-allowed rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted opacity-70"
                           >
-                            Revoke
+                            {t('features.security.approvals.revoke')}
                           </button>
                         </span>
                       </Tooltip>

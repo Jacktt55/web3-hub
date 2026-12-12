@@ -6,6 +6,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
 import { VIEWS } from '../../lib/router';
 import type { View } from '../../types';
 
@@ -28,6 +29,7 @@ interface SidebarProps {
  * Topbar pill, Docs/Settings were placeholders.
  */
 export default function Sidebar({ view, onNavigate }: SidebarProps) {
+  const { t } = useLanguage();
   return (
     <aside className="fixed inset-y-0 left-0 z-50 hidden w-56 flex-col border-r border-line bg-[#09090b]/90 backdrop-blur-xl lg:flex">
       <div className="flex h-14 flex-none items-center px-5">
@@ -61,7 +63,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
 
       <nav
         className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
-        aria-label="Main navigation"
+        aria-label={t('layout.nav.mainNavigation')}
       >
         {VIEWS.map((v) => {
           const Icon = VIEW_ICONS[v.id];
@@ -83,7 +85,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
               <Icon
                 className={`h-4.5 w-4.5 shrink-0 ${active ? 'text-white' : 'text-muted'}`}
               />
-              <span>{v.label}</span>
+              <span>{t(v.labelKey)}</span>
             </button>
           );
         })}
@@ -104,10 +106,11 @@ export function MobileTabBar({
   view: View;
   onNavigate: (view: View) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-[#09090b]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
-      aria-label="Main navigation"
+      aria-label={t('layout.nav.mainNavigation')}
     >
       {VIEWS.map((v) => {
         const Icon = VIEW_ICONS[v.id];
@@ -128,7 +131,7 @@ export function MobileTabBar({
             >
               <Icon className="h-5 w-5" />
             </span>
-            <span>{v.label.split(' ')[0]}</span>
+            <span>{t(v.labelKey).split(' ')[0]}</span>
           </button>
         );
       })}

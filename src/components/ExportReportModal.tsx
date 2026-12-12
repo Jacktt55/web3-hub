@@ -32,13 +32,10 @@ import SegmentedControl from './ui/SegmentedControl';
 import type { PortfolioRow } from '../features/crypto/PortfolioTable';
 import type { LiveTx } from '../types';
 import Portal from './ui/Portal';
+import { useLanguage } from '../i18n/useLanguage';
 
 type TabId = 'export' | 'snapshots';
 
-const TABS = [
-  { id: 'export', label: 'Export Data' },
-  { id: 'snapshots', label: 'Portfolio Snapshots' },
-] as const;
 
 const KIND_LABEL: Record<LiveTx['kind'], string> = {
   transfer: 'Transfer',
@@ -114,6 +111,7 @@ export default function ExportReportModal({
   activityLoading,
   onNotify,
 }: ExportReportModalProps) {
+  const { t, lang } = useLanguage();
   const { privateMode } = usePrivacy();
   const { settings, fxRates, formatMoney } = useSettings();
   const [tab, setTab] = useState<TabId>('export');
@@ -138,6 +136,11 @@ export default function ExportReportModal({
   }, [open, onClose]);
 
   const currency = settings.baseCurrency;
+  const dateLocale = lang === 'id' ? 'id-ID' : 'en-GB';
+  const tabs = [
+    { id: 'export', label: t('app.export.tabExport') },
+    { id: 'snapshots', label: t('app.export.tabSnapshots') },
+  ] as const;
 
   /**
    * Holdings shaped for export. In aggregated mode each wallet's
@@ -206,7 +209,7 @@ export default function ExportReportModal({
 
   function markDownloaded(key: string, filename: string): void {
     setDownloaded(key);
-    onNotify(`${filename} downloaded.`, 'success');
+    onNotify(t('app.export.downloadedToast', { filename }), 'success');
     window.setTimeout(
       () => setDownloaded((d) => (d === key ? null : d)),
       3000,
@@ -223,7 +226,7 @@ export default function ExportReportModal({
       );
       markDownloaded('holdings', filename);
     } catch {
-      onNotify('Holdings download failed — try again.');
+      onNotify(t('app.export.holdingsFailed'));
     }
   }
 
@@ -237,7 +240,7 @@ export default function ExportReportModal({
       );
       markDownloaded('activity', filename);
     } catch {
-      onNotify('Activity download failed — try again.');
+      onNotify(t('app.export.activityFailed'));
     }
   }
 
@@ -263,7 +266,7 @@ export default function ExportReportModal({
       );
       markDownloaded('json', filename);
     } catch {
-      onNotify('JSON backup download failed — try again.');
+      onNotify(t('app.export.jsonFailed'));
     }
   }
 
@@ -286,12 +289,12 @@ export default function ExportReportModal({
         topHoldings,
       }),
     );
-    onNotify('Snapshot saved.', 'success');
+    onNotify(t('app.export.snapshotSaved'), 'success');
   }
 
   function handleDeleteSnapshot(id: string): void {
     setSnapshots(deleteSnapshot(id));
-    onNotify('Snapshot deleted.');
+    onNotify(t('app.export.snapshotDeleted'));
   }
 
   if (!open) return null;
@@ -301,10 +304,10 @@ export default function ExportReportModal({
       className="anim-fade fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Export portfolio report"
+      aria-label={t('app.export.dialogAria')}
     >
       <button
-        aria-label="Close"
+        aria-label={t('common.close')}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -312,11 +315,11 @@ export default function ExportReportModal({
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Download className="h-5 w-5 text-accent-2" />
-            Export Portfolio Report
+            {t('app.export.title')}
           </h2>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -325,58 +328,61 @@ export default function ExportReportModal({
 
         <div className="space-y-4 p-5">
           <SegmentedControl
-            options={TABS}
+            options={tabs}
             value={tab}
             onChange={setTab}
-            ariaLabel="Export report tabs"
+            ariaLabel={t('app.export.tabsAria')}
           />
 
           {tab === 'export' && (
             <div className="space-y-3">
               <p className="text-sm text-muted">
-                Scope: <span className="font-medium text-slate-300">{scopeLabel}</span>
+                {t('app.export.scopeLabel')}{' '}
+                <span className="font-medium text-slate-300">{scopeLabel}</span>
                 {' · '}
-                {exportHoldings.length} holding{exportHoldings.length === 1 ? '' : 's'}
-                {' · values in '}
-                {currency}
-                {isAggregated &&
-                  ' — each wallet’s share is its own row.'}
+                {t(
+                  exportHoldings.length === 1
+                    ? 'app.export.holdingCountOne'
+                    : 'app.export.holdingCountMany',
+                  { count: exportHoldings.length },
+                )}
+                {' · '}
+                {t('app.export.valuesIn', { currency })}
+                {isAggregated && t('app.export.aggregatedNote')}
               </p>
 
               {privateMode && (
                 <p className="rounded-lg border border-amber/30 bg-amber/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
-                  Privacy Mode is on — exported files contain unmasked
-                  figures. Masking only affects what you see on screen,
-                  not what is written to files.
+                  {t('app.export.privacyWarning')}
                 </p>
               )}
 
               {exportHoldings.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted">
-                  No holdings to export — enter a wallet first.
+                  {t('app.export.noHoldings')}
                 </p>
               ) : (
                 <>
                   <ExportRow
                     icon={FileSpreadsheet}
-                    title="Holdings CSV"
-                    description={`Wallet, chain, token, contract, balance, price, value (${currency}), 24h change`}
+                    title={t('app.export.holdingsCsvTitle')}
+                    description={t('app.export.holdingsCsvDesc', { currency })}
                     filename={`trashgod-holdings-${exportDateStamp()}.csv`}
                     downloaded={downloaded === 'holdings'}
                     onDownload={handleDownloadHoldings}
                   />
                   <ExportRow
                     icon={FileSpreadsheet}
-                    title="Activity CSV"
-                    description="Live on-chain activity — timestamp, wallet, chain, type, asset, amount, status, tx hash"
+                    title={t('app.export.activityCsvTitle')}
+                    description={t('app.export.activityCsvDesc')}
                     filename={`trashgod-activity-${exportDateStamp()}.csv`}
                     downloaded={downloaded === 'activity'}
                     onDownload={handleDownloadActivity}
                   />
                   <ExportRow
                     icon={FileJson}
-                    title="Full JSON Backup"
-                    description="Holdings, activity, and preferences. No private keys, seed phrases, or secrets — TrashGod Vault never stores them."
+                    title={t('app.export.jsonTitle')}
+                    description={t('app.export.jsonDesc')}
                     filename={`trashgod-portfolio-${exportDateStamp()}.json`}
                     downloaded={downloaded === 'json'}
                     onDownload={handleDownloadJson}
@@ -385,15 +391,13 @@ export default function ExportReportModal({
               )}
 
               <p className="text-xs leading-relaxed text-faint">
-                Activity rows are the wallet’s real on-chain transactions
-                (latest 50 across readable chains)
+                {t('app.export.activityNote')}
                 {activityLoading && activity === null
-                  ? ' — still loading, download again in a moment for the full list'
+                  ? t('app.export.activityLoadingNote')
                   : activity !== null && activity.length === 0
-                    ? ' — none found yet, so the activity export contains headers only'
+                    ? t('app.export.activityEmptyNote')
                     : ''}
-                . CSV cells are sanitized against spreadsheet formula
-                injection.
+                {t('app.export.csvSanitized')}
               </p>
             </div>
           )}
@@ -401,9 +405,7 @@ export default function ExportReportModal({
           {tab === 'snapshots' && (
             <div className="space-y-3">
               <p className="text-sm text-muted">
-                Snapshots store Net Worth in USD, so currency changes never
-                distort history. Values below are converted to your current
-                display currency ({currency}).
+                {t('app.export.snapshotsIntro', { currency })}
               </p>
 
               <button
@@ -412,18 +414,17 @@ export default function ExportReportModal({
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <History className="h-4 w-4" />
-                Save Current Snapshot
+                {t('app.export.saveSnapshot')}
               </button>
               {netWorthUsd === null && (
                 <p className="text-center text-xs text-muted">
-                  No Net Worth to snapshot yet — enter a wallet first.
+                  {t('app.export.noNetWorth')}
                 </p>
               )}
 
               {snapshots.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted">
-                  No snapshots yet — save your first snapshot to track Net
-                  Worth over time.
+                  {t('app.export.noSnapshots')}
                 </p>
               ) : (
                 <ul className="divide-y divide-line rounded-lg border border-line bg-bg">
@@ -441,7 +442,7 @@ export default function ExportReportModal({
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-white">
-                              {new Date(s.savedAt).toLocaleString('en-GB', {
+                              {new Date(s.savedAt).toLocaleString(dateLocale, {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',
@@ -450,21 +451,32 @@ export default function ExportReportModal({
                               })}
                             </p>
                             <p className="mt-0.5 truncate text-xs text-muted">
-                              {s.scopeLabel} · {s.assetCount} asset
-                              {s.assetCount === 1 ? '' : 's'}
+                              {s.scopeLabel} ·{' '}
+                              {t(
+                                s.assetCount === 1
+                                  ? 'app.export.assetCountOne'
+                                  : 'app.export.assetCountMany',
+                                { count: s.assetCount },
+                              )}
                               {s.topHoldings.length > 0 &&
-                                ` · Top: ${s.topHoldings
-                                  .map(
-                                    (h) =>
-                                      `${h.symbol} ${formatMoney(h.valueUsd)}`,
-                                  )
-                                  .join(' · ')}`}
+                                ` · ${t('app.export.topHoldings', {
+                                  holdings: s.topHoldings
+                                    .map(
+                                      (h) =>
+                                        `${h.symbol} ${formatMoney(h.valueUsd)}`,
+                                    )
+                                    .join(' · '),
+                                })}`}
                             </p>
                           </div>
                           <button
                             onClick={() => handleDeleteSnapshot(s.id)}
-                            aria-label={`Delete snapshot from ${new Date(s.savedAt).toLocaleString('en-GB')}`}
-                            title="Delete snapshot"
+                            aria-label={t('app.export.deleteSnapshotAria', {
+                              date: new Date(s.savedAt).toLocaleString(
+                                dateLocale,
+                              ),
+                            })}
+                            title={t('app.export.deleteSnapshotTitle')}
                             className="shrink-0 rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-white"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -483,13 +495,14 @@ export default function ExportReportModal({
                               {delta >= 0
                                 ? `+${formatMoney(delta)}`
                                 : formatMoney(delta)}{' '}
-                              ({delta >= 0 ? '+' : ''}
-                              {pct.toFixed(2)}% vs now)
+                              {t('app.export.vsNow', {
+                                pct: `${delta >= 0 ? '+' : ''}${pct.toFixed(2)}`,
+                              })}
                             </span>
                           )}
                           {delta === null && (
                             <span className="font-mono text-xs tabular-nums text-muted">
-                              No live Net Worth to compare
+                              {t('app.export.noLiveCompare')}
                             </span>
                           )}
                         </div>
@@ -500,8 +513,7 @@ export default function ExportReportModal({
               )}
               {snapshots.length > 0 && (
                 <p className="text-xs text-faint">
-                  Up to 30 snapshots are kept — the oldest is dropped first
-                  when full.
+                  {t('app.export.snapshotCap')}
                 </p>
               )}
             </div>
@@ -528,6 +540,7 @@ function ExportRow({
   downloaded: boolean;
   onDownload: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-4 py-3.5">
       <div className="flex min-w-0 items-start gap-3">
@@ -544,7 +557,7 @@ function ExportRow({
       </div>
       <button
         onClick={onDownload}
-        aria-label={`Download ${title}`}
+        aria-label={t('app.export.downloadAria', { title })}
         className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
           downloaded
             ? 'bg-profit/15 text-profit'
@@ -554,12 +567,12 @@ function ExportRow({
         {downloaded ? (
           <>
             <Check className="h-4 w-4" />
-            Downloaded
+            {t('app.export.downloaded')}
           </>
         ) : (
           <>
             <Download className="h-4 w-4" />
-            Download
+            {t('app.export.download')}
           </>
         )}
       </button>

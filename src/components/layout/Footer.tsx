@@ -1,4 +1,7 @@
+import type { ComponentType } from 'react';
 import { Mail } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import { VIEWS } from '../../lib/router';
 import { SOCIAL_LINKS } from '../../lib/socialLinks';
 import type { View } from '../../types';
@@ -32,11 +35,17 @@ function GitHubIcon() {
   );
 }
 
-const SOCIAL_BUTTONS = [
-  { key: 'x', label: 'TrashGod on X', href: SOCIAL_LINKS.x, external: true, Icon: XIcon },
-  { key: 'telegram', label: 'TrashGod on Telegram', href: SOCIAL_LINKS.telegram, external: true, Icon: TelegramIcon },
-  { key: 'github', label: 'TrashGod on GitHub', href: SOCIAL_LINKS.github, external: true, Icon: GitHubIcon },
-] as const;
+const SOCIAL_BUTTONS: readonly {
+  key: string;
+  labelKey: TranslationKey;
+  href: string;
+  external: boolean;
+  Icon: ComponentType;
+}[] = [
+  { key: 'x', labelKey: 'layout.footer.onX', href: SOCIAL_LINKS.x, external: true, Icon: XIcon },
+  { key: 'telegram', labelKey: 'layout.footer.onTelegram', href: SOCIAL_LINKS.telegram, external: true, Icon: TelegramIcon },
+  { key: 'github', labelKey: 'layout.footer.onGitHub', href: SOCIAL_LINKS.github, external: true, Icon: GitHubIcon },
+];
 
 const iconButtonClass =
   'flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-muted transition-colors hover:border-white/40 hover:bg-white/5 hover:text-ink';
@@ -47,6 +56,7 @@ const iconButtonClass =
  * only; navigation reuses the app view state.
  */
 export default function Footer({ view, onNavigate }: FooterProps) {
+  const { t } = useLanguage();
   const backToTop = (): void => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -63,7 +73,7 @@ export default function Footer({ view, onNavigate }: FooterProps) {
 
       {/* Quick navigation */}
       <nav
-        aria-label="Footer navigation"
+        aria-label={t('layout.nav.footerNavigation')}
         className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3"
       >
         {VIEWS.map((v) => (
@@ -75,38 +85,38 @@ export default function Footer({ view, onNavigate }: FooterProps) {
               v.id === view ? 'text-ink' : 'text-muted hover:text-ink'
             }`}
           >
-            {v.label}
+            {t(v.labelKey)}
           </button>
         ))}
       </nav>
 
       {/* Social links */}
       <div className="mt-7 flex items-center justify-center gap-3">
-        {SOCIAL_BUTTONS.map(({ key, label, href, Icon }) => (
+        {SOCIAL_BUTTONS.map(({ key, labelKey, href, Icon }) => (
           <a
             key={key}
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={label}
+            aria-label={t(labelKey)}
             className={iconButtonClass}
           >
             <Icon />
           </a>
         ))}
-        <a href={SOCIAL_LINKS.email} aria-label="Email TrashGod" className={iconButtonClass}>
+        <a href={SOCIAL_LINKS.email} aria-label={t('layout.footer.email')} className={iconButtonClass}>
           <Mail className="h-5 w-5" aria-hidden="true" />
         </a>
       </div>
 
       {/* Bottom row */}
       <div className="mt-9 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-faint sm:flex-row">
-        <p>© 2026 TrashGod Vault · Web3 · Non-Custodial · Read-Only.</p>
+        <p>{t('layout.footer.copyright')}</p>
         <button
           onClick={backToTop}
           className="font-medium uppercase tracking-[0.18em] text-muted transition-colors duration-150 hover:text-ink"
         >
-          Back to top ↑
+          {t('layout.footer.backToTop')}
         </button>
       </div>
     </footer>

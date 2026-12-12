@@ -1,43 +1,45 @@
+import type { TranslationKey } from '../i18n/translations';
 import type { View } from '../types';
 
 /**
  * Client-side view router — no external router dependency.
  * Views are plain state in App; this module is the single source of
- * truth for view ids, labels and descriptions.
+ * truth for view ids and their label/description translation keys
+ * (strings live in src/i18n/fragments/layout.ts).
  */
 export interface ViewMeta {
   id: View;
-  /** Sidebar label. */
-  label: string;
-  /** Short description shown in the topbar / page header. */
-  description: string;
+  /** Sidebar label translation key. */
+  labelKey: TranslationKey;
+  /** Short description translation key (topbar / palette hint). */
+  descriptionKey: TranslationKey;
 }
 
 export const VIEWS: readonly ViewMeta[] = [
   {
     id: 'overview',
-    label: 'Overview',
-    description: 'Live market prices, cheapest gas, and top yields — public live data.',
+    labelKey: 'layout.nav.overview',
+    descriptionKey: 'layout.nav.overviewDesc',
   },
   {
     id: 'crypto',
-    label: 'Crypto & DeFi',
-    description: "Your wallet's native balances, gas tracker, and yield comparison.",
+    labelKey: 'layout.nav.crypto',
+    descriptionKey: 'layout.nav.cryptoDesc',
   },
   {
     id: 'nft',
-    label: 'NFT Hub',
-    description: 'Check any NFT via contract + token ID, and preview mint / event passes.',
+    labelKey: 'layout.nav.nft',
+    descriptionKey: 'layout.nav.nftDesc',
   },
   {
     id: 'security',
-    label: 'Security Scanner',
-    description: "Scan contract risk and check your wallet's approvals.",
+    labelKey: 'layout.nav.security',
+    descriptionKey: 'layout.nav.securityDesc',
   },
   {
     id: 'activity',
-    label: 'Activity',
-    description: "Explorer links to view the active wallet address's history.",
+    labelKey: 'layout.nav.activity',
+    descriptionKey: 'layout.nav.activityDesc',
   },
 ] as const;
 

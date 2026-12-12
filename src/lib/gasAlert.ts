@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Local browser gas threshold alert — 100% client-side.
@@ -149,8 +150,11 @@ export function useGasAlert(
     const cooledDown = now - loadLastNotifiedAt() >= GAS_ALERT_COOLDOWN_MS;
     if (!cooledDown) return;
     try {
-      new Notification('TrashGod Vault — Gas Alert', {
-        body: `ETH gas is now ${ethGwei} gwei — at or below your ${settings.thresholdGwei} gwei target.`,
+      new Notification(translateStored('lib.gasAlert.title'), {
+        body: translateStored('lib.gasAlert.body', {
+          gwei: ethGwei,
+          target: settings.thresholdGwei,
+        }),
       });
       saveLastNotifiedAt(now);
     } catch {

@@ -7,6 +7,7 @@ import {
 } from 'viem';
 import { shortenAddress } from './format';
 import type { Address } from '../types';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Pre-flight calldata decoder — 100% client-side.
@@ -253,7 +254,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'info',
-          text: 'Native transfer — no calldata, no function call.',
+          text: translateStored('lib.calldata.nativeTransfer'),
         },
       ],
     };
@@ -269,7 +270,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'warning',
-          text: 'Calldata is not valid hex (must be 0x + an even number of hex characters).',
+          text: translateStored('lib.calldata.invalidHex'),
         },
       ],
     };
@@ -287,7 +288,7 @@ function decodeInternal(data: string, depth: 0 | 1): DecodedCall {
       findings: [
         {
           severity: 'warning',
-          text: `Selector ${selector} is not in the local dictionary — try a 4byte directory lookup.`,
+          text: translateStored('lib.calldata.unknownSelector', { selector }),
         },
       ],
     };
@@ -323,7 +324,7 @@ function decodeWithEntry(
       findings: [
         {
           severity: 'warning',
-          text: `Selector matches ${entry.name}, but the arguments failed to decode (length / data does not match the ABI).`,
+          text: translateStored('lib.calldata.decodeFailed', { name: entry.name }),
         },
       ],
     };
@@ -352,20 +353,20 @@ function decodeWithEntry(
       if (amount?.unlimited) {
         findings.push({
           severity: 'critical',
-          text: 'Unlimited approval — the spender can move ALL of this token from your wallet, forever (until revoked).',
+          text: translateStored('lib.calldata.unlimitedApproval'),
         });
         if (args[1]) {
           args[1].dangerous = true;
-          args[1].note = 'Unlimited amount';
+          args[1].note = translateStored('lib.calldata.unlimitedAmount');
         }
       } else if (amount) {
         findings.push({
           severity: 'info',
-          text: `Limited approval of ${amount.display} tokens — the spender can only use up to that amount.`,
+          text: translateStored('lib.calldata.limitedApproval', { amount: amount.display }),
         });
       }
       if (spender && args[0]) {
-        args[0].note = 'Address allowed to use your tokens';
+        args[0].note = translateStored('lib.calldata.spenderNote');
       }
       return { ...base, args, findings, spender, amount };
     }
@@ -375,17 +376,17 @@ function decodeWithEntry(
       if (approved) {
         findings.push({
           severity: 'critical',
-          text: 'Full NFT collection approval — the operator can move ALL NFTs in this collection from your wallet.',
+          text: translateStored('lib.calldata.fullCollectionApproval'),
         });
         if (args[0]) {
           args[0].dangerous = true;
-          args[0].note = 'Operator with full control over the collection';
+          args[0].note = translateStored('lib.calldata.operatorNote');
         }
         if (args[1]) args[1].dangerous = true;
       } else {
         findings.push({
           severity: 'info',
-          text: 'Revoking the collection approval — the operator can no longer move these NFTs.',
+          text: translateStored('lib.calldata.revokingCollection'),
         });
       }
       return { ...base, args, findings, operator, approved };
@@ -401,17 +402,17 @@ function decodeWithEntry(
       if (amount?.unlimited) {
         findings.push({
           severity: 'critical',
-          text: 'Unlimited approval via signature — the spender can move ALL of this token without a separate approve transaction.',
+          text: translateStored('lib.calldata.unlimitedPermit'),
         });
         const amountIdx = 2;
         if (args[amountIdx]) {
           args[amountIdx].dangerous = true;
-          args[amountIdx].note = 'Unlimited amount';
+          args[amountIdx].note = translateStored('lib.calldata.unlimitedAmount');
         }
       } else {
         findings.push({
           severity: 'warning',
-          text: 'Approval via signature (permit) — check the spender and amount before signing, because there is no approve transaction to cancel first.',
+          text: translateStored('lib.calldata.permit'),
         });
       }
       return { ...base, args, findings, spender, token, amount };
@@ -420,7 +421,7 @@ function decodeWithEntry(
     case 'transferFrom': {
       findings.push({
         severity: 'info',
-        text: 'Plain token transfer — the recipient only gets the stated amount.',
+        text: translateStored('lib.calldata.plainTransfer'),
       });
       return { ...base, args, findings };
     }
@@ -462,17 +463,17 @@ function decodeWithEntry(
       if (innerUnlimited) {
         findings.push({
           severity: 'critical',
-          text: 'This multicall contains an UNLIMITED approval inside — check every call before signing.',
+          text: translateStored('lib.calldata.multicallUnlimited'),
         });
       } else if (riskyCount > 0) {
         findings.push({
           severity: 'warning',
-          text: `Multicall contains ${inner.length} calls, including ${riskyCount} approvals — check every call inside it.`,
+          text: translateStored('lib.calldata.multicallApprovals', { count: inner.length, risky: riskyCount }),
         });
       } else {
         findings.push({
           severity: 'info',
-          text: `Batch ${inner.length} calls — no approvals inside.`,
+          text: translateStored('lib.calldata.multicallBatch', { count: inner.length }),
         });
       }
       return { ...base, args, findings, innerCalls, innerUnlimited };
@@ -480,14 +481,14 @@ function decodeWithEntry(
     case 'swapExactTokensForTokens': {
       findings.push({
         severity: 'info',
-        text: 'Swap via router — input/output tokens follow the path; slippage is capped by amountOutMin.',
+        text: translateStored('lib.calldata.swapRouter'),
       });
       return { ...base, args, findings };
     }
     case 'execute': {
       findings.push({
         severity: 'warning',
-        text: 'Universal Router execute — inner commands (commands/inputs) are not decoded here; check manually before signing.',
+        text: translateStored('lib.calldata.universalRouter'),
       });
       return { ...base, args, findings };
     }
@@ -567,7 +568,7 @@ export function decodeWithSignature(
       findings: [
         {
           severity: 'info',
-          text: `Function found in the 4byte directory (${name}) — arguments decoded from the public signature, not the local dictionary.`,
+          text: translateStored('lib.calldata.fourByte', { name }),
         },
       ],
     };

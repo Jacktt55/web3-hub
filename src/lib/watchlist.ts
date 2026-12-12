@@ -8,6 +8,7 @@ import {
 import { isAddress as viemIsAddress } from 'viem';
 import { shortenAddress } from './format';
 import type { Address } from '../types';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Multi-wallet watchlist — persisted in localStorage under a dedicated
@@ -278,7 +279,7 @@ export function useWatchlist(): UseWatchlist {
       if (!viemIsAddress(trimmed)) {
         return {
           ok: false,
-          error: 'Invalid address — must be 0x followed by 40 hex characters.',
+          error: translateStored('lib.watchlist.invalidAddress'),
         };
       }
       const normalized = trimmed as Address;
@@ -288,12 +289,12 @@ export function useWatchlist(): UseWatchlist {
           (e) => e.address.toLowerCase() === normalized.toLowerCase(),
         )
       ) {
-        return { ok: false, error: 'This address is already in the watchlist.' };
+        return { ok: false, error: translateStored('lib.watchlist.duplicate') };
       }
       if (prev.entries.length >= MAX_WATCHLIST_ENTRIES) {
         return {
           ok: false,
-          error: `Watchlist is full — max ${MAX_WATCHLIST_ENTRIES} addresses.`,
+          error: translateStored('lib.watchlist.full', { max: MAX_WATCHLIST_ENTRIES }),
         };
       }
       const cleanEns =

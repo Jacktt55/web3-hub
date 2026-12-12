@@ -3,6 +3,7 @@ import {
   PUBLIC_WALLET_ADDRESS,
   PUBLIC_WALLET_LABEL,
 } from '../../lib/publicWallet';
+import { useLanguage } from '../../i18n/useLanguage';
 import { shortenAddress } from '../../lib/format';
 import Badge from '../ui/Badge';
 
@@ -25,23 +26,26 @@ interface PublicWalletEmptyStateProps {
 export default function PublicWalletEmptyState({
   onInspectPublic,
   onConnect,
-  title = 'Explore without a wallet',
+  title,
 }: PublicWalletEmptyStateProps) {
+  const { t } = useLanguage();
   return (
     <section className="rounded-xl border border-line bg-surface p-6 text-center">
       <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15">
         <Eye className="h-5 w-5 text-accent-2" />
       </span>
-      <h2 className="mt-3 text-lg font-bold text-white">{title}</h2>
+      <h2 className="mt-3 text-lg font-bold text-white">
+        {title ?? t('layout.emptyState.title')}
+      </h2>
       <div className="mt-2 flex justify-center">
-        <Badge variant="blue">Live Read-Only</Badge>
+        <Badge variant="blue">{t('layout.emptyState.liveReadOnly')}</Badge>
       </div>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-        View live balances, DeFi yield, NFTs, activity, and approvals from the public address{' '}
+        {t('layout.emptyState.descriptionBefore')}
         <span className="font-mono text-slate-200">
           {PUBLIC_WALLET_LABEL} ({shortenAddress(PUBLIC_WALLET_ADDRESS)})
-        </span>{' '}
-        — real on-chain data, without connecting any wallet.
+        </span>
+        {t('layout.emptyState.descriptionAfter')}
       </p>
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <button
@@ -49,18 +53,20 @@ export default function PublicWalletEmptyState({
           className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110"
         >
           <Eye className="h-4 w-4" />
-          Inspect Public Wallet (vitalik.eth)
+          {t('layout.emptyState.inspectPublic', {
+            label: PUBLIC_WALLET_LABEL,
+          })}
         </button>
         <button
           onClick={onConnect}
           className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
         >
           <Wallet className="h-4 w-4" />
-          Connect Wallet
+          {t('layout.connectWallet')}
         </button>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Or type any EVM address in Connect Wallet — data is read on-chain, nothing is stored on a server.
+        {t('layout.emptyState.footnote')}
       </p>
     </section>
   );

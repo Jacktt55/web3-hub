@@ -1,3 +1,5 @@
+import { useLanguage } from '../../i18n/useLanguage';
+
 interface SkeletonRowProps {
   className?: string;
 }
@@ -8,10 +10,11 @@ interface SkeletonRowProps {
  * Same dimensions as the real row, so content never shifts when it loads.
  */
 export default function SkeletonRow({ className = '' }: SkeletonRowProps) {
+  const { t } = useLanguage();
   return (
     <div
       className={`rounded-lg border border-line bg-bg p-4 ${className}`}
-      aria-label="Loading…"
+      aria-label={t('common.loading')}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">

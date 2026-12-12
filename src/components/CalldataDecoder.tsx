@@ -25,6 +25,8 @@ import {
 } from '../lib/live';
 import type { Address, ChainId } from '../types';
 import Badge from './ui/Badge';
+import { useLanguage } from '../i18n/useLanguage';
+import type { TranslationKey } from '../i18n/translations';
 import SkeletonCard from './ui/SkeletonCard';
 
 const EVM_CHAINS = CHAINS.filter((c) =>
@@ -50,36 +52,37 @@ function ReputationCard({
   address: Address;
   risk: ContractRiskResult | null;
 }) {
+  const { t } = useLanguage();
   const gp = risk?.goplus ?? null;
   const rows: { label: string; value: string; tone: 'green' | 'red' | 'amber' | 'grey' }[] = [
     {
-      label: 'Code',
+      label: t('misc.calldata.repCode'),
       value:
         risk === null
-          ? 'Unknown'
+          ? t('common.unknown')
           : risk.hasCode
-            ? 'Contract (has bytecode)'
-            : 'EOA — not a contract',
+            ? t('misc.calldata.repContractBytecode')
+            : t('misc.calldata.repEoa'),
       tone: risk === null ? 'grey' : risk.hasCode ? 'green' : 'amber',
     },
     {
-      label: 'Source',
+      label: t('misc.calldata.repSource'),
       value:
         risk === null
-          ? 'Unknown'
+          ? t('common.unknown')
           : risk.verified
-            ? 'Verified · Sourcify'
-            : 'Not verified',
+            ? t('misc.calldata.repVerified')
+            : t('misc.calldata.repNotVerified'),
       tone: risk === null ? 'grey' : risk.verified ? 'green' : 'red',
     },
     {
-      label: 'Honeypot',
+      label: t('misc.calldata.repHoneypot'),
       value:
         gp?.isHoneypot === true
-          ? 'Honeypot detected'
+          ? t('misc.calldata.repHoneypotDetected')
           : gp?.isHoneypot === false
-            ? 'Not a honeypot'
-            : 'Unknown',
+            ? t('misc.calldata.repNotHoneypot')
+            : t('common.unknown'),
       tone:
         gp?.isHoneypot === true
           ? 'red'
@@ -88,11 +91,11 @@ function ReputationCard({
             : 'grey',
     },
     {
-      label: 'Buy / Sell Tax',
+      label: t('misc.calldata.repBuySellTax'),
       value:
         gp !== null && gp.buyTax !== null && gp.buyTax !== undefined
           ? `${gp.buyTax}% / ${gp.sellTax ?? '?'}%`
-          : 'Unknown',
+          : t('common.unknown'),
       tone:
         gp !== null && gp.buyTax !== null && gp.buyTax <= 5
           ? 'green'
@@ -101,13 +104,13 @@ function ReputationCard({
             : 'grey',
     },
     {
-      label: 'Owner',
+      label: t('misc.calldata.repOwner'),
       value:
         risk?.owner !== null && risk?.owner !== undefined
           ? shortenAddress(risk.owner)
           : gp?.ownerAddress
             ? shortenAddress(gp.ownerAddress)
-            : 'Unknown',
+            : t('common.unknown'),
       tone: 'grey',
     },
   ];
@@ -135,7 +138,7 @@ function ReputationCard({
       </dl>
       {risk === null && (
         <p className="mt-2 text-xs text-muted">
-          Reputation check did not respond (RPC / GoPlus / Sourcify) — the verdict uses only the data available.
+          {t('misc.calldata.repNoResponse')}
         </p>
       )}
     </div>
@@ -150,11 +153,12 @@ function ReputationCard({
  * selector tak dikenal dan pemeriksaan reputasi yang memakai API publik.
  */
 export default function CalldataDecoder() {
+  const { t } = useLanguage();
   const [to, setTo] = useState('');
   const [chain, setChain] = useState<ChainId>('ethereum');
   const [data, setData] = useState('');
   const [valueEth, setValueEth] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<TranslationKey | ''>('');
   const [status, setStatus] = useState<'idle' | 'checking' | 'done'>('idle');
   const [decoded, setDecoded] = useState<DecodedCall | null>(null);
   const [targetRisk, setTargetRisk] = useState<ContractRiskResult | null>(
@@ -221,12 +225,12 @@ export default function CalldataDecoder() {
   async function runDecode(): Promise<void> {
     const target = to.trim();
     if (!isAddress(target)) {
-      setError('Invalid target address — must be 0x followed by 40 hex characters.');
+      setError('misc.calldata.errorInvalidTarget');
       return;
     }
     const calldata = data.trim() === '' ? '0x' : data.trim();
     if (!/^0x[0-9a-fA-F]*$/.test(calldata) || calldata.length % 2 !== 0) {
-      setError('Calldata is not valid hex (must be 0x + an even number of hex characters).');
+      setError('misc.calldata.errorInvalidCalldata');
       return;
     }
     let valueWei = 0n;
@@ -236,7 +240,7 @@ export default function CalldataDecoder() {
           ? 0n
           : parseEther(valueEth.trim() as `${number}`);
     } catch {
-      setError('Invalid native value — use a decimal number, e.g. 0.01.');
+      setError('misc.calldata.errorInvalidValue');
       return;
     }
     setError('');
@@ -283,9 +287,9 @@ export default function CalldataDecoder() {
 
   const subjectAddress = decoded?.spender ?? decoded?.operator ?? null;
   const subjectLabel = decoded?.spender
-    ? 'Spender'
+    ? t('misc.calldata.spender')
     : decoded?.operator
-      ? 'Operator'
+      ? t('misc.calldata.operator')
       : null;
 
   const verdictStyle =
@@ -300,18 +304,18 @@ export default function CalldataDecoder() {
       <div className="mb-1 flex items-center gap-2.5">
         <FileSearch className="h-5 w-5 text-accent-2" />
         <h2 className="text-lg font-bold text-white">
-          Pre-Flight Tx / Calldata Decoder
+          {t('misc.calldata.title')}
         </h2>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Paste the target address + raw calldata before you sign — the app decodes the function, flags dangerous parameters (unlimited approval, setApprovalForAll), and checks the reputation of the target and spender via Sourcify + GoPlus. All decoding is local; nothing is signed from here.
+        {t('misc.calldata.description')}
       </p>
 
       <div className="grid gap-2.5 md:grid-cols-[180px_1fr]">
         <select
           value={chain}
           onChange={(e) => setChain(e.target.value as ChainId)}
-          aria-label="Chain"
+          aria-label={t('misc.calldata.chain')}
           className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
           {EVM_CHAINS.map((c) => (
@@ -325,8 +329,8 @@ export default function CalldataDecoder() {
           onChange={(e) => setTo(e.target.value)}
           type="text"
           spellCheck={false}
-          placeholder="Target contract (to): 0x…"
-          aria-label="Target contract address"
+          placeholder={t('misc.calldata.targetPlaceholder')}
+          aria-label={t('misc.calldata.targetAria')}
           className="min-w-0 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
@@ -339,8 +343,8 @@ export default function CalldataDecoder() {
           }
           type="text"
           inputMode="decimal"
-          placeholder="Value (ETH): 0"
-          aria-label="Native value in ETH"
+          placeholder={t('misc.calldata.valuePlaceholder')}
+          aria-label={t('misc.calldata.valueAria')}
           className="rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm tabular-nums text-ink placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <textarea
@@ -348,8 +352,8 @@ export default function CalldataDecoder() {
           onChange={(e) => setData(e.target.value)}
           rows={3}
           spellCheck={false}
-          placeholder="Raw calldata (data): 0x… — leave empty for a plain native transfer"
-          aria-label="Raw calldata"
+          placeholder={t('misc.calldata.dataPlaceholder')}
+          aria-label={t('misc.calldata.dataAria')}
           className="min-w-0 resize-y rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm break-all text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
       </div>
@@ -360,15 +364,17 @@ export default function CalldataDecoder() {
           disabled={status === 'checking'}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
-          {status === 'checking' ? 'Checking…' : 'Decode & Check'}
+          {status === 'checking'
+            ? t('misc.calldata.checking')
+            : t('misc.calldata.decodeCheck')}
         </button>
-        <span className="text-xs text-muted">Examples:</span>
+        <span className="text-xs text-muted">{t('misc.calldata.examples')}</span>
         <button
           onClick={sampleApprove}
           disabled={status === 'checking'}
           className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-white disabled:opacity-60"
         >
-          approve unlimited
+          {t('misc.calldata.sampleApproveUnlimited')}
         </button>
         <button
           onClick={sampleSetApprovalForAll}
@@ -385,7 +391,9 @@ export default function CalldataDecoder() {
           transfer
         </button>
       </div>
-      {error !== '' && <p className="mt-2 text-sm text-loss">{error}</p>}
+      {error !== '' && (
+        <p className="mt-2 text-sm text-loss">{t(error)}</p>
+      )}
 
       {status === 'checking' && (
         <div className="mt-5">
@@ -421,7 +429,7 @@ export default function CalldataDecoder() {
           <div className="rounded-lg border border-line bg-bg p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-sm font-bold text-white">
-                {decoded.functionName ?? 'Unknown function'}
+                {decoded.functionName ?? t('misc.calldata.unknownFunction')}
               </p>
               <span className="flex gap-1.5">
                 <Badge
@@ -434,10 +442,10 @@ export default function CalldataDecoder() {
                   }
                 >
                   {decoded.source === 'builtin'
-                    ? 'Local dictionary'
+                    ? t('misc.calldata.localDictionary')
                     : decoded.source === 'openchain'
-                      ? '4byte directory'
-                      : 'Unknown'}
+                      ? t('misc.calldata.fourByteDirectory')
+                      : t('common.unknown')}
                 </Badge>
                 <Badge variant="muted">{decoded.selector || '—'}</Badge>
               </span>
@@ -449,11 +457,11 @@ export default function CalldataDecoder() {
             )}
             {decoded.openchainNames && decoded.openchainNames.length > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Candidates from the 4byte directory:{' '}
+                {t('misc.calldata.candidatesPrefix')}{' '}
                 <span className="font-mono text-slate-300">
                   {decoded.openchainNames.join(' · ')}
                 </span>{' '}
-                — none match this calldata.
+                {t('misc.calldata.candidatesSuffix')}
               </p>
             )}
 
@@ -493,7 +501,7 @@ export default function CalldataDecoder() {
             {decoded.innerCalls && decoded.innerCalls.length > 0 && (
               <div className="mt-3">
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Calls inside the multicall
+                  {t('misc.calldata.innerCalls')}
                 </p>
                 <ul className="space-y-1">
                   {decoded.innerCalls.map((c) => (
@@ -502,15 +510,15 @@ export default function CalldataDecoder() {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 font-mono text-xs"
                     >
                       <span className="text-white">
-                        {c.name ?? 'unknown'}{' '}
+                        {c.name ?? t('misc.calldata.unknownLower')}{' '}
                         <span className="text-muted">{c.selector}</span>
                       </span>
                       <span className="flex gap-1.5">
                         {c.risky && (
-                          <Badge variant="amber">Approval</Badge>
+                          <Badge variant="amber">{t('misc.calldata.approvalBadge')}</Badge>
                         )}
                         {c.unlimited && (
-                          <Badge variant="red">Unlimited</Badge>
+                          <Badge variant="red">{t('misc.calldata.unlimitedBadge')}</Badge>
                         )}
                       </span>
                     </li>
@@ -541,7 +549,7 @@ export default function CalldataDecoder() {
           {/* Reputation checks */}
           <div className="grid gap-3 md:grid-cols-2">
             <ReputationCard
-              label="Target contract"
+              label={t('misc.calldata.targetContract')}
               address={to.trim() as Address}
               risk={targetRisk}
             />
@@ -554,10 +562,10 @@ export default function CalldataDecoder() {
             ) : (
               <div className="rounded-lg border border-line bg-bg p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Spender / Operator
+                  {t('misc.calldata.spenderOperator')}
                 </p>
                 <p className="mt-2 text-sm text-muted">
-                  This function does not extract a spender / operator address — no extra reputation check.
+                  {t('misc.calldata.noSpenderNote')}
                 </p>
               </div>
             )}
@@ -565,7 +573,7 @@ export default function CalldataDecoder() {
 
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber" />
-            This decoder only reads and explains — it signs nothing. A honeypot cannot be proven 100% from static data; always check for yourself before interacting with a new contract.
+            {t('misc.calldata.disclaimer')}
           </p>
         </div>
       )}

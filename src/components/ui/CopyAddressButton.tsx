@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { shortenAddress } from '../../lib/format';
+import { useLanguage } from '../../i18n/useLanguage';
 
 interface CopyAddressButtonProps {
   address: string;
@@ -13,6 +14,7 @@ export default function CopyAddressButton({
   address,
   showText = true,
 }: CopyAddressButtonProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   async function copy(): Promise<void> {
@@ -38,8 +40,8 @@ export default function CopyAddressButton({
         e.stopPropagation();
         void copy();
       }}
-      title={copied ? 'Copied!' : 'Copy address'}
-      aria-label="Copy wallet address"
+      title={copied ? `${t('common.copied')}!` : t('misc.ui.copyAddress')}
+      aria-label={t('misc.ui.copyWalletAddress')}
       className="flex min-h-0 items-center gap-1.5 rounded-lg px-1.5 py-1 font-mono text-xs font-medium text-ink transition-colors hover:text-accent-2"
     >
       {showText && <span>{shortenAddress(address)}</span>}

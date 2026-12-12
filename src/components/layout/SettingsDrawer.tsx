@@ -7,6 +7,8 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import DetailDrawer from './DetailDrawer';
 import SegmentedControl from '../ui/SegmentedControl';
 import {
@@ -25,6 +27,7 @@ import {
   ADDRESS_LABEL_BADGE_VARIANT,
   deleteAddressLabel,
   useAddressLabels,
+  type AddressLabelStatus,
 } from '../../lib/addressLabels';
 import Badge from '../ui/Badge';
 
@@ -62,7 +65,15 @@ function FieldLabel({ children }: { children: ReactNode }) {
 }
 
 /** Address book list: every saved contract label + one-click delete. */
+const LABEL_STATUS_KEYS: Record<AddressLabelStatus, TranslationKey> = {
+  Safe: 'layout.settings.statusSafe',
+  Trusted: 'layout.settings.statusTrusted',
+  Watch: 'layout.settings.statusWatch',
+  Risky: 'layout.settings.statusRisky',
+};
+
 function SavedContractLabels() {
+  const { t } = useLanguage();
   const labels = useAddressLabels();
   const entries = Object.entries(labels).sort((a, b) =>
     a[1].label.localeCompare(b[1].label),
@@ -71,8 +82,7 @@ function SavedContractLabels() {
   if (entries.length === 0) {
     return (
       <p className="rounded-lg border border-line bg-bg px-3 py-2.5 text-xs text-muted">
-        No saved labels yet — use the Label button next to an address in
-        Activity, Allowances, or Contract Scan.
+        {t('layout.settings.noSavedLabels')}
       </p>
     );
   }
@@ -88,7 +98,7 @@ function SavedContractLabels() {
             {saved.label}
           </Badge>
           <span className="shrink-0 text-[11px] font-medium text-muted">
-            {saved.status}
+            {t(LABEL_STATUS_KEYS[saved.status])}
           </span>
           <span
             className="min-w-0 flex-1 truncate font-mono text-xs text-muted"
@@ -98,8 +108,12 @@ function SavedContractLabels() {
           </span>
           <button
             onClick={() => deleteAddressLabel(address)}
-            title={`Delete label "${saved.label}"`}
-            aria-label={`Delete label ${saved.label}`}
+            title={t('layout.settings.deleteLabelTitle', {
+              label: saved.label,
+            })}
+            aria-label={t('layout.settings.deleteLabelAria', {
+              label: saved.label,
+            })}
             className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -124,6 +138,7 @@ function WatchlistRow({
   copied: boolean;
   onCopy: (address: string, id: string) => void;
 }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(entry.label);
   // No sync effect here: the parent keys each row by `${id}:${label}`,
   // so an external rename remounts the row with a fresh draft.
@@ -143,7 +158,9 @@ function WatchlistRow({
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
         }}
-        aria-label={`Label for ${entry.address}`}
+        aria-label={t('layout.settings.labelForAddress', {
+          address: entry.address,
+        })}
         className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-sm font-medium text-white focus:bg-surface focus:outline-none"
       />
       <span className="shrink-0 font-mono text-xs text-muted">
@@ -155,8 +172,18 @@ function WatchlistRow({
       </span>
       <button
         onClick={() => void onCopy(entry.address, entry.id)}
-        title={copied ? 'Copied!' : `Copy ${entry.address}`}
-        aria-label={copied ? 'Copied!' : `Copy ${entry.label}`}
+        title={
+          copied
+            ? t('layout.copiedExclaim')
+            : t('layout.settings.copyAddressTitle', {
+                address: entry.address,
+              })
+        }
+        aria-label={
+          copied
+            ? t('layout.copiedExclaim')
+            : t('layout.settings.copyLabelAria', { label: entry.label })
+        }
         className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-white"
       >
         {copied ? (
@@ -167,8 +194,10 @@ function WatchlistRow({
       </button>
       <button
         onClick={() => onRemove(entry.id)}
-        title={`Remove "${entry.label}" from watchlist`}
-        aria-label={`Remove ${entry.label}`}
+        title={t('layout.removeFromWatchlistTitle', {
+          label: entry.label,
+        })}
+        aria-label={t('layout.removeAria', { label: entry.label })}
         className="rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -181,13 +210,14 @@ function WatchlistRow({
  * Settings slide-over — right side, max-w-md, backdrop blur, Esc /
  * backdrop click to close. Every control writes straight into the
  * centralized settings context (localStorage), so preferences apply
- * instantly and survive reloads. All labels are English.
+ * instantly and survive reloads. Labels follow the UI language.
  */
 export default function SettingsDrawer({
   open,
   onClose,
   watchlist,
 }: SettingsDrawerProps) {
+  const { lang, setLang, t } = useLanguage();
   const {
     settings,
     setBaseCurrency,
@@ -307,7 +337,7 @@ export default function SettingsDrawer({
       return;
     }
     setAddError('');
-    setAddOk(`"${res.entry.label}" added to watchlist.`);
+    setAddOk(t('layout.addedToWatchlist', { label: res.entry.label }));
     setNewAddress('');
     setNewLabel('');
   }
@@ -356,26 +386,46 @@ export default function SettingsDrawer({
       : rpcStatus === 'ok'
         ? {
             kind: 'ok',
-            text: `Connected — Ethereum chain ${rpcChainId ?? '?'}.`,
+            text: t('layout.settings.rpcConnectedDetail', {
+              chainId: rpcChainId ?? '?',
+            }),
           }
         : rpcStatus === 'unverified'
           ? {
               kind: 'info',
-              text: 'Applied without verification — reads will fall back to the default endpoints if this one fails.',
+              text: t('layout.settings.rpcUnverifiedDetail'),
             }
           : rpcStatus === 'default'
-            ? { kind: 'info', text: 'Using default public endpoints.' }
+            ? { kind: 'info', text: t('layout.settings.rpcDefaultDetail') }
             : null;
 
   return (
-    <DetailDrawer open={open} onClose={onClose} title="Settings">
+    <DetailDrawer open={open} onClose={onClose} title={t('layout.settings.title')}>
       <div className="space-y-5 text-sm">
         <Section
-          title="Display & Portfolio"
-          hint="How values are shown across Net Worth, Holdings, and Live Prices."
+          title={t('layout.settings.displayTitle')}
+          hint={t('layout.settings.displayHint')}
         >
           <div>
-            <FieldLabel>Base Currency</FieldLabel>
+            <FieldLabel>{t('common.language')}</FieldLabel>
+            <div className="mt-1.5">
+              <SegmentedControl
+                options={[
+                  { id: 'en', label: 'English' },
+                  { id: 'id', label: 'Bahasa Indonesia' },
+                ]}
+                value={lang}
+                onChange={setLang}
+                ariaLabel={t('common.language')}
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">
+              {t('layout.settings.languageHint')}
+            </p>
+          </div>
+
+          <div>
+            <FieldLabel>{t('layout.settings.baseCurrency')}</FieldLabel>
             <div className="mt-1.5">
               <SegmentedControl
                 options={CURRENCIES.map((c) => ({
@@ -384,30 +434,35 @@ export default function SettingsDrawer({
                 }))}
                 value={settings.baseCurrency}
                 onChange={(c: BaseCurrency) => setBaseCurrency(c)}
-                ariaLabel="Base currency"
+                ariaLabel={t('layout.settings.baseCurrencyAria')}
               />
             </div>
             <p className="mt-1.5 text-xs text-muted">
-              Converted from USD prices · Rates:{' '}
+              {t('layout.settings.ratesPrefix')}{' '}
               {fxSource === 'live' ? (
                 <>
-                  live
+                  {t('layout.settings.ratesLive')}
                   {fxUpdatedAt !== null &&
-                    ` · updated ${new Date(fxUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+                    ` ${t('layout.settings.ratesUpdated', {
+                      time: new Date(fxUpdatedAt).toLocaleTimeString(
+                        'en-GB',
+                        { hour: '2-digit', minute: '2-digit' },
+                      ),
+                    })}`}
                   {` · €1 = $${(1 / fxRates.EUR).toFixed(2)} · Rp1 = $${(1 / fxRates.IDR).toFixed(6)}`}
                 </>
               ) : (
-                'fallback (static) — live fetch unavailable'
+                t('layout.settings.ratesFallback')
               )}
             </p>
           </div>
 
           <div>
-            <FieldLabel>Global Dust Threshold</FieldLabel>
+            <FieldLabel>{t('layout.settings.dustLabel')}</FieldLabel>
             <div className="mt-1.5">
               <SegmentedControl
                 options={[
-                  { id: 'off', label: 'Off' },
+                  { id: 'off', label: t('layout.settings.dustOff') },
                   { id: '1', label: `<${formatMoneyCompact(1)}` },
                   { id: '10', label: `<${formatMoneyCompact(10)}` },
                   { id: '50', label: `<${formatMoneyCompact(50)}` },
@@ -418,29 +473,28 @@ export default function SettingsDrawer({
                     v === 'off' ? 0 : (Number.parseInt(v, 10) as DustThreshold),
                   )
                 }
-                ariaLabel="Global dust threshold"
+                ariaLabel={t('layout.settings.dustAria')}
               />
             </div>
             <p className="mt-1.5 text-xs text-muted">
-              Hides low-value rows in Holdings and Token Portfolio. Applies
-              to USD value · synced with the “Hide dust” toggle.
+              {t('layout.settings.dustHint')}
             </p>
           </div>
         </Section>
 
         <Section
-          title="Network & Data Refresh"
-          hint="How the app fetches live data."
+          title={t('layout.settings.networkTitle')}
+          hint={t('layout.settings.networkHint')}
         >
           <div>
-            <FieldLabel>Auto-Refresh Interval</FieldLabel>
+            <FieldLabel>{t('layout.settings.refreshLabel')}</FieldLabel>
             <div className="mt-1.5">
               <SegmentedControl
                 options={[
                   { id: '15', label: '15s' },
                   { id: '30', label: '30s' },
                   { id: '60', label: '60s' },
-                  { id: 'manual', label: 'Manual only' },
+                  { id: 'manual', label: t('layout.settings.manualOnly') },
                 ]}
                 value={refreshValue}
                 onChange={(v) =>
@@ -450,18 +504,16 @@ export default function SettingsDrawer({
                       : (Number.parseInt(v, 10) as RefreshIntervalSec),
                   )
                 }
-                ariaLabel="Auto-refresh interval"
+                ariaLabel={t('layout.settings.refreshAria')}
               />
             </div>
             <p className="mt-1.5 text-xs text-muted">
-              Controls the background polling shown in the “Live · updated”
-              status bar. Manual only stops background polling — use the
-              refresh button instead.
+              {t('layout.settings.refreshHint')}
             </p>
           </div>
 
           <div>
-            <FieldLabel>Custom Ethereum RPC URL (Optional)</FieldLabel>
+            <FieldLabel>{t('layout.settings.rpcLabel')}</FieldLabel>
             <div className="mt-1.5 flex gap-2">
               <input
                 value={rpcInput}
@@ -483,7 +535,7 @@ export default function SettingsDrawer({
                 type="url"
                 spellCheck={false}
                 placeholder="https://eth-mainnet.g.alchemy.com/v2/…"
-                aria-label="Custom Ethereum RPC URL"
+                aria-label={t('layout.settings.rpcAria')}
                 className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
               <button
@@ -491,7 +543,9 @@ export default function SettingsDrawer({
                 disabled={rpcBusy}
                 className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-60"
               >
-                {rpcBusy ? 'Testing…' : 'Save & Test'}
+                {rpcBusy
+                  ? t('layout.settings.testing')
+                  : t('layout.settings.saveAndTest')}
               </button>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -504,33 +558,35 @@ export default function SettingsDrawer({
                 }
                 className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-white/15 hover:text-white disabled:opacity-50"
               >
-                Reset to Default
+                {t('layout.settings.resetDefault')}
               </button>
               {rpcStatus === 'ok' && (
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                  Connected
+                  {t('layout.settings.connected')}
                 </span>
               )}
               {rpcStatus === 'unverified' && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Unverified
+                  {t('layout.settings.unverified')}
                 </span>
               )}
               {rpcStatus === 'testing' && (
-                <span className="text-xs text-muted">Testing…</span>
+                <span className="text-xs text-muted">
+                  {t('layout.settings.testing')}
+                </span>
               )}
               {rpcStatus === 'error' && (
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-loss">
                   <span className="h-1.5 w-1.5 rounded-full bg-loss" />
-                  Error
+                  {t('layout.settings.error')}
                 </span>
               )}
               {rpcStatus === 'default' && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                   <span className="h-1.5 w-1.5 rounded-full bg-muted" />
-                  Default
+                  {t('layout.settings.default')}
                 </span>
               )}
             </div>
@@ -541,12 +597,10 @@ export default function SettingsDrawer({
                   disabled={rpcBusy}
                   className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-400/60 disabled:opacity-50"
                 >
-                  Apply anyway
+                  {t('layout.settings.applyAnyway')}
                 </button>
                 <span className="text-xs text-muted">
-                  The probe could not verify this endpoint — it may be
-                  blocked by the browser or temporarily down. Reads fall
-                  back to the default endpoints if it fails.
+                  {t('layout.settings.applyAnywayHint')}
                 </span>
               </div>
             )}
@@ -564,22 +618,18 @@ export default function SettingsDrawer({
               </p>
             )}
             <p className="mt-1.5 text-xs text-muted">
-              Your own Alchemy, Infura, or public endpoint for Ethereum
-              reads. The URL is validated and probed before it is applied;
-              if the probe cannot reach it (for example a browser CORS
-              block), you can still apply it — reads fall back to the
-              defaults if it fails.
+              {t('layout.settings.rpcHint')}
             </p>
           </div>
         </Section>
 
         <Section
-          title="Wallet & Watchlist Manager"
-          hint="Saved addresses — synced with the header Wallet Switcher. Click a label to rename it."
+          title={t('layout.settings.walletWatchlistTitle')}
+          hint={t('layout.settings.walletWatchlistHint')}
         >
           {watchlist.entries.length === 0 ? (
             <p className="rounded-lg border border-line bg-bg px-3 py-2.5 text-xs text-muted">
-              No saved addresses yet — add one below.
+              {t('layout.settings.noSavedAddresses')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -597,7 +647,7 @@ export default function SettingsDrawer({
           )}
 
           <div>
-            <FieldLabel>Add Watchlist Address</FieldLabel>
+            <FieldLabel>{t('layout.settings.addWatchlistLabel')}</FieldLabel>
             <div className="mt-1.5 space-y-2">
               <input
                 value={newAddress}
@@ -611,8 +661,8 @@ export default function SettingsDrawer({
                 }}
                 type="text"
                 spellCheck={false}
-                placeholder="0x… address or name.eth"
-                aria-label="New watchlist address"
+                placeholder={t('layout.addressPlaceholder')}
+                aria-label={t('layout.settings.newAddressAria')}
                 className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2">
@@ -628,8 +678,8 @@ export default function SettingsDrawer({
                   }}
                   type="text"
                   spellCheck={false}
-                  placeholder="Label, e.g. Main Vault"
-                  aria-label="Address label"
+                  placeholder={t('layout.settings.labelPlaceholder')}
+                  aria-label={t('layout.addressLabelAria')}
                   className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 <button
@@ -637,7 +687,7 @@ export default function SettingsDrawer({
                   className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  {resolving ? 'Resolving…' : 'Add'}
+                  {resolving ? t('layout.resolving') : t('layout.add')}
                 </button>
               </div>
               {addError !== '' && (
@@ -649,8 +699,8 @@ export default function SettingsDrawer({
         </Section>
 
         <Section
-          title="Saved Contract Labels"
-          hint="Your address book — labels you tagged Safe, Trusted, Watch, or Risky from Activity, Allowances, or Contract Scan. Stored only in this browser."
+          title={t('layout.settings.labelsTitle')}
+          hint={t('layout.settings.labelsHint')}
         >
           <SavedContractLabels />
         </Section>
@@ -658,12 +708,10 @@ export default function SettingsDrawer({
         <section className="rounded-xl border border-loss/30 bg-loss/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-bold text-white">
             <AlertTriangle className="h-4 w-4 text-loss" />
-            Danger Zone
+            {t('layout.settings.dangerTitle')}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Reset clears only your preferences: base currency, dust
-            threshold, refresh interval, and custom RPC URL. Your
-            watchlist, privacy mode, and gas alert settings are kept.
+            {t('layout.settings.dangerHint')}
           </p>
           <button
             onClick={handleResetAll}
@@ -675,13 +723,13 @@ export default function SettingsDrawer({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {resetArmed
-              ? 'Click again to confirm reset'
-              : 'Reset All Preferences to Default'}
+              ? t('layout.settings.resetConfirm')
+              : t('layout.settings.resetAll')}
           </button>
           {resetDone && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-accent">
               <Check className="h-3.5 w-3.5" />
-              Preferences reset to defaults.
+              {t('layout.settings.resetDone')}
             </p>
           )}
         </section>

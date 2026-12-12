@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanLine, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { CHAINS } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
+import type { TranslationKey } from '../../i18n/translations';
 import { scanContractRisk } from '../../lib/live';
 import type { ContractRiskResult } from '../../lib/live';
 import { shortenAddress } from '../../lib/format';
@@ -103,7 +105,8 @@ export default function ContractScanner({
 } = {}) {
   const [input, setInput] = useState('');
   const [chain, setChain] = useState<ChainId>('bsc');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<TranslationKey | null>(null);
+  const { t } = useLanguage();
   const [scanning, setScanning] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
   /** Sequence guard: a slower earlier scan never overwrites a newer one. */
@@ -114,12 +117,12 @@ export default function ContractScanner({
       const address = (addressInput ?? input).trim();
       const targetChain = chainInput ?? chain;
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
-        setError('Invalid address — must be 0x followed by 40 hex characters.');
+        setError('features.security.scanner.errorInvalid');
         setOutcome(null);
         return;
       }
       const seq = ++scanSeqRef.current;
-      setError('');
+      setError(null);
       // Clear the previous result up front so a stale scan is never
       // shown as the current one while the new scan runs.
       setOutcome(null);
@@ -132,7 +135,7 @@ export default function ContractScanner({
         );
       } catch {
         if (scanSeqRef.current !== seq) return;
-        setError('Live check failed — RPC / API not responding.');
+        setError('features.security.scanner.errorFailed');
         setOutcome(null);
       } finally {
         if (scanSeqRef.current === seq) setScanning(false);
@@ -170,17 +173,19 @@ export default function ContractScanner({
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <ScanLine className="h-5 w-5 text-accent-2" />
-        <h2 className="text-lg font-bold text-white">Contract Risk Checker</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t('features.security.scanner.title')}
+        </h2>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Paste a contract address to check honeypot risk, buy/sell tax, liquidity, and ownership — live via RPC, Sourcify, and GoPlus.
+        {t('features.security.scanner.description')}
       </p>
 
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <select
           value={chain}
           onChange={(e) => setChain(e.target.value as ChainId)}
-          aria-label="Chain"
+          aria-label={t('features.chain')}
           className="rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
         >
           {CHAINS.filter((c) => SCANNABLE_CHAINS.includes(c.id)).map((c) => (
@@ -198,7 +203,7 @@ export default function ContractScanner({
           type="text"
           spellCheck={false}
           placeholder="0x…"
-          aria-label="Contract address"
+          aria-label={t('features.contractAddress')}
           className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <button
@@ -206,12 +211,16 @@ export default function ContractScanner({
           disabled={scanning}
           className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
-          {scanning ? 'Scanning…' : 'Scan'}
+          {scanning
+            ? t('features.security.scanner.scanning')
+            : t('features.security.scanner.scan')}
         </button>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">Examples:</span>
+        <span className="text-xs text-muted">
+          {t('features.security.scanner.examples')}
+        </span>
         {SAMPLES.map((s) => (
           <button
             key={s.label}
@@ -227,7 +236,9 @@ export default function ContractScanner({
           </button>
         ))}
       </div>
-      {error !== '' && <p className="mt-2 text-sm text-loss">{error}</p>}
+      {error !== null && (
+        <p className="mt-2 text-sm text-loss">{t(error)}</p>
+      )}
 
       {scanning && (
         <div className="mt-5">
@@ -247,22 +258,22 @@ export default function ContractScanner({
             </span>
             <Badge variant={result.verified ? 'green' : 'amber'}>
               {result.verified
-                ? 'Source verified · Sourcify'
+                ? t('features.sourceVerified')
                 : result.verificationUnknown
-                  ? 'Verification unknown · Sourcify unreachable'
-                  : 'Source not verified'}
+                  ? t('features.security.scanner.verificationUnknown')
+                  : t('features.sourceNotVerified')}
             </Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <RiskPill
-              label="Honeypot"
+              label={t('features.honeypot')}
               value={
                 gp?.isHoneypot === true
-                  ? 'Honeypot detected'
+                  ? t('features.security.scanner.honeypotDetected')
                   : gp?.isHoneypot === false
-                    ? 'Not a honeypot'
-                    : 'Unknown'
+                    ? t('features.notHoneypot')
+                    : t('common.unknown')
               }
               tone={
                 gp?.isHoneypot === true
@@ -273,42 +284,44 @@ export default function ContractScanner({
               }
               hint={
                 gp?.cannotBuy === true
-                  ? 'This token cannot be bought.'
+                  ? t('features.security.scanner.cannotBuy')
                   : gp?.cannotSellAll === true
-                    ? 'Not all tokens can be sold.'
-                    : 'Data: GoPlus'
+                    ? t('features.security.scanner.cannotSellAll')
+                    : t('features.security.scanner.goplusData')
               }
             />
             <RiskPill
-              label="Buy Tax"
+              label={t('features.security.scanner.buyTaxLabel')}
               value={
                 gp?.buyTax !== null && gp?.buyTax !== undefined
                   ? `${gp.buyTax}%`
-                  : 'Unknown'
+                  : t('common.unknown')
               }
               tone={taxTone(gp?.buyTax ?? null)}
-              hint="Tax when buying the token."
+              hint={t('features.security.scanner.buyTaxHint')}
             />
             <RiskPill
-              label="Sell Tax"
+              label={t('features.security.scanner.sellTaxLabel')}
               value={
                 gp?.sellTax !== null && gp?.sellTax !== undefined
                   ? `${gp.sellTax}%`
-                  : 'Unknown'
+                  : t('common.unknown')
               }
               tone={taxTone(gp?.sellTax ?? null)}
-              hint="Tax when selling the token."
+              hint={t('features.security.scanner.sellTaxHint')}
             />
             <RiskPill
-              label="Liquidity"
+              label={t('features.security.scanner.liquidity')}
               value={
                 gp === null
-                  ? 'Unknown'
+                  ? t('common.unknown')
                   : gp.lockedLpPercent !== null && gp.lockedLpPercent > 0
-                    ? `Locked ${gp.lockedLpPercent.toFixed(1)}%`
+                    ? t('features.security.scanner.locked', {
+                        percent: gp.lockedLpPercent.toFixed(1),
+                      })
                     : gp.isInDex === true
-                      ? 'On a DEX, lock not verified'
-                      : 'Not on a DEX'
+                      ? t('features.security.scanner.onDexLockUnknown')
+                      : t('features.security.scanner.notOnDex')
               }
               tone={
                 gp === null
@@ -319,18 +332,18 @@ export default function ContractScanner({
                       ? 'amber'
                       : 'red'
               }
-              hint="Share of top holders that is locked (GoPlus)."
+              hint={t('features.security.scanner.liquidityHint')}
             />
             <RiskPill
-              label="Ownership"
+              label={t('features.security.scanner.ownership')}
               value={
                 ownerRenounced
-                  ? 'Renounced'
+                  ? t('features.security.scanner.renounced')
                   : gp?.canTakeBackOwnership === true
-                    ? 'Owner can take back control'
+                    ? t('features.security.scanner.takeBack')
                     : owner !== null
-                      ? `Owner active`
-                      : 'Unknown'
+                      ? t('features.security.scanner.ownerActive')
+                      : t('common.unknown')
               }
               tone={
                 ownerRenounced
@@ -343,20 +356,22 @@ export default function ContractScanner({
               }
               hint={
                 ownerRenounced
-                  ? 'Owner = 0x000…000, cannot be changed again.'
+                  ? t('features.security.scanner.ownerRenouncedHint')
                   : owner !== null
-                    ? `Owner: ${shortenAddress(owner)}`
-                    : 'owner() did not respond (not Ownable?).'
+                    ? t('features.security.scanner.ownerHint', {
+                        address: shortenAddress(owner),
+                      })
+                    : t('features.security.scanner.ownerNoResponse')
               }
             />
             <RiskPill
-              label="Source Code"
+              label={t('features.security.scanner.sourceCode')}
               value={
                 result.verified
-                  ? 'Verified'
+                  ? t('features.verified')
                   : result.verificationUnknown
-                    ? 'Unknown'
-                    : 'Not verified'
+                    ? t('common.unknown')
+                    : t('features.notVerified')
               }
               tone={
                 result.verified
@@ -365,13 +380,13 @@ export default function ContractScanner({
                     ? 'amber'
                     : 'red'
               }
-              hint="Source verification on Sourcify v2."
+              hint={t('features.security.scanner.sourceHint')}
             />
           </div>
 
           {gp === null && (
             <p className="rounded-lg border border-line bg-bg p-3 text-xs leading-relaxed text-muted">
-              GoPlus is not responding right now — the honeypot, tax, and liquidity pills show "Unknown". The bytecode, verification, and owner() checks above are still live from RPC.
+              {t('features.security.scanner.goplusDown')}
             </p>
           )}
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
@@ -380,14 +395,14 @@ export default function ContractScanner({
             ) : (
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-loss" />
             )}
-            The risk score is computed from bytecode + verification; a honeypot cannot be proven 100% from static data — always check for yourself before interacting with a new token.
+            {t('features.security.scanner.disclaimer')}
           </p>
         </div>
       )}
 
       {outcome?.kind === 'none' && (
         <div className="mt-5 rounded-lg border border-amber/30 bg-amber/10 p-4 text-sm text-amber">
-          This address is not a contract (EOA or not deployed yet) — there is no bytecode at this address.
+          {t('features.security.scanner.notContract')}
         </div>
       )}
     </section>

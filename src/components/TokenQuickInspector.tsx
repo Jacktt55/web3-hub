@@ -15,6 +15,25 @@ import type { ChainId, LiveTx } from '../types';
 import Badge from './ui/Badge';
 import CopyAddressButton from './ui/CopyAddressButton';
 import TokenPriceChart from './TokenPriceChart';
+import { useLanguage } from '../i18n/useLanguage';
+import type { TranslationKey } from '../i18n/translations';
+import type { LiveTxKind } from '../types';
+
+const TX_KIND_KEY: Record<LiveTxKind, TranslationKey> = {
+  transfer: 'misc.inspector.txTransfer',
+  swap: 'misc.inspector.txSwap',
+  approve: 'misc.inspector.txApprove',
+  revoke: 'misc.inspector.txRevoke',
+  mint: 'misc.inspector.txMint',
+  stake: 'misc.inspector.txStake',
+  contract: 'misc.inspector.contractCall',
+};
+
+const TX_STATUS_KEY: Record<LiveTx['status'], TranslationKey> = {
+  success: 'misc.inspector.statusSuccess',
+  failed: 'misc.inspector.statusFailed',
+  pending: 'misc.inspector.statusPending',
+};
 
 interface TokenQuickInspectorProps {
   /** The clicked row — defines the token, chain, and chart market. */
@@ -58,6 +77,7 @@ export default function TokenQuickInspector({
   simAmount,
   onSimAmountChange,
 }: TokenQuickInspectorProps) {
+  const { t } = useLanguage();
   const { formatMoney } = useSettings();
   const { mask } = usePrivacy();
   const [chartRange, setChartRange] = useState<ChartRange>('24H');
@@ -182,7 +202,7 @@ export default function TokenQuickInspector({
         </div>
         <dl className="mt-4 space-y-2.5 border-t border-line pt-4">
           <div className="flex justify-between gap-3">
-            <dt className="text-muted">Combined balance</dt>
+            <dt className="text-muted">{t('misc.inspector.combinedBalance')}</dt>
             <dd className="font-mono tabular-nums text-white">
               {mask(
                 combinedBalance.toLocaleString('en-US', {
@@ -193,7 +213,7 @@ export default function TokenQuickInspector({
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-muted">Combined value</dt>
+            <dt className="text-muted">{t('misc.inspector.combinedValue')}</dt>
             <dd className="font-mono tabular-nums text-white">
               {combinedValue > 0 ? mask(formatMoney(combinedValue)) : '—'}
             </dd>
@@ -204,7 +224,7 @@ export default function TokenQuickInspector({
       {/* ---- Price history ---- */}
       <section>
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-          Price history
+          {t('misc.inspector.priceHistory')}
         </h3>
         <TokenPriceChart
           key={`${coinKey ?? 'no-key'}-${chartRange}`}
@@ -217,14 +237,17 @@ export default function TokenQuickInspector({
           symbol={row.symbol}
         />
         <p className="mt-1.5 text-xs text-muted">
-          Price history for {row.symbol} on {chain.name}.
+          {t('misc.inspector.priceHistoryFor', {
+            symbol: row.symbol,
+            chain: chain.name,
+          })}
         </p>
       </section>
 
       {/* ---- Allocation by chain ---- */}
       <section>
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-          Allocation by chain
+          {t('misc.inspector.allocationByChain')}
         </h3>
         <ul className="space-y-2">
           {chainGroups.map((g) => {
@@ -275,7 +298,12 @@ export default function TokenQuickInspector({
                       setExpandedChain(expanded ? null : g.chain)
                     }
                     aria-expanded={expanded}
-                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${gChain.name} wallet breakdown`}
+                    aria-label={t(
+                      expanded
+                        ? 'misc.inspector.collapseBreakdown'
+                        : 'misc.inspector.expandBreakdown',
+                      { chain: gChain.name },
+                    )}
                     className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
                   >
                     {body}
@@ -334,7 +362,7 @@ export default function TokenQuickInspector({
       {/* ---- Contract ---- */}
       <section>
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-          Contract
+          {t('misc.inspector.contract')}
         </h3>
         <ul className="space-y-2">
           {chainGroups.map((g) => {
@@ -364,13 +392,15 @@ export default function TokenQuickInspector({
                         rel="noreferrer"
                         className="text-xs font-semibold text-accent hover:underline"
                       >
-                        View on {explorerHost} ↗
+                        {t('misc.inspector.viewOnHost', {
+                          host: explorerHost,
+                        })}
                       </a>
                     </>
                   ) : (
                     <>
                       <span className="text-xs text-slate-300">
-                        Native Gas Asset
+                        {t('misc.inspector.nativeGasAsset')}
                       </span>
                       <a
                         href={gChain.explorer}
@@ -378,7 +408,9 @@ export default function TokenQuickInspector({
                         rel="noreferrer"
                         className="text-xs font-semibold text-accent hover:underline"
                       >
-                        Open {explorerHost} ↗
+                        {t('misc.inspector.openHost', {
+                          host: explorerHost,
+                        })}
                       </a>
                     </>
                   )}
@@ -393,7 +425,7 @@ export default function TokenQuickInspector({
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Recent activity
+            {t('misc.inspector.recentActivity')}
           </h3>
           <span className="text-xs text-muted">
             {historySourceLabel(activitySource)}
@@ -401,12 +433,11 @@ export default function TokenQuickInspector({
         </div>
         {activityLoading && activity === null ? (
           <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">
-            Loading on-chain activity…
+            {t('misc.inspector.loadingActivity')}
           </p>
         ) : tokenActivity.length === 0 ? (
           <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">
-            No recent {row.symbol} transactions found for this wallet on
-            the readable chains.
+            {t('misc.inspector.noRecentTx', { symbol: row.symbol })}
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -424,9 +455,7 @@ export default function TokenQuickInspector({
                       rel="noreferrer"
                       className="block truncate text-xs font-medium text-white hover:underline"
                     >
-                      {tx.kind === 'contract'
-                        ? 'Contract Call'
-                        : tx.kind[0].toUpperCase() + tx.kind.slice(1)}
+                      {t(TX_KIND_KEY[tx.kind])}
                       {tx.method && tx.kind !== 'transfer'
                         ? ` · ${tx.method}`
                         : ''}
@@ -445,7 +474,7 @@ export default function TokenQuickInspector({
                           : 'red'
                     }
                   >
-                    {tx.status}
+                    {t(TX_STATUS_KEY[tx.status])}
                   </Badge>
                 </li>
               );
@@ -460,7 +489,7 @@ export default function TokenQuickInspector({
           htmlFor="inspector-swap-amount"
           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted"
         >
-          Swap simulation (not a transaction)
+          {t('misc.inspector.swapSimulation')}
         </label>
         <div className="flex items-center gap-2">
           <input
@@ -470,7 +499,7 @@ export default function TokenQuickInspector({
               onSimAmountChange(e.target.value.replace(/[^0-9.]/g, ''))
             }
             inputMode="decimal"
-            aria-label={`Amount of ${row.symbol}`}
+            aria-label={t('misc.inspector.amountOf', { symbol: row.symbol })}
             className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-sm tabular-nums text-ink focus:border-accent focus:outline-none"
           />
           <span className="font-mono text-sm text-muted">{row.symbol}</span>

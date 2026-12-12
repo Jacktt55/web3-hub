@@ -12,6 +12,7 @@ import {
   type FxRates,
 } from './format';
 import type { GasAlertPermission } from './gasAlert';
+import { translateStored } from '../i18n/translations';
 
 /**
  * Local browser price threshold alert — 100% client-side, sibling of
@@ -271,14 +272,19 @@ export function usePriceAlert(
     writeSettings(fired);
 
     const direction = fired.condition === 'above' ? '≥' : '≤';
-    const message = `Price Alert: ${fired.token} is ${formatMoney(price as number)} — ${direction} your ${formatMoney(fired.targetUsd)} target.`;
+    const message = translateStored('lib.priceAlert.body', {
+      token: fired.token,
+      price: formatMoney(price as number),
+      direction,
+      target: formatMoney(fired.targetUsd),
+    });
     onTriggerRef.current?.(message);
     if (
       typeof Notification !== 'undefined' &&
       Notification.permission === 'granted'
     ) {
       try {
-        new Notification('TrashGod Vault — Price Alert', { body: message });
+        new Notification(translateStored('lib.priceAlert.title'), { body: message });
       } catch {
         // Notification construction failed (e.g. insecure context).
       }

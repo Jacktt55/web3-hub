@@ -1,4 +1,5 @@
 /** Small, pure formatting helpers shared by every feature. */
+import { translateStored } from '../i18n/translations';
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -289,13 +290,14 @@ export function formatDateTime(iso: string): string {
 export function timeAgo(iso: string): string {
   const then = new Date(iso).getTime();
   const diff = Date.now() - then;
-  if (Number.isNaN(then) || diff < 0) return 'just now';
+  if (Number.isNaN(then) || diff < 0) return translateStored('lib.time.justNow');
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${Math.max(minutes, 1)}m ago`;
+  if (minutes < 60)
+    return translateStored('lib.time.minutesAgo', { n: Math.max(minutes, 1) });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return translateStored('lib.time.hoursAgo', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
+  if (days < 30) return translateStored('lib.time.daysAgo', { n: days });
   return formatDateTime(iso);
 }
 

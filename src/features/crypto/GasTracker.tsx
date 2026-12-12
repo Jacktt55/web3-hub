@@ -1,4 +1,5 @@
 import { chainInfo, cheapestGas } from '../../data';
+import { useLanguage } from '../../i18n/useLanguage';
 import { useSettings } from '../../lib/settings';
 import { usePrivacy } from '../../lib/privacy';
 import type { GasFee } from '../../types';
@@ -36,28 +37,29 @@ export default function GasTracker({
    * mode shows "Manual" because nothing polls in the background.
    */
   const { settings, formatMoney } = useSettings();
+  const { t } = useLanguage();
   const liveBadge =
     settings.refreshInterval === 0
-      ? 'Live · Manual'
-      : `Live · RPC ${settings.refreshInterval}s`;
+      ? t('features.gas.liveManual')
+      : t('features.gas.liveRpc', { seconds: settings.refreshInterval });
 
   return (
     <section className="bento-card h-full rounded-2xl border border-line bg-surface p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-          Gas Tracker
-          <Tooltip text="Gas fee = the cost of running a transaction on the blockchain. The busier the network, the higher the fee. Fees go to validators, not to TrashGod Vault.">
+          {t('features.gas.title')}
+          <Tooltip text={t('features.gas.tooltip')}>
             <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
               ?
             </span>
           </Tooltip>
         </h2>
         {cached ? (
-          <Badge variant="amber">Cached RPC · Live Fallback</Badge>
+          <Badge variant="amber">{t('features.gas.cachedBadge')}</Badge>
         ) : live ? (
           <Badge variant="blue">{liveBadge}</Badge>
         ) : (
-          <Badge variant="blue">Loading live gas…</Badge>
+          <Badge variant="blue">{t('features.gas.loadingBadge')}</Badge>
         )}
       </div>
       <div>
@@ -78,7 +80,7 @@ export default function GasTracker({
                 <span className="truncate">{chain.name}</span>
                 {isCheapest && (
                   <Badge variant="blue" className="max-sm:hidden">
-                    Cheapest
+                    {t('features.gas.cheapest')}
                   </Badge>
                 )}
               </span>
@@ -97,7 +99,7 @@ export default function GasTracker({
                 <span className="block text-muted">
                   {f.gasPriceGwei > 0
                     ? `${f.gasPriceGwei} gwei`
-                    : 'fee market'}
+                    : t('features.gas.feeMarket')}
                 </span>
               </span>
             </div>
@@ -106,8 +108,8 @@ export default function GasTracker({
         {shown.length === 0 && (
           <p className="py-8 text-center text-sm text-muted">
             {fees.length === 0
-              ? 'Reading live gas prices from public RPCs…'
-              : `No chain matches “${query}”.`}
+              ? t('features.gas.readingLive')
+              : t('features.gas.noChainMatch', { query })}
           </p>
         )}
       </div>
