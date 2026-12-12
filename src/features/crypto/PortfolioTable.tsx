@@ -100,7 +100,7 @@ export default function PortfolioTable({
   if (rows === null) {
     return (
       <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
-        <h2 className="mb-4 text-lg font-bold text-white">
+        <h2 className="mb-4 text-lg font-bold text-ink">
           {t('features.portfolio.title')}
         </h2>
         <div className="space-y-2.5">
@@ -144,7 +144,7 @@ export default function PortfolioTable({
     <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
             {t('features.portfolio.title')}
             {live ? (
               <Badge variant="blue">
@@ -168,11 +168,11 @@ export default function PortfolioTable({
             <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
               {t('features.portfolio.totalValue')}
             </span>
-            <span className="font-mono text-xl font-bold tabular-nums text-white">
+            <span className="font-mono text-xl font-bold tabular-nums text-ink">
               {hasPrice ? mask(formatMoney(total)) : '—'}
             </span>
           </p>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
             <input
               type="checkbox"
               checked={settings.dustThreshold > 0}
@@ -234,7 +234,7 @@ export default function PortfolioTable({
                       onSelect(r);
                     }
                   }}
-                  className="group cursor-pointer border-b border-line/70 transition-colors duration-150 last:border-0 hover:bg-white/[0.04]"
+                  className="group cursor-pointer border-b border-line/70 transition-colors duration-150 last:border-0 hover:bg-ink/[0.04]"
                 >
                   <td className="py-4 pr-2">
                     <span className="flex items-center gap-2.5">
@@ -246,7 +246,7 @@ export default function PortfolioTable({
                       />
                       <span>
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="block font-semibold text-white">
+                          <span className="block font-semibold text-ink">
                             {r.symbol}
                           </span>
                           {risk !== null &&
@@ -298,7 +298,7 @@ export default function PortfolioTable({
                                 <span
                                   key={h.walletAddress}
                                   title={`${h.walletLabel} — ${h.walletAddress}`}
-                                  className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                                  className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-ink-2"
                                 >
                                   {h.walletLabel} ·{' '}
                                   {shortenAddress(h.walletAddress)}
@@ -317,7 +317,7 @@ export default function PortfolioTable({
                     </span>
                   </td>
                   <td className="py-4 pr-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-ink-2">
                       <i
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: chain.color }}
@@ -338,7 +338,7 @@ export default function PortfolioTable({
                     )}
                   </td>
                   <td className="py-4 pr-2 text-right">
-                    <span className="block font-mono font-semibold tabular-nums text-white">
+                    <span className="block font-mono font-semibold tabular-nums text-ink">
                       {r.value !== undefined ? mask(formatMoney(r.value)) : '—'}
                     </span>
                     {r.value !== undefined && total > 0 && (

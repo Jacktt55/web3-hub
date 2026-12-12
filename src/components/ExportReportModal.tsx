@@ -311,16 +311,16 @@ export default function ExportReportModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="anim-view relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
+      <div className="anim-view relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <Download className="h-5 w-5 text-accent-2" />
             {t('app.export.title')}
           </h2>
           <button
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
+            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -338,7 +338,7 @@ export default function ExportReportModal({
             <div className="space-y-3">
               <p className="text-sm text-muted">
                 {t('app.export.scopeLabel')}{' '}
-                <span className="font-medium text-slate-300">{scopeLabel}</span>
+                <span className="font-medium text-ink-2">{scopeLabel}</span>
                 {' · '}
                 {t(
                   exportHoldings.length === 1
@@ -352,7 +352,7 @@ export default function ExportReportModal({
               </p>
 
               {privateMode && (
-                <p className="rounded-lg border border-amber/30 bg-amber/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+                <p className="rounded-lg border border-amber/30 bg-amber/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber/90">
                   {t('app.export.privacyWarning')}
                 </p>
               )}
@@ -411,7 +411,7 @@ export default function ExportReportModal({
               <button
                 onClick={handleSaveSnapshot}
                 disabled={netWorthUsd === null}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <History className="h-4 w-4" />
                 {t('app.export.saveSnapshot')}
@@ -441,7 +441,7 @@ export default function ExportReportModal({
                       <li key={s.id} className="px-4 py-3.5">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-sm font-semibold text-ink">
                               {new Date(s.savedAt).toLocaleString(dateLocale, {
                                 day: 'numeric',
                                 month: 'short',
@@ -477,13 +477,13 @@ export default function ExportReportModal({
                               ),
                             })}
                             title={t('app.export.deleteSnapshotTitle')}
-                            className="shrink-0 rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-white"
+                            className="shrink-0 rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                          <span className="font-mono text-sm font-semibold tabular-nums text-white">
+                          <span className="font-mono text-sm font-semibold tabular-nums text-ink">
                             {formatMoney(s.netWorthUsd)}
                           </span>
                           {delta !== null && pct !== null && (
@@ -546,7 +546,7 @@ function ExportRow({
       <div className="flex min-w-0 items-start gap-3">
         <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent-2" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">{title}</p>
+          <p className="text-sm font-semibold text-ink">{title}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
             {description}
           </p>
@@ -561,7 +561,7 @@ function ExportRow({
         className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
           downloaded
             ? 'bg-profit/15 text-profit'
-            : 'border border-line bg-surface text-ink hover:border-white/15 hover:text-white'
+            : 'border border-line bg-surface text-ink hover:border-line-strong hover:text-ink'
         }`}
       >
         {downloaded ? (

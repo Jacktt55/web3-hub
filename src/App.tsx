@@ -160,7 +160,7 @@ function KpiCard({
         {label}
         {info && (
           <Tooltip text={info}>
-            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
+            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-ink">
               ?
             </span>
           </Tooltip>
@@ -173,7 +173,7 @@ function KpiCard({
         </>
       ) : (
         <>
-          <p className="mt-2.5 break-words num text-2xl font-semibold text-white">
+          <p className="mt-2.5 break-words num text-2xl font-semibold text-ink">
             {value}
           </p>
           {/* Subtitles wrap instead of truncating — the APY card's
@@ -1031,7 +1031,7 @@ export default function App() {
         key={c.id}
         className="flex items-center justify-between gap-3 py-3.5"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-white">
+        <span className="flex items-center gap-2 text-sm font-medium text-ink">
           <i
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: c.color }}
@@ -1114,7 +1114,7 @@ export default function App() {
               disabled={syncing}
               title={t('app.status.refreshNow')}
               aria-label={t('app.status.refreshNow')}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors duration-150 hover:border-white/15 hover:text-white disabled:opacity-70"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:opacity-70"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
@@ -1163,7 +1163,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <p className="mt-2 break-words num text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+                        <p className="mt-2 break-words num text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
                           {activeWallet === null
                             ? '—'
                             : portfolioStats.hasPrice
@@ -1211,14 +1211,14 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-2 lg:col-start-2 lg:justify-end">
                     <button
                       onClick={() => setShareCardOpen(true)}
-                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-line-strong hover:text-ink"
                     >
                       <Share2 className="h-4 w-4 text-accent" />
                       {t('app.exportFlexCard')}
                     </button>
                     <button
                       onClick={() => setExportReportOpen(true)}
-                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+                      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-line-strong hover:text-ink"
                     >
                       <Download className="h-4 w-4 text-accent" />
                       {t('app.overview.exportReport')}
@@ -1253,7 +1253,7 @@ export default function App() {
                             }}
                           />
                           {a.label}{' '}
-                          <span className="font-mono tabular-nums text-slate-300">
+                          <span className="font-mono tabular-nums text-ink-2">
                             {a.pct.toFixed(1)}%
                           </span>
                         </span>
@@ -1269,7 +1269,7 @@ export default function App() {
                   style={{ animationDelay: '40ms' }}
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-ink">
                       {t('app.holdings.title')}
                     </h2>
                     <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
@@ -1295,7 +1295,7 @@ export default function App() {
                       return (
                         <li
                           key={r.id}
-                          className="group flex items-center gap-2 transition-colors duration-150 hover:bg-white/[0.04]"
+                          className="group flex items-center gap-2 transition-colors duration-150 hover:bg-ink/[0.04]"
                         >
                           <button
                             onClick={() => openTokenDrawer(r)}
@@ -1310,7 +1310,7 @@ export default function App() {
                                 chainColor={chain.color}
                                 size={28}
                               />
-                                <span className="truncate text-sm font-semibold text-white">
+                                <span className="truncate text-sm font-semibold text-ink">
                                   {r.symbol}
                                 </span>
                                 <span className="hidden truncate text-xs text-muted sm:inline">
@@ -1335,7 +1335,7 @@ export default function App() {
                                           <span
                                             key={h.walletAddress}
                                             title={`${h.walletLabel} — ${h.walletAddress}`}
-                                            className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                                            className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-ink-2"
                                           >
                                             {h.walletLabel} ·{' '}
                                             {shortenAddress(h.walletAddress)}
@@ -1354,7 +1354,7 @@ export default function App() {
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
                                 <span className="text-right">
-                                  <span className="block font-mono text-sm tabular-nums text-white">
+                                  <span className="block font-mono text-sm tabular-nums text-ink">
                                     {r.value !== undefined
                                       ? mask(formatMoney(r.value))
                                       : '—'}
@@ -1473,7 +1473,7 @@ export default function App() {
                     activeWallet !== null ? (
                       <button
                         onClick={handleReviewApprovals}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent/50 hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent/50 hover:text-ink"
                       >
                         {t('app.kpi.reviewApprovals')}
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -1494,7 +1494,7 @@ export default function App() {
                 />
                 <section className="bento-card h-full rounded-2xl border border-line bg-surface p-5 sm:p-7">
                   <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-white">
+                    <h2 className="text-lg font-bold text-ink">
                       {t('app.prices.title')}
                     </h2>
                     {live.prices ? (
@@ -1520,14 +1520,14 @@ export default function App() {
                               key={s}
                               className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-4 py-3"
                             >
-                              <span className="text-sm font-semibold text-white">
+                              <span className="text-sm font-semibold text-ink">
                                 {s}{' '}
                                 <span className="text-xs font-normal text-muted">
                                   {COIN_NAMES[s]}
                                 </span>
                               </span>
                               <span className="text-right">
-                                <span className="block font-mono font-semibold tabular-nums text-white">
+                                <span className="block font-mono font-semibold tabular-nums text-ink">
                                   {mask(formatMoney(live.prices?.[s] ?? 0))}
                                 </span>
                                 <span
@@ -1609,7 +1609,7 @@ export default function App() {
             <div className="space-y-6">
               <section>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="text-lg font-bold text-ink">
                     {t('app.nft.title')}
                   </h2>
                   <Badge variant="blue">{t('app.nft.liveBadge')}</Badge>
@@ -1625,7 +1625,7 @@ export default function App() {
                 ) : walletNfts.data === null ||
                   walletNfts.data.nfts.length === 0 ? (
                   <div className="rounded-lg border border-line bg-surface p-6 text-center">
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-sm font-semibold text-ink">
                       {t('app.nft.noneFound')}
                     </p>
                     <p className="mt-1 text-xs text-muted">
@@ -1746,7 +1746,7 @@ export default function App() {
                     onScanContract={handleScanContractFromAnyView}
                   />
               <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
-              <h2 className="mb-1 text-base font-semibold text-white">
+              <h2 className="mb-1 text-base font-semibold text-ink">
                 {t('app.activity.historyTitle')}
               </h2>
               <p className="mb-2 text-sm text-muted">
@@ -1756,7 +1756,7 @@ export default function App() {
                   <div className="space-y-5">
                     {activeWallets.map((w) => (
                       <div key={w.address}>
-                        <p className="mb-1 text-sm font-semibold text-white">
+                        <p className="mb-1 text-sm font-semibold text-ink">
                           {w.label}{' '}
                           <span className="font-mono text-xs font-normal text-muted">
                             {shortenAddress(w.address)}
@@ -1891,7 +1891,7 @@ export default function App() {
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.chain')}</dt>
-                <dd className="font-medium text-white">
+                <dd className="font-medium text-ink">
                   {chainInfo(drawer.pool.chain).name}
                 </dd>
               </div>
@@ -1903,13 +1903,13 @@ export default function App() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">TVL</dt>
-                <dd className="font-mono tabular-nums text-white">
+                <dd className="font-mono tabular-nums text-ink">
                   {formatMoneyCompact(drawer.pool.tvlUsd)}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.risk')}</dt>
-                <dd className="font-medium capitalize text-white">
+                <dd className="font-medium capitalize text-ink">
                   {t(
                     drawer.pool.risk === 'low'
                       ? 'app.riskLevel.low'
@@ -1921,7 +1921,7 @@ export default function App() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.category')}</dt>
-                <dd className="font-medium capitalize text-white">
+                <dd className="font-medium capitalize text-ink">
                   {t(
                     drawer.pool.category === 'lending'
                       ? 'app.category.lending'
@@ -1942,7 +1942,7 @@ export default function App() {
                 </dd>
               </div>
             </dl>
-            <p className="leading-relaxed text-slate-300">
+            <p className="leading-relaxed text-ink-2">
               {t('app.drawer.auditSummary')}
             </p>
             <div className="rounded-lg border border-line bg-bg p-3.5">
@@ -1978,7 +1978,7 @@ export default function App() {
                   <option value={12}>{t('app.drawer.oneYear')}</option>
                 </select>
               </div>
-              <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
+              <p className="mt-2 font-mono text-xs tabular-nums text-ink-2">
                 {t('app.drawer.estimatedReturn')}{' '}
                 {Number.parseFloat(poolSimAmount) > 0 ? (
                   <b className="text-profit">
@@ -2013,19 +2013,19 @@ export default function App() {
                 </span>
               )}
             </div>
-            <p className="leading-relaxed text-slate-300">
+            <p className="leading-relaxed text-ink-2">
               {t('app.drawer.nftNote')}
             </p>
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.collection')}</dt>
-                <dd className="font-medium text-white">
+                <dd className="font-medium text-ink">
                   {drawer.nft.collection}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.chain')}</dt>
-                <dd className="font-medium text-white">
+                <dd className="font-medium text-ink">
                   {chainInfo(drawer.nft.chain).name}
                 </dd>
               </div>
@@ -2034,7 +2034,7 @@ export default function App() {
                 drawer.nft.walletLabel && (
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted">{t('app.drawer.owner')}</dt>
-                    <dd className="font-medium text-white">
+                    <dd className="font-medium text-ink">
                       {drawer.nft.walletLabel} ·{' '}
                       {shortenAddress(drawer.nft.walletAddress)}
                     </dd>
@@ -2042,13 +2042,13 @@ export default function App() {
                 )}
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.tokenId')}</dt>
-                <dd className="max-w-[60%] truncate font-mono text-white">
+                <dd className="max-w-[60%] truncate font-mono text-ink">
                   #{drawer.nft.tokenId}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('app.drawer.tokenType')}</dt>
-                <dd className="font-mono text-white">
+                <dd className="font-mono text-ink">
                   {drawer.nft.tokenType}
                 </dd>
               </div>
@@ -2075,7 +2075,7 @@ export default function App() {
                         className="flex justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
                       >
                         <span className="text-muted">{t.trait}</span>
-                        <span className="text-white">{t.value}</span>
+                        <span className="text-ink">{t.value}</span>
                       </p>
                     ))}
                   </dd>

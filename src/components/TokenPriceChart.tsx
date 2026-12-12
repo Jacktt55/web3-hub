@@ -82,7 +82,7 @@ export default function TokenPriceChart({
       min,
       max,
       delta,
-      color: delta >= 0 ? '#10b981' : '#ef4444',
+      color: delta >= 0 ? 'var(--color-profit)' : 'var(--color-loss)',
     };
   }, [points]);
 
@@ -155,7 +155,7 @@ export default function TokenPriceChart({
               className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-center shadow-lg"
               style={{ left: readoutLeft }}
             >
-              <p className="whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-white">
+              <p className="whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-ink">
                 {formatPrice(hovered.point.price)}
               </p>
               <p className="whitespace-nowrap text-[10px] text-muted">
@@ -190,7 +190,7 @@ export default function TokenPriceChart({
                   y1={0}
                   x2={hovered.pt.x}
                   y2={H}
-                  stroke="#ffffff"
+                  stroke="var(--color-ink)"
                   strokeOpacity="0.35"
                   strokeWidth="1"
                   strokeDasharray="3 3"
@@ -200,7 +200,7 @@ export default function TokenPriceChart({
                   cy={hovered.pt.y}
                   r="4"
                   fill={geom.color}
-                  stroke="#ffffff"
+                  stroke="var(--color-ink)"
                   strokeWidth="1.5"
                 />
               </>

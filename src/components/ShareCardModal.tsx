@@ -130,16 +130,16 @@ export default function ShareCardModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
+      <div className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <ImageDown className="h-5 w-5 text-accent-2" />
             {t('app.exportFlexCard')}
           </h2>
           <button
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
+            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -169,7 +169,7 @@ export default function ShareCardModal({
               aria-label={t('app.share.showExactAria')}
               className="h-4 w-4 accent-accent disabled:opacity-40"
             />
-            <span className="text-slate-300">
+            <span className="text-ink-2">
               {t('app.share.showExact')}
             </span>
             {privateMode && (
@@ -182,14 +182,14 @@ export default function ShareCardModal({
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => void handleDownload()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent/90"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90"
             >
               <Download className="h-4 w-4" />
               {t('app.share.downloadPng')}
             </button>
             <button
               onClick={() => void handleCopy()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-bg px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-accent/50 hover:text-white"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-bg px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:border-accent/50 hover:text-ink"
             >
               <Copy className="h-4 w-4" />
               {t('app.share.copyImage')}

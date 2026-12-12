@@ -145,7 +145,7 @@ export default function GasPill({
         className={`relative flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 font-mono text-xs transition-colors duration-150 ${
           gasAlert.alertActive
             ? 'border-profit/60 bg-profit/10 text-ink'
-            : 'border-line bg-surface text-ink hover:border-white/15'
+            : 'border-line bg-surface text-ink hover:border-line-strong'
         }`}
       >
         <span
@@ -204,8 +204,8 @@ export default function GasPill({
                   onClick={() => setAlertTab(tab.id)}
                   className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                     alertTab === tab.id
-                      ? 'bg-surface-2 text-white'
-                      : 'text-muted hover:text-white'
+                      ? 'bg-surface-2 text-ink'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {t(tab.labelKey)}
@@ -221,7 +221,7 @@ export default function GasPill({
 
             {alertTab === 'gas' ? (
               <>
-            <p className="mt-3 text-sm font-bold text-white">
+            <p className="mt-3 text-sm font-bold text-ink">
               {t('layout.gas.gasAlert')}
             </p>
             <p className="mt-0.5 text-xs text-muted">
@@ -229,7 +229,7 @@ export default function GasPill({
             </p>
 
             <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5">
-              <span className="text-sm font-medium text-slate-200">
+              <span className="text-sm font-medium text-ink-2">
                 {t('layout.gas.notifyWhenGas')}
               </span>
               <span className="flex items-center gap-1">
@@ -269,7 +269,7 @@ export default function GasPill({
               className={`mt-3 flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                 gasAlert.settings.enabled
                   ? 'border-profit/50 bg-profit/10 text-profit'
-                  : 'border-line bg-bg text-slate-300 hover:border-white/15 hover:text-white'
+                  : 'border-line bg-bg text-ink-2 hover:border-line-strong hover:text-ink'
               }`}
             >
               <span>
@@ -308,7 +308,7 @@ export default function GasPill({
               </>
             ) : (
               <>
-                <p className="mt-3 text-sm font-bold text-white">
+                <p className="mt-3 text-sm font-bold text-ink">
                   {t('layout.gas.priceAlert')}
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
@@ -329,8 +329,8 @@ export default function GasPill({
                       aria-pressed={priceAlert.settings.token === token}
                       className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${
                         priceAlert.settings.token === token
-                          ? 'border-accent/60 bg-accent/15 text-white'
-                          : 'border-line bg-bg text-muted hover:border-white/15 hover:text-white'
+                          ? 'border-accent/60 bg-accent/15 text-ink'
+                          : 'border-line bg-bg text-muted hover:border-line-strong hover:text-ink'
                       }`}
                     >
                       {token}
@@ -356,8 +356,8 @@ export default function GasPill({
                         aria-pressed={priceAlert.settings.condition === c.id}
                         className={`px-2 py-1 text-xs font-semibold transition-colors duration-150 ${
                           priceAlert.settings.condition === c.id
-                            ? 'bg-surface-2 text-white'
-                            : 'text-muted hover:text-white'
+                            ? 'bg-surface-2 text-ink'
+                            : 'text-muted hover:text-ink'
                         }`}
                       >
                         {t(c.labelKey)}
@@ -417,7 +417,7 @@ export default function GasPill({
                   className={`mt-3 flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
                     priceAlert.settings.enabled
                       ? 'border-profit/50 bg-profit/10 text-profit'
-                      : 'border-line bg-bg text-slate-300 hover:border-white/15 hover:text-white'
+                      : 'border-line bg-bg text-ink-2 hover:border-line-strong hover:text-ink'
                   }`}
                 >
                   <span>

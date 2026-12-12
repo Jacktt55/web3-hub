@@ -173,7 +173,7 @@ export default function ContractScanner({
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <ScanLine className="h-5 w-5 text-accent-2" />
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-ink">
           {t('features.security.scanner.title')}
         </h2>
       </div>
@@ -209,7 +209,7 @@ export default function ContractScanner({
         <button
           onClick={() => void scan()}
           disabled={scanning}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {scanning
             ? t('features.security.scanner.scanning')
@@ -230,7 +230,7 @@ export default function ContractScanner({
               void scan(s.address, s.chain);
             }}
             disabled={scanning}
-            className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-white disabled:opacity-60"
+            className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
           >
             {s.label}
           </button>
@@ -250,7 +250,7 @@ export default function ContractScanner({
         <div className="mt-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
-              <p className="font-mono text-sm font-semibold break-all text-white">
+              <p className="font-mono text-sm font-semibold break-all text-ink">
                 {result.address}
               </p>
               <AddressLabelBadge address={result.address} />

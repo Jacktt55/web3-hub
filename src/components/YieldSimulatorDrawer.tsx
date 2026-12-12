@@ -96,7 +96,7 @@ export default function YieldSimulatorDrawer({
       ) : (
         <div className="space-y-5 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-ink-2">
               <i
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: chainInfo(pool.chain).color }}
@@ -142,8 +142,8 @@ export default function YieldSimulatorDrawer({
                   onClick={() => setDeposit(String(p))}
                   className={`rounded-lg border px-3 py-1.5 font-mono text-xs tabular-nums transition-colors ${
                     depositNum === p
-                      ? 'border-accent bg-accent/15 text-white'
-                      : 'border-line bg-bg text-slate-300 hover:border-accent/50 hover:text-white'
+                      ? 'border-accent bg-accent/15 text-ink'
+                      : 'border-line bg-bg text-ink-2 hover:border-accent/50 hover:text-ink'
                   }`}
                 >
                   ${p.toLocaleString('en-US')}
@@ -166,8 +166,8 @@ export default function YieldSimulatorDrawer({
                   onClick={() => setHorizon(h.key)}
                   className={`flex-1 rounded-lg border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-colors ${
                     horizon === h.key
-                      ? 'border-accent bg-accent/15 text-white'
-                      : 'border-line bg-bg text-slate-300 hover:border-accent/50 hover:text-white'
+                      ? 'border-accent bg-accent/15 text-ink'
+                      : 'border-line bg-bg text-ink-2 hover:border-accent/50 hover:text-ink'
                   }`}
                 >
                   {h.label}
@@ -185,7 +185,7 @@ export default function YieldSimulatorDrawer({
               >
                 {t('misc.yield.priceChange')}
               </label>
-              <span className="font-mono text-sm font-bold tabular-nums text-white">
+              <span className="font-mono text-sm font-bold tabular-nums text-ink">
                 {isStable
                   ? t('misc.yield.locked')
                   : `${priceChange > 0 ? '+' : ''}${priceChange}%`}
@@ -247,7 +247,7 @@ export default function YieldSimulatorDrawer({
                   </p>
                   <p
                     className={`mt-1.5 font-mono text-lg font-bold tabular-nums ${
-                      result.ilUsd < -0.005 ? 'text-loss' : 'text-slate-300'
+                      result.ilUsd < -0.005 ? 'text-loss' : 'text-ink-2'
                     }`}
                   >
                     {result.ilUsd < -0.005
@@ -273,13 +273,13 @@ export default function YieldSimulatorDrawer({
                 <div className="mt-2 space-y-1 font-mono text-sm tabular-nums">
                   <p className="flex justify-between gap-3">
                     <span className="text-muted">{t('misc.yield.netPosition')}</span>
-                    <b className="text-white">
+                    <b className="text-ink">
                       {formatUsd(result.netValueUsd)}
                     </b>
                   </p>
                   <p className="flex justify-between gap-3">
                     <span className="text-muted">{t('misc.yield.hodlValue')}</span>
-                    <b className="text-white">
+                    <b className="text-ink">
                       {formatUsd(result.hodlValueUsd)}
                     </b>
                   </p>

@@ -49,7 +49,7 @@ function Section({
 }) {
   return (
     <section className="border-b border-line pb-5 last:border-0">
-      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <h3 className="text-sm font-bold text-ink">{title}</h3>
       {hint && (
         <p className="mt-1 text-xs leading-relaxed text-muted">{hint}</p>
       )}
@@ -60,7 +60,7 @@ function Section({
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="text-xs font-semibold text-slate-300">{children}</p>
+    <p className="text-xs font-semibold text-ink-2">{children}</p>
   );
 }
 
@@ -161,7 +161,7 @@ function WatchlistRow({
         aria-label={t('layout.settings.labelForAddress', {
           address: entry.address,
         })}
-        className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-sm font-medium text-white focus:bg-surface focus:outline-none"
+        className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-sm font-medium text-ink focus:bg-surface focus:outline-none"
       />
       <span className="shrink-0 font-mono text-xs text-muted">
         {entry.ensName && entry.label !== entry.ensName
@@ -184,7 +184,7 @@ function WatchlistRow({
             ? t('layout.copiedExclaim')
             : t('layout.settings.copyLabelAria', { label: entry.label })
         }
-        className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-white"
+        className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-accent" />
@@ -542,7 +542,7 @@ export default function SettingsDrawer({
               <button
                 onClick={() => void handleSaveRpc()}
                 disabled={rpcBusy}
-                className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-60"
+                className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors hover:brightness-110 disabled:opacity-60"
               >
                 {rpcBusy
                   ? t('layout.settings.testing')
@@ -557,7 +557,7 @@ export default function SettingsDrawer({
                   (settings.customRpcUrl === null &&
                     rpcInput.trim() === '')
                 }
-                className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-white/15 hover:text-white disabled:opacity-50"
+                className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
               >
                 {t('layout.settings.resetDefault')}
               </button>
@@ -568,7 +568,7 @@ export default function SettingsDrawer({
                 </span>
               )}
               {rpcStatus === 'unverified' && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-400">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-amber">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   {t('layout.settings.unverified')}
                 </span>
@@ -596,7 +596,7 @@ export default function SettingsDrawer({
                 <button
                   onClick={handleApplyRpcAnyway}
                   disabled={rpcBusy}
-                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-400/60 disabled:opacity-50"
+                  className="rounded-lg border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-semibold text-amber transition-colors hover:border-amber/60 disabled:opacity-50"
                 >
                   {t('layout.settings.applyAnyway')}
                 </button>
@@ -685,7 +685,7 @@ export default function SettingsDrawer({
                 />
                 <button
                   onClick={() => void handleAddWatchlist()}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {resolving ? t('layout.resolving') : t('layout.add')}
@@ -707,7 +707,7 @@ export default function SettingsDrawer({
         </Section>
 
         <section className="rounded-xl border border-loss/30 bg-loss/5 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
             <AlertTriangle className="h-4 w-4 text-loss" />
             {t('layout.settings.dangerTitle')}
           </h3>

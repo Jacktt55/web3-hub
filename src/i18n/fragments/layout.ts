@@ -36,6 +36,8 @@ export const en = {
   'layout.topbar.settings': 'Settings',
   'layout.topbar.openSettings': 'Open settings',
   'layout.topbar.switchLanguage': 'Switch language',
+  'layout.topbar.switchToLight': 'Switch to Light Mode',
+  'layout.topbar.switchToDark': 'Switch to Dark Mode',
 
   // Command palette
   'layout.palette.quickCommands': 'Quick commands',
@@ -365,6 +367,8 @@ export const id: Record<keyof typeof en, string> = {
   'layout.topbar.settings': 'Pengaturan',
   'layout.topbar.openSettings': 'Buka pengaturan',
   'layout.topbar.switchLanguage': 'Ganti bahasa',
+  'layout.topbar.switchToLight': 'Ganti ke Mode Terang',
+  'layout.topbar.switchToDark': 'Ganti ke Mode Gelap',
 
   'layout.palette.quickCommands': 'Perintah cepat',
   'layout.palette.placeholder':

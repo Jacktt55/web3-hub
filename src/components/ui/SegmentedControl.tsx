@@ -53,7 +53,7 @@ export default function SegmentedControl<T extends string>({
                 : 'px-3.5 py-1.5 text-sm'
             } ${
               active
-                ? 'bg-surface-2 text-white'
+                ? 'bg-surface-2 text-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >

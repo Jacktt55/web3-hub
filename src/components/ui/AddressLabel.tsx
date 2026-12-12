@@ -128,8 +128,8 @@ export function AddressLabelButton({
         onKeyDown={(e) => e.stopPropagation()}
         className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 py-1 font-sans text-[10px] font-semibold transition duration-150 ${open ? 'opacity-100' : ''} ${className} ${
           saved
-            ? 'border-accent/40 text-accent hover:border-accent hover:text-white'
-            : 'border-line text-muted hover:border-accent hover:text-white'
+            ? 'border-accent/40 text-accent hover:border-accent hover:text-ink'
+            : 'border-line text-muted hover:border-accent hover:text-ink'
         }`}
       >
         <Tag className="h-3 w-3" />
@@ -171,7 +171,7 @@ export function AddressLabelButton({
                 className={`rounded-full border px-2.5 py-1 font-sans text-[11px] font-bold transition-colors duration-150 ${
                   status === s
                     ? 'border-accent bg-accent/15 text-accent'
-                    : 'border-line text-muted hover:border-white/20 hover:text-white'
+                    : 'border-line text-muted hover:border-line-strong hover:text-ink'
                 }`}
               >
                 {t(STATUS_KEY[s])}
@@ -183,14 +183,14 @@ export function AddressLabelButton({
               type="button"
               onClick={save}
               disabled={!canSave}
-              className="rounded-lg bg-accent px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-accent px-3.5 py-1.5 font-sans text-xs font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('misc.label.save')}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg border border-line px-3 py-1.5 font-sans text-xs font-semibold text-muted transition-colors hover:text-white"
+              className="rounded-lg border border-line px-3 py-1.5 font-sans text-xs font-semibold text-muted transition-colors hover:text-ink"
             >
               {t('common.cancel')}
             </button>

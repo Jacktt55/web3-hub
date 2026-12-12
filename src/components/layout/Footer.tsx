@@ -48,7 +48,7 @@ const SOCIAL_BUTTONS: readonly {
 ];
 
 const iconButtonClass =
-  'flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-muted transition-colors hover:border-white/40 hover:bg-white/5 hover:text-ink';
+  'flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-muted transition-colors hover:border-ink/40 hover:bg-ink/5 hover:text-ink';
 
 /**
  * Minimalist dark studio footer — wordmark, quick navigation,
@@ -66,7 +66,7 @@ export default function Footer({ view, onNavigate }: FooterProps) {
       {/* Subtle oversized wordmark */}
       <div
         aria-hidden="true"
-        className="select-none whitespace-nowrap text-center text-[10vw] font-bold uppercase leading-none tracking-tight text-white/[0.06] lg:text-[7.5rem]"
+        className="select-none whitespace-nowrap text-center text-[10vw] font-bold uppercase leading-none tracking-tight text-ink/[0.06] lg:text-[7.5rem]"
       >
         TrashGod Vault
       </div>
@@ -110,7 +110,7 @@ export default function Footer({ view, onNavigate }: FooterProps) {
       </div>
 
       {/* Bottom row */}
-      <div className="mt-9 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-faint sm:flex-row">
+      <div className="mt-9 flex flex-col items-center justify-between gap-3 border-t border-line pt-5 text-xs text-faint sm:flex-row">
         <p>{t('layout.footer.copyright')}</p>
         <button
           onClick={backToTop}

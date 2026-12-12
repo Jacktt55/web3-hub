@@ -1,6 +1,7 @@
-import { Eye, EyeOff, Settings } from 'lucide-react';
+import { Eye, EyeOff, Moon, Settings, Sun } from 'lucide-react';
 import { useLanguage } from '../../i18n/useLanguage';
 import { usePrivacy } from '../../lib/privacy';
+import { useTheme } from '../../lib/useTheme';
 import { getViewMeta } from '../../lib/router';
 import type { GasFee, View } from '../../types';
 import GasPill from './GasPill';
@@ -66,12 +67,13 @@ export default function Topbar({
   const meta = getViewMeta(view);
   const { privateMode, togglePrivacy } = usePrivacy();
   const { lang, setLang, t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-14 items-center gap-2 sm:gap-3">
-          <h1 className="min-w-0 shrink truncate text-base font-semibold text-white md:w-36 md:shrink-0">
+          <h1 className="min-w-0 shrink truncate text-base font-semibold text-ink md:w-36 md:shrink-0">
             {t(meta.labelKey)}
           </h1>
 
@@ -113,13 +115,36 @@ export default function Topbar({
                   className={`min-h-9 shrink-0 rounded-lg px-2 text-[11px] font-bold uppercase tracking-wide transition-colors duration-150 ${
                     lang === code
                       ? 'bg-accent/15 text-accent'
-                      : 'text-muted hover:text-white'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {code}
                 </button>
               ))}
             </div>
+
+            {/* Theme toggle — Sun in dark mode, Moon in light. */}
+            <button
+              onClick={toggleTheme}
+              title={
+                theme === 'dark'
+                  ? t('layout.topbar.switchToLight')
+                  : t('layout.topbar.switchToDark')
+              }
+              aria-label={
+                theme === 'dark'
+                  ? t('layout.topbar.switchToLight')
+                  : t('layout.topbar.switchToDark')
+              }
+              aria-pressed={theme === 'light'}
+              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface p-2 text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
 
             {/* Privacy mode toggle — masks all fiat/token balances. */}
             <button
@@ -138,7 +163,7 @@ export default function Topbar({
               className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border p-2 transition-colors duration-150 ${
                 privateMode
                   ? 'border-accent/50 bg-accent/15 text-accent'
-                  : 'border-line bg-surface text-slate-300 hover:bg-surface-2 hover:text-white'
+                  : 'border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink'
               }`}
             >
               {privateMode ? (
@@ -153,7 +178,7 @@ export default function Topbar({
               onClick={onOpenSettings}
               title={t('layout.topbar.settings')}
               aria-label={t('layout.topbar.openSettings')}
-              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface p-2 text-slate-300 transition-colors duration-150 hover:bg-surface-2 hover:text-white"
+              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface p-2 text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
             >
               <Settings className="h-4 w-4" />
             </button>

@@ -75,7 +75,7 @@ export default function PortfolioSparkline({
     const first = series[0];
     const lastVal = series[series.length - 1];
     const d = first !== 0 ? ((lastVal - first) / first) * 100 : 0;
-    const c = d >= 0 ? '#10b981' : '#ef4444';
+    const c = d >= 0 ? 'var(--color-profit)' : 'var(--color-loss)';
     const W = 240;
     const H = 96;
     const PAD = 4;
@@ -160,7 +160,7 @@ export default function PortfolioSparkline({
               onClick={() => setRange(r)}
               className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors duration-150 ${
                 active
-                  ? 'bg-accent/15 text-white'
+                  ? 'bg-accent/15 text-ink'
                   : 'text-muted hover:text-ink'
               }`}
             >

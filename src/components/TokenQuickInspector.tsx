@@ -156,7 +156,7 @@ export default function TokenQuickInspector({
         <div className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 items-center gap-3">
             <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink"
               style={{
                 backgroundColor: tokenColor(row.symbol, chain.color),
               }}
@@ -164,7 +164,7 @@ export default function TokenQuickInspector({
               {row.symbol.slice(0, 2)}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-base font-bold text-white">
+              <span className="block truncate text-base font-bold text-ink">
                 {row.name}
               </span>
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -182,7 +182,7 @@ export default function TokenQuickInspector({
             </span>
           </span>
           <span className="shrink-0 text-right">
-            <span className="block font-mono text-lg font-bold tabular-nums text-white">
+            <span className="block font-mono text-lg font-bold tabular-nums text-ink">
               {row.priceUsd !== undefined
                 ? mask(formatMoney(row.priceUsd))
                 : '—'}
@@ -203,7 +203,7 @@ export default function TokenQuickInspector({
         <dl className="mt-4 space-y-2.5 border-t border-line pt-4">
           <div className="flex justify-between gap-3">
             <dt className="text-muted">{t('misc.inspector.combinedBalance')}</dt>
-            <dd className="font-mono tabular-nums text-white">
+            <dd className="font-mono tabular-nums text-ink">
               {mask(
                 combinedBalance.toLocaleString('en-US', {
                   maximumFractionDigits: 6,
@@ -214,7 +214,7 @@ export default function TokenQuickInspector({
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-muted">{t('misc.inspector.combinedValue')}</dt>
-            <dd className="font-mono tabular-nums text-white">
+            <dd className="font-mono tabular-nums text-ink">
               {combinedValue > 0 ? mask(formatMoney(combinedValue)) : '—'}
             </dd>
           </div>
@@ -265,7 +265,7 @@ export default function TokenQuickInspector({
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: gChain.color }}
                   />
-                  <span className="truncate font-medium text-white">
+                  <span className="truncate font-medium text-ink">
                     {gChain.name}
                   </span>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
@@ -273,7 +273,7 @@ export default function TokenQuickInspector({
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-xs tabular-nums text-white">
+                  <span className="block font-mono text-xs tabular-nums text-ink">
                     {g.value > 0 ? mask(formatMoney(g.value)) : '—'}
                   </span>
                   <span className="block font-mono text-[11px] tabular-nums text-muted">
@@ -304,7 +304,7 @@ export default function TokenQuickInspector({
                         : 'misc.inspector.expandBreakdown',
                       { chain: gChain.name },
                     )}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-ink/[0.04]"
                   >
                     {body}
                     <ChevronDown
@@ -337,11 +337,11 @@ export default function TokenQuickInspector({
                         key={h.walletAddress}
                         className="flex items-center justify-between gap-3"
                       >
-                        <span className="min-w-0 truncate text-xs text-slate-300">
+                        <span className="min-w-0 truncate text-xs text-ink-2">
                           {h.walletLabel} ·{' '}
                           {shortenAddress(h.walletAddress)}
                         </span>
-                        <span className="shrink-0 font-mono text-xs tabular-nums text-white">
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-ink">
                           {mask(
                             h.balance.toLocaleString('en-US', {
                               maximumFractionDigits: 6,
@@ -378,7 +378,7 @@ export default function TokenQuickInspector({
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: gChain.color }}
                   />
-                  <span className="text-xs font-medium text-white">
+                  <span className="text-xs font-medium text-ink">
                     {gChain.name}
                   </span>
                 </span>
@@ -399,7 +399,7 @@ export default function TokenQuickInspector({
                     </>
                   ) : (
                     <>
-                      <span className="text-xs text-slate-300">
+                      <span className="text-xs text-ink-2">
                         {t('misc.inspector.nativeGasAsset')}
                       </span>
                       <a
@@ -453,7 +453,7 @@ export default function TokenQuickInspector({
                       href={`${txChain.explorer}/tx/${tx.hash}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="block truncate text-xs font-medium text-white hover:underline"
+                      className="block truncate text-xs font-medium text-ink hover:underline"
                     >
                       {t(TX_KIND_KEY[tx.kind])}
                       {tx.method && tx.kind !== 'transfer'
@@ -504,7 +504,7 @@ export default function TokenQuickInspector({
           />
           <span className="font-mono text-sm text-muted">{row.symbol}</span>
         </div>
-        <p className="mt-2 font-mono text-xs tabular-nums text-slate-300">
+        <p className="mt-2 font-mono text-xs tabular-nums text-ink-2">
           ≈{' '}
           {row.priceUsd !== undefined &&
           Number.parseFloat(simAmount) > 0

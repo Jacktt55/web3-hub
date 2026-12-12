@@ -66,7 +66,7 @@ export default function NftLookup() {
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <Search className="h-5 w-5 text-accent-2" />
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-ink">
           {t('features.nft.lookup.title')}
         </h2>
       </div>
@@ -116,7 +116,7 @@ export default function NftLookup() {
         <button
           onClick={() => void lookup()}
           disabled={loading}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {loading
             ? t('features.nft.lookup.reading')
@@ -142,7 +142,7 @@ export default function NftLookup() {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-base font-bold text-white">
+            <p className="text-base font-bold text-ink">
               {result.meta.name}
             </p>
             <p className="mt-0.5 text-xs text-muted">
@@ -152,7 +152,7 @@ export default function NftLookup() {
               })}
             </p>
             {result.meta.description !== '' && (
-              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-300">
+              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-2">
                 {result.meta.description}
               </p>
             )}
@@ -161,7 +161,7 @@ export default function NftLookup() {
                 {result.meta.attributes.slice(0, 8).map((a) => (
                   <span
                     key={`${a.trait_type}-${a.value}`}
-                    className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-slate-300"
+                    className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-ink-2"
                   >
                     <span className="text-muted">{a.trait_type}: </span>
                     {a.value}
@@ -173,7 +173,7 @@ export default function NftLookup() {
               <CopyAddressButton address={result.contract} />
               <button
                 onClick={() => setDrawerOpen(true)}
-                className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white"
+                className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:text-ink"
               >
                 {t('features.nft.lookup.viewDetails')}
               </button>
@@ -189,7 +189,7 @@ export default function NftLookup() {
       >
         {result && (
           <div className="space-y-4 text-sm">
-            <p className="leading-relaxed text-slate-300">
+            <p className="leading-relaxed text-ink-2">
               {t('features.nft.lookup.drawerNote')}
             </p>
             <dl className="space-y-2.5">
@@ -201,11 +201,11 @@ export default function NftLookup() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('features.tokenId')}</dt>
-                <dd className="font-mono text-white">{result.tokenId}</dd>
+                <dd className="font-mono text-ink">{result.tokenId}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">{t('features.chain')}</dt>
-                <dd className="font-medium text-white">
+                <dd className="font-medium text-ink">
                   {chainInfo(result.chain).name}
                 </dd>
               </div>
@@ -221,7 +221,7 @@ export default function NftLookup() {
                         className="flex justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
                       >
                         <span className="text-muted">{a.trait_type}</span>
-                        <span className="text-white">{a.value}</span>
+                        <span className="text-ink">{a.value}</span>
                       </p>
                     ))}
                   </dd>

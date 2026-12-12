@@ -31,7 +31,7 @@ interface SidebarProps {
 export default function Sidebar({ view, onNavigate }: SidebarProps) {
   const { t } = useLanguage();
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 hidden w-56 flex-col border-r border-line bg-[#09090b]/90 backdrop-blur-xl lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-50 hidden w-56 flex-col border-r border-line bg-bg/90 backdrop-blur-xl lg:flex">
       <div className="flex h-14 flex-none items-center px-5">
         <button
           onClick={() => onNavigate('overview')}
@@ -52,7 +52,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
               <polyline points="21 7 12 12 3 7" />
             </svg>
           </span>
-          <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-white">
+          <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-ink">
             TrashGod{' '}
             <em className="font-serif normal-case italic tracking-normal text-accent">
               Vault
@@ -75,7 +75,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
               aria-current={active ? 'page' : undefined}
               className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
                 active
-                  ? 'bg-accent/[0.08] text-white'
+                  ? 'bg-accent/[0.08] text-ink'
                   : 'text-muted hover:bg-surface hover:text-ink'
               }`}
             >
@@ -83,7 +83,7 @@ export default function Sidebar({ view, onNavigate }: SidebarProps) {
                 <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-accent" />
               )}
               <Icon
-                className={`h-4.5 w-4.5 shrink-0 ${active ? 'text-white' : 'text-muted'}`}
+                className={`h-4.5 w-4.5 shrink-0 ${active ? 'text-ink' : 'text-muted'}`}
               />
               <span>{t(v.labelKey)}</span>
             </button>
@@ -109,7 +109,7 @@ export function MobileTabBar({
   const { t } = useLanguage();
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-[#09090b]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       aria-label={t('layout.nav.mainNavigation')}
     >
       {VIEWS.map((v) => {

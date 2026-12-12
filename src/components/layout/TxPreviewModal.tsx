@@ -73,20 +73,20 @@ export default function TxPreviewModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-bold text-white">{tx.title}</h2>
+          <h2 className="text-base font-bold text-ink">{tx.title}</h2>
           <button
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
+            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-4 p-5">
-          <div className="flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-3.5 text-sm text-slate-300">
+          <div className="flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-3.5 text-sm text-ink-2">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-2" />
             <p>
               {canSend ? (
@@ -94,7 +94,7 @@ export default function TxPreviewModal({
               ) : (
                 <>
                   {t('layout.txPreview.previewOnlyBefore')}
-                  <b className="text-white">
+                  <b className="text-ink">
                     {t('layout.txPreview.previewOnlyBold')}
                   </b>
                   {t('layout.txPreview.previewOnlyAfter')}
@@ -113,7 +113,7 @@ export default function TxPreviewModal({
           <dl className="space-y-2.5 text-sm">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted">{t('layout.txPreview.chain')}</dt>
-              <dd className="flex items-center gap-1.5 font-medium text-white">
+              <dd className="flex items-center gap-1.5 font-medium text-ink">
                 <i
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: chain.color }}
@@ -139,11 +139,11 @@ export default function TxPreviewModal({
               <dt className="text-muted">
                 {t('layout.txPreview.function')}
               </dt>
-              <dd className="font-mono text-white">{tx.functionName}</dd>
+              <dd className="font-mono text-ink">{tx.functionName}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted">{t('layout.txPreview.value')}</dt>
-              <dd className="font-mono font-semibold text-white">
+              <dd className="font-mono font-semibold text-ink">
                 {tx.value}
               </dd>
             </div>
@@ -151,7 +151,7 @@ export default function TxPreviewModal({
               <dt className="text-muted">
                 {t('layout.txPreview.estimatedGas')}
               </dt>
-              <dd className="font-mono text-white">
+              <dd className="font-mono text-ink">
                 {tx.gasEstimate !== null
                   ? tx.gasEstimate.toString()
                   : t('layout.txPreview.notEstimated')}
@@ -159,7 +159,7 @@ export default function TxPreviewModal({
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted">{t('layout.txPreview.fee')}</dt>
-              <dd className="font-mono text-white">
+              <dd className="font-mono text-ink">
                 {tx.feeNative} {tx.feeUsd !== '—' && `(${tx.feeUsd})`}
               </dd>
             </div>
@@ -181,7 +181,7 @@ export default function TxPreviewModal({
                   sendState.status === 'pending' ||
                   sendState.status === 'confirming'
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
                 {sendState.status === 'pending'
@@ -193,7 +193,7 @@ export default function TxPreviewModal({
             )}
             <button
               onClick={() => void copySummary()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-profit" />
@@ -206,7 +206,7 @@ export default function TxPreviewModal({
             </button>
             <button
               onClick={onClose}
-              className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+              className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:text-ink"
             >
               {t('common.close')}
             </button>

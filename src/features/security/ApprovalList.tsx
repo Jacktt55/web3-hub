@@ -81,7 +81,7 @@ export default function ApprovalList({
   return (
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-ink">
           {t('features.security.approvals.title')}
         </h2>
         <span className="flex items-center gap-2">
@@ -193,7 +193,7 @@ export default function ApprovalList({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                       {a.token} → {a.spender}
                       {a.walletLabel && a.walletAddress && (
                         <Badge variant="blue">

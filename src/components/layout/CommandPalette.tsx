@@ -214,7 +214,7 @@ export default function CommandPalette({
         onClick={onClose}
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative w-full max-w-lg overflow-hidden rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted" />
           <input
@@ -276,7 +276,7 @@ export default function CommandPalette({
                   onMouseEnter={() => setSelected(i)}
                   onClick={() => pick(item)}
                   className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                    active ? 'bg-accent/15 text-white' : 'text-slate-200'
+                    active ? 'bg-accent/15 text-ink' : 'text-ink-2'
                   }`}
                 >
                   <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
@@ -313,7 +313,7 @@ export default function CommandPalette({
                 onMouseEnter={() => setSelected(i)}
                 onClick={() => pick(item)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                  active ? 'bg-accent/15 text-white' : 'text-slate-200'
+                  active ? 'bg-accent/15 text-ink' : 'text-ink-2'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0 text-accent-2" />

@@ -31,9 +31,15 @@
   --color-surface-solid: #111114;
   /* Ultra-subtle 1px hairlines — white at 8% over the dark surfaces. */
   --color-line: rgba(255, 255, 255, 0.08);
+  /* Stronger hairline for outlined controls (social circles, chips). */
+  --color-line-strong: rgba(255, 255, 255, 0.16);
   --color-ink: #f4f4f6;
-  --color-muted: #9ca3af;
-  --color-faint: #6b7280;
+  /* Secondary bright text (former slate-200/300 usages). */
+  --color-ink-2: #cbd5e1;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  /* Text on a solid accent fill — near-black on bright dark-mode cyan. */
+  --color-on-accent: #06202a;
   /* Single primary accent — sky-cyan. accent-2 is an alias so older
      `text-accent-2` / `bg-accent-2` usages collapse to the same color. */
   --color-accent: #22d3ee;
@@ -43,9 +49,39 @@
   --color-amber: #f59e0b;
 }
 
+/*
+ * Light theme — semantic token overrides only. Every utility
+ * (bg-surface, text-ink, border-line, ...) resolves through these
+ * variables, so flipping data-theme re-skins the whole app with no
+ * component changes. Accents darken one/two steps for contrast on
+ * white; PnL/risk meaning is unchanged.
+ */
+:root[data-theme="light"] {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-surface-solid: #ffffff;
+  --color-line: rgba(15, 23, 42, 0.1);
+  --color-line-strong: rgba(15, 23, 42, 0.2);
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #475569;
+  --color-faint: #64748b;
+  --color-on-accent: #ffffff;
+  --color-accent: #0e7490;
+  --color-accent-2: #0e7490;
+  --color-profit: #059669;
+  --color-loss: #dc2626;
+  --color-amber: #d97706;
+}
+
 html {
   color-scheme: dark;
   scroll-behavior: smooth;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
 }
 
 body {
@@ -77,8 +113,8 @@ h3 {
    ambient corner glows, and faint SVG grain. */
 .backdrop-grid {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(var(--backdrop-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--backdrop-grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
@@ -86,12 +122,12 @@ h3 {
   background:
     radial-gradient(
       720px 520px at 88% -8%,
-      rgba(34, 211, 238, 0.05),
+      var(--backdrop-glow),
       transparent 70%
     ),
     radial-gradient(
       640px 420px at -8% 108%,
-      rgba(34, 211, 238, 0.035),
+      var(--backdrop-glow-soft),
       transparent 70%
     );
 }
@@ -101,9 +137,37 @@ h3 {
   opacity: 0.03;
 }
 
+:root {
+  --backdrop-grid-line: rgba(255, 255, 255, 0.03);
+  --backdrop-glow: rgba(34, 211, 238, 0.05);
+  --backdrop-glow-soft: rgba(34, 211, 238, 0.035);
+  --scrollbar-track: #09090b;
+  --scrollbar-thumb: #26262c;
+  --scrollbar-thumb-hover: #3f3f46;
+  --skeleton-a: #111114;
+  --skeleton-b: #1c1c21;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --selection-bg: rgb(34 211 238 / 0.35);
+  --selection-ink: #ecfeff;
+}
+
+:root[data-theme="light"] {
+  --backdrop-grid-line: rgba(15, 23, 42, 0.045);
+  --backdrop-glow: rgba(14, 116, 144, 0.07);
+  --backdrop-glow-soft: rgba(14, 116, 144, 0.05);
+  --scrollbar-track: #f8fafc;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+  --skeleton-a: #eef2f7;
+  --skeleton-b: #e2e8f0;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --selection-bg: rgb(14 116 144 / 0.22);
+  --selection-ink: #0f172a;
+}
+
 ::selection {
-  background: rgb(34 211 238 / 0.35);
-  color: #ecfeff;
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 
 ::-webkit-scrollbar {
@@ -111,14 +175,14 @@ h3 {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--scrollbar-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: #26262c;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: var(--scrollbar-thumb-hover);
 }
 
 @keyframes shimmer {
@@ -133,9 +197,9 @@ h3 {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #111114 25%,
-    #1c1c21 50%,
-    #111114 75%
+    var(--skeleton-a) 25%,
+    var(--skeleton-b) 50%,
+    var(--skeleton-a) 75%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -192,18 +256,18 @@ h3 {
  * the blur + hairline is the whole effect.
  */
 .bento-card {
-  background-color: #111114;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  background-color: var(--color-surface);
+  box-shadow: var(--card-shadow);
   transition: border-color 150ms ease-out;
 }
 
 .bento-card:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--color-line-strong);
 }
 
 
 /* Visible keyboard focus everywhere (Linear-style accent ring). */
 :focus-visible {
-  outline: 2px solid rgba(34, 211, 238, 0.65);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
   outline-offset: 2px;
 }

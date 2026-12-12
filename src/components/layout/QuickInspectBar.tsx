@@ -53,14 +53,14 @@ export function QuickInspectSearch({
             autoCapitalize="none"
             spellCheck={false}
             disabled={resolving}
-            className="min-h-10 w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-16 font-mono text-sm text-white placeholder:font-sans placeholder:text-muted transition-colors duration-150 focus:border-accent/60 focus:outline-none disabled:opacity-60 sm:pr-20"
+            className="min-h-10 w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-16 font-mono text-sm text-ink placeholder:font-sans placeholder:text-muted transition-colors duration-150 focus:border-accent/60 focus:outline-none disabled:opacity-60 sm:pr-20"
           />
           <button
             type="button"
             onClick={onOpenPalette}
             title={t('layout.quickInspect.quickCommandsTitle')}
             aria-label={t('layout.quickInspect.openQuickCommands')}
-            className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-white sm:flex"
+            className="absolute right-2 top-1/2 hidden shrink-0 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors duration-150 hover:border-accent/50 hover:text-ink sm:flex"
           >
             Ctrl K
           </button>
@@ -68,7 +68,7 @@ export function QuickInspectSearch({
         <button
           type="submit"
           disabled={resolving || input.trim() === ''}
-          className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-accent px-3.5 text-sm font-semibold text-[#06202a] transition duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+          className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-accent px-3.5 text-sm font-semibold text-on-accent transition duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
         >
           {resolvingKey === 'form' ? (
             <>
@@ -121,7 +121,7 @@ export function QuickInspectToast({ state }: { state: QuickInspectState }) {
           type="button"
           onClick={dismissStatus}
           aria-label={t('layout.quickInspect.dismiss')}
-          className="shrink-0 rounded-md p-0.5 text-muted transition-colors duration-150 hover:text-white"
+          className="shrink-0 rounded-md p-0.5 text-muted transition-colors duration-150 hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
@@ -159,8 +159,8 @@ export function NotableWalletStrip({ state }: { state: QuickInspectState }) {
             onClick={() => state.inspectPreset(preset)}
             className={
               active
-                ? 'flex min-h-8 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3 text-xs font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60'
-                : 'flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-muted transition-colors duration-150 hover:border-accent/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+                ? 'flex min-h-8 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3 text-xs font-semibold text-ink transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60'
+                : 'flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-muted transition-colors duration-150 hover:border-accent/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60'
             }
           >
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}

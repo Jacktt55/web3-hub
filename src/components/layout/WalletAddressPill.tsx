@@ -54,7 +54,7 @@ export default function WalletAddressPill({
           : t('layout.walletPill.copyActiveAddress')
       }
       aria-label={t('layout.walletPill.copyActiveAddress')}
-      className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 font-mono text-xs text-slate-200 transition-colors duration-150 hover:border-white/15 hover:text-white"
+      className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 font-mono text-xs text-ink-2 transition-colors duration-150 hover:border-line-strong hover:text-ink"
     >
       <Wallet className="h-3.5 w-3.5 shrink-0 text-accent" />
       <span className="tabular-nums">{mask(shortenAddress(address))}</span>

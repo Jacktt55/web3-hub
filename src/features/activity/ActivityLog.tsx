@@ -182,7 +182,7 @@ export default function ActivityLog({
   return (
     <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-white">
+        <h2 className="text-base font-semibold text-ink">
           {t('features.activity.title')}
         </h2>
         <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function ActivityLog({
           {onExportReport && (
             <button
               onClick={onExportReport}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-150 hover:border-white/15 hover:text-white"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
               <Download className="h-3.5 w-3.5 text-accent" />
               {t('features.activity.exportReport')}
@@ -235,14 +235,14 @@ export default function ActivityLog({
             return (
               <li
                 key={`${tx.chain}:${tx.hash}`}
-                className="group flex items-center gap-3 rounded-xl px-2 py-4 transition-colors duration-150 first:pt-2 last:pb-2 hover:bg-white/[0.03]"
+                className="group flex items-center gap-3 rounded-xl px-2 py-4 transition-colors duration-150 first:pt-2 last:pb-2 hover:bg-ink/[0.03]"
               >
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[tx.status]}`}
                   title={t(STATUS_LABEL_KEY[tx.status])}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-white">
+                  <span className="block truncate text-sm font-medium text-ink">
                     {t(KIND_LABEL_KEY[tx.kind])}
                     {tx.method && tx.kind !== 'transfer'
                       ? ` · ${tx.method}`
@@ -300,7 +300,7 @@ export default function ActivityLog({
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-                  <span className="block font-mono text-sm tabular-nums text-white">
+                  <span className="block font-mono text-sm tabular-nums text-ink">
                     {mask(valueLine(tx))}
                   </span>
                   <span className="block text-xs text-muted">

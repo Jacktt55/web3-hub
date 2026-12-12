@@ -72,7 +72,7 @@ function NftCard({
   return (
     <button
       onClick={() => onSelect(nft)}
-      className="group overflow-hidden rounded-xl border border-line bg-surface text-left transition-colors duration-150 hover:border-white/15"
+      className="group overflow-hidden rounded-xl border border-line bg-surface text-left transition-colors duration-150 hover:border-line-strong"
     >
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden bg-surface-2">
         {nft.imageUrl && !imgFailed ? (
@@ -93,7 +93,7 @@ function NftCard({
         )}
       </div>
       <div className="px-3 py-2.5">
-        <h3 className="truncate text-sm font-semibold text-white">
+        <h3 className="truncate text-sm font-semibold text-ink">
           {nft.title}
         </h3>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] font-medium text-muted">

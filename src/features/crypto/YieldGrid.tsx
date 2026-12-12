@@ -153,10 +153,10 @@ export default function YieldGrid({
   return (
     <section className="bento-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
           {t('features.yield.title')}
           <Tooltip text={t('features.yield.tooltip')}>
-            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
+            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-ink">
               ?
             </span>
           </Tooltip>
@@ -211,7 +211,7 @@ export default function YieldGrid({
                     className="group cursor-pointer border-b border-line/70 last:border-0 hover:bg-surface-2/60"
                   >
                     <td className="py-4 pr-2">
-                      <span className="block font-semibold text-white">
+                      <span className="block font-semibold text-ink">
                         {formatProtocolName(p.protocol)}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -222,7 +222,7 @@ export default function YieldGrid({
                       </span>
                     </td>
                     <td className="py-4 pr-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-slate-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-ink-2">
                         <i
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: chain.color }}
@@ -233,7 +233,7 @@ export default function YieldGrid({
                     <td className="py-4 pr-2 text-right font-mono text-base font-bold tabular-nums text-profit">
                       {p.apy.toFixed(1)}%
                     </td>
-                    <td className="py-4 pl-4 pr-8 text-right font-mono tabular-nums text-white">
+                    <td className="py-4 pl-4 pr-8 text-right font-mono tabular-nums text-ink">
                       {formatMoneyCompact(p.tvlUsd)}
                     </td>
                     <td className="whitespace-nowrap py-4 pl-2 pr-4">
@@ -246,7 +246,7 @@ export default function YieldGrid({
                             e.stopPropagation();
                             onSimulate(p);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-slate-300 opacity-0 transition-all duration-150 hover:border-accent/50 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink-2 opacity-0 transition-all duration-150 hover:border-accent/50 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
                         >
                           <Calculator className="h-3.5 w-3.5 text-accent" />
                           {t('features.yield.simulate')}

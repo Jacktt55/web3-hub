@@ -125,7 +125,7 @@ function ReputationCard({
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         {label}
       </p>
-      <p className="mt-1 break-all font-mono text-sm font-semibold text-white">
+      <p className="mt-1 break-all font-mono text-sm font-semibold text-ink">
         {shortenAddress(address)}
       </p>
       <dl className="mt-3 space-y-1.5">
@@ -303,7 +303,7 @@ export default function CalldataDecoder() {
     <section className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-1 flex items-center gap-2.5">
         <FileSearch className="h-5 w-5 text-accent-2" />
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-ink">
           {t('misc.calldata.title')}
         </h2>
       </div>
@@ -362,7 +362,7 @@ export default function CalldataDecoder() {
         <button
           onClick={() => void runDecode()}
           disabled={status === 'checking'}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           {status === 'checking'
             ? t('misc.calldata.checking')
@@ -372,21 +372,21 @@ export default function CalldataDecoder() {
         <button
           onClick={sampleApprove}
           disabled={status === 'checking'}
-          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-white disabled:opacity-60"
+          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
         >
           {t('misc.calldata.sampleApproveUnlimited')}
         </button>
         <button
           onClick={sampleSetApprovalForAll}
           disabled={status === 'checking'}
-          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-white disabled:opacity-60"
+          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
         >
           setApprovalForAll
         </button>
         <button
           onClick={sampleTransfer}
           disabled={status === 'checking'}
-          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-white disabled:opacity-60"
+          className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
         >
           transfer
         </button>
@@ -415,7 +415,7 @@ export default function CalldataDecoder() {
               )}
               {verdict.title}
             </p>
-            <ul className="mt-2 space-y-1 text-sm leading-relaxed text-slate-200">
+            <ul className="mt-2 space-y-1 text-sm leading-relaxed text-ink-2">
               {verdict.reasons.map((r) => (
                 <li key={r} className="flex gap-2">
                   <span aria-hidden>•</span>
@@ -428,7 +428,7 @@ export default function CalldataDecoder() {
           {/* Decoded function */}
           <div className="rounded-lg border border-line bg-bg p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-sm font-bold text-white">
+              <p className="font-mono text-sm font-bold text-ink">
                 {decoded.functionName ?? t('misc.calldata.unknownFunction')}
               </p>
               <span className="flex gap-1.5">
@@ -458,7 +458,7 @@ export default function CalldataDecoder() {
             {decoded.openchainNames && decoded.openchainNames.length > 0 && (
               <p className="mt-2 text-xs text-muted">
                 {t('misc.calldata.candidatesPrefix')}{' '}
-                <span className="font-mono text-slate-300">
+                <span className="font-mono text-ink-2">
                   {decoded.openchainNames.join(' · ')}
                 </span>{' '}
                 {t('misc.calldata.candidatesSuffix')}
@@ -488,7 +488,7 @@ export default function CalldataDecoder() {
                     <dd
                       title={a.full ?? a.display}
                       className={`font-mono break-all ${
-                        a.dangerous ? 'font-bold text-loss' : 'text-white'
+                        a.dangerous ? 'font-bold text-loss' : 'text-ink'
                       }`}
                     >
                       {a.display}
@@ -509,7 +509,7 @@ export default function CalldataDecoder() {
                       key={c.selector}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 font-mono text-xs"
                     >
-                      <span className="text-white">
+                      <span className="text-ink">
                         {c.name ?? t('misc.calldata.unknownLower')}{' '}
                         <span className="text-muted">{c.selector}</span>
                       </span>
@@ -538,7 +538,7 @@ export default function CalldataDecoder() {
                     ? 'border-loss/40 bg-loss/10 text-loss'
                     : f.severity === 'warning'
                       ? 'border-amber/40 bg-amber/10 text-amber'
-                      : 'border-line bg-bg text-slate-300'
+                      : 'border-line bg-bg text-ink-2'
                 }`}
               >
                 {f.text}

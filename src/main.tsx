@@ -8,6 +8,7 @@ import { wagmiConfig } from './lib/wagmi'
 import { PrivacyProvider } from './lib/privacy'
 import { SettingsProvider } from './lib/settings'
 import { LanguageProvider } from './i18n/language'
+import { ThemeProvider } from './lib/theme'
 
 const queryClient = new QueryClient()
 
@@ -18,7 +19,9 @@ createRoot(document.getElementById('root')!).render(
         <PrivacyProvider>
           <SettingsProvider>
             <LanguageProvider>
-              <App />
+              <ThemeProvider>
+                <App />
+              </ThemeProvider>
             </LanguageProvider>
           </SettingsProvider>
         </PrivacyProvider>

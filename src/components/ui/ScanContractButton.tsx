@@ -35,7 +35,7 @@ export default function ScanContractButton({
         // row's key handler (which would also open the drawer).
         e.stopPropagation();
       }}
-      className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-1 text-[10px] font-semibold text-accent transition duration-150 hover:border-accent hover:text-white ${className}`}
+      className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-1 text-[10px] font-semibold text-accent transition duration-150 hover:border-accent hover:text-ink ${className}`}
     >
       <ScanLine className="h-3 w-3" />
       {t('misc.ui.scan')}

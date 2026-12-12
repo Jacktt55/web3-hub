@@ -46,10 +46,10 @@ export default function GasTracker({
   return (
     <section className="bento-card h-full rounded-2xl border border-line bg-surface p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
           {t('features.gas.title')}
           <Tooltip text={t('features.gas.tooltip')}>
-            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-white">
+            <span className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-muted hover:border-accent hover:text-ink">
               ?
             </span>
           </Tooltip>
@@ -87,13 +87,13 @@ export default function GasTracker({
               <span className="h-2 overflow-hidden rounded-full bg-surface-2">
                 <span
                   className={`block h-full rounded-full ${
-                    isCheapest ? 'bg-accent' : 'bg-white/20'
+                    isCheapest ? 'bg-accent' : 'bg-ink/20'
                   }`}
                   style={{ width: `${width}%` }}
                 />
               </span>
               <span className="text-right font-mono text-xs tabular-nums">
-                <span className="block font-semibold text-white">
+                <span className="block font-semibold text-ink">
                   {mask(formatMoney(f.transferUsd))}
                 </span>
                 <span className="block text-muted">

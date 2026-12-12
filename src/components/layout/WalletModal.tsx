@@ -189,10 +189,10 @@ export default function WalletModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface-solid shadow-2xl shadow-black/60">
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-base font-bold text-white">
+            <h2 className="flex items-center gap-2 text-base font-bold text-ink">
               <Wallet className="h-5 w-5 shrink-0 text-accent-2" />
               {t('layout.connectWallet')}
             </h2>
@@ -206,7 +206,7 @@ export default function WalletModal({
           <button
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-white"
+            className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -221,9 +221,9 @@ export default function WalletModal({
               <div className="mt-1">
                 <CopyAddressButton address={connectedAddress} />
               </div>
-              <p className="mt-1.5 text-sm text-slate-200">
+              <p className="mt-1.5 text-sm text-ink-2">
                 {t('layout.walletModal.chain')}{' '}
-                <b className="text-white">
+                <b className="text-ink">
                   {chainIdToName(chainId) ??
                     t('layout.walletModal.chainFallback', {
                       chainId: chainId ?? '?',
@@ -233,7 +233,7 @@ export default function WalletModal({
                   <>
                     {' · '}
                     {t('layout.walletModal.balance')}{' '}
-                    <span className="font-mono tabular-nums text-white">
+                    <span className="font-mono tabular-nums text-ink">
                       {mask(
                         formatUnits(
                           connectedBalance.value,
@@ -269,7 +269,7 @@ export default function WalletModal({
                       className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-default ${
                         chainId === c.id
                           ? 'bg-profit/20 text-profit'
-                          : 'border border-line bg-surface-2 text-slate-300 hover:text-white'
+                          : 'border border-line bg-surface-2 text-ink-2 hover:text-ink'
                       }`}
                     >
                       {c.label}
@@ -289,7 +289,7 @@ export default function WalletModal({
               </div>
               <button
                 onClick={onDisconnect}
-                className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:text-ink"
               >
                 <LogOut className="h-4 w-4" />
                 {t('layout.walletModal.disconnectWallet')}
@@ -304,7 +304,7 @@ export default function WalletModal({
                 <button
                   onClick={connectInjected}
                   disabled={isPending}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
                 >
                   <Wallet className="h-4 w-4" />
                   {isPending
@@ -326,7 +326,7 @@ export default function WalletModal({
                       );
                     }}
                     disabled={isPending}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white disabled:opacity-60"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:text-ink disabled:opacity-60"
                   >
                     WalletConnect
                   </button>
@@ -353,7 +353,7 @@ export default function WalletModal({
 
           <p className="text-sm text-muted">
             {t('layout.walletModal.inspectIntroBefore')}
-            <b className="text-white">
+            <b className="text-ink">
               {t('layout.walletModal.inspectIntroBold')}
             </b>
             {t('layout.walletModal.inspectIntroAfter')}
@@ -442,7 +442,7 @@ export default function WalletModal({
                   {t('layout.walletModal.unreadableBalances')}
                 </p>
               ) : (
-                <ul className="mt-1.5 space-y-1 text-sm text-slate-200">
+                <ul className="mt-1.5 space-y-1 text-sm text-ink-2">
                   {balances.map((b) => (
                     <li key={b.chain} className="flex justify-between gap-3">
                       <span className="flex items-center gap-1.5">
@@ -471,7 +471,7 @@ export default function WalletModal({
                 if (effectiveAddress) onApply(effectiveAddress);
               }}
               disabled={!changed}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Check className="h-4 w-4" />
               {t('layout.walletModal.useThisAddress')}
@@ -479,7 +479,7 @@ export default function WalletModal({
             {current && !isConnected && (
               <button
                 onClick={onDisconnect}
-                className="flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:text-ink"
               >
                 <LogOut className="h-4 w-4" />
                 {t('layout.walletModal.disconnect')}
