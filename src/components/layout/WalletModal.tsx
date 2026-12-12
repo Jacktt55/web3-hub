@@ -7,6 +7,7 @@ import {
   PUBLIC_WALLET_LABEL,
 } from '../../lib/publicWallet';
 import { formatUnits, isAddress, shortenAddress } from '../../lib/format';
+import { isEnsName, resolveAddressInput } from '../../lib/ens';
 import { fetchNativeBalances } from '../../lib/live';
 import { chainIdToName, walletConnectEnabled } from '../../lib/wagmi';
 import { usePrivacy } from '../../lib/privacy';
@@ -69,7 +70,59 @@ export default function WalletModal({
     }
   }, [open, current]);
 
-  const valid = isAddress(input.trim());
+  const [ensState, setEnsState] = useState<{
+    /** Raw input (lowercased) this resolution belongs to. */
+    inputKey: string;
+    name?: string;
+    address?: Address;
+    error?: string;
+  } | null>(null);
+  const trimmedInput = input.trim();
+  const ensCandidate = isEnsName(trimmedInput);
+  const ensForInput =
+    ensState && ensState.inputKey === trimmedInput.toLowerCase()
+      ? ensState
+      : null;
+  const ensResolved =
+    ensForInput?.address && ensForInput.name
+      ? { name: ensForInput.name, address: ensForInput.address }
+      : null;
+  const ensError = ensForInput?.error ?? '';
+  const ensResolving = ensCandidate && ensForInput === null;
+  /** Address the modal will apply: typed 0x, or the ENS resolution. */
+  const effectiveAddress: Address | null = isAddress(trimmedInput)
+    ? (trimmedInput as Address)
+    : (ensResolved?.address ?? null);
+  const valid = effectiveAddress !== null;
+
+  // Resolve ENS names (debounced) so balances preview + apply work
+  // exactly like a typed 0x address. State is only written from the
+  // async callback; "resolving" is derived during render.
+  useEffect(() => {
+    if (!open || !ensCandidate) return;
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void resolveAddressInput(trimmedInput).then((res) => {
+        if (cancelled) return;
+        setEnsState(
+          res.ok && res.ensName
+            ? {
+                inputKey: trimmedInput.toLowerCase(),
+                name: res.ensName,
+                address: res.address,
+              }
+            : {
+                inputKey: trimmedInput.toLowerCase(),
+                error: res.ok ? '' : res.error,
+              },
+        );
+      });
+    }, 500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [open, ensCandidate, trimmedInput]);
 
   // When the input becomes a valid address, check its native balances
   // (BSC/ETH/Base/Arbitrum/Polygon) so the user can see it is real.
@@ -78,7 +131,8 @@ export default function WalletModal({
       setBalances(null);
       return;
     }
-    const address = input.trim();
+    const address = effectiveAddress;
+    if (!address) return;
     setChecking(true);
     const t = window.setTimeout(() => {
       void fetchNativeBalances(address)
@@ -87,15 +141,16 @@ export default function WalletModal({
         .finally(() => setChecking(false));
     }, 500);
     return () => window.clearTimeout(t);
-  }, [open, valid, input]);
+  }, [open, valid, effectiveAddress]);
 
   if (!open) return null;
 
   const changed =
     valid &&
     !isConnected &&
+    effectiveAddress !== null &&
     (current === null ||
-      input.trim().toLowerCase() !== current.toLowerCase());
+      effectiveAddress.toLowerCase() !== current.toLowerCase());
 
   const injectedConnector = connectors.find((c) => c.id === 'injected');
   const wcConnector = connectors.find((c) => c.id === 'walletConnect');
@@ -307,7 +362,7 @@ export default function WalletModal({
               htmlFor="wallet-address"
               className="mb-1.5 block text-xs font-semibold text-muted"
             >
-              Wallet address (EVM)
+              Wallet address (EVM) or ENS name
             </label>
             <input
               id="wallet-address"
@@ -315,13 +370,25 @@ export default function WalletModal({
               onChange={(e) => setInput(e.target.value)}
               type="text"
               spellCheck={false}
-              placeholder="0x…"
+              placeholder="0x… or name.eth"
               disabled={isConnected}
               className="w-full rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
             />
-            {input.trim() !== '' && !valid && (
+            {ensResolving && (
+              <p className="mt-1.5 text-xs text-muted">
+                Resolving {trimmedInput} on Ethereum mainnet…
+              </p>
+            )}
+            {ensResolved && effectiveAddress && (
+              <p className="mt-1.5 text-xs text-profit">
+                {ensResolved.name} → {shortenAddress(effectiveAddress, 6)}
+              </p>
+            )}
+            {input.trim() !== '' && !valid && !ensResolving && (
               <p className="mt-1.5 text-xs text-loss">
-                Invalid address — must be 0x followed by 40 hex characters.
+                {ensError !== ''
+                  ? ensError
+                  : 'Invalid address — enter 0x followed by 40 hex characters, or an ENS name like vitalik.eth.'}
               </p>
             )}
             {isConnected && (
@@ -384,7 +451,7 @@ export default function WalletModal({
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <button
               onClick={() => {
-                if (valid) onApply(input.trim() as Address);
+                if (effectiveAddress) onApply(effectiveAddress);
               }}
               disabled={!changed}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"

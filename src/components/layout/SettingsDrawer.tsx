@@ -11,7 +11,6 @@ import DetailDrawer from './DetailDrawer';
 import SegmentedControl from '../ui/SegmentedControl';
 import {
   CURRENCIES,
-  isAddress,
   shortenAddress,
   type BaseCurrency,
 } from '../../lib/format';
@@ -21,6 +20,7 @@ import {
   type RefreshIntervalSec,
 } from '../../lib/settings';
 import type { UseWatchlist, WatchlistEntry } from '../../lib/watchlist';
+import { resolveAddressInput } from '../../lib/ens';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -92,7 +92,11 @@ function WatchlistRow({
         className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-sm font-medium text-white focus:bg-surface focus:outline-none"
       />
       <span className="shrink-0 font-mono text-xs text-muted">
-        {shortenAddress(entry.address, 6)}
+        {entry.ensName && entry.label !== entry.ensName
+          ? `${entry.ensName} (${shortenAddress(entry.address)})`
+          : entry.ensName
+            ? `(${shortenAddress(entry.address)})`
+            : shortenAddress(entry.address, 6)}
       </span>
       <button
         onClick={() => void onCopy(entry.address, entry.id)}
@@ -160,6 +164,7 @@ export default function SettingsDrawer({
   const [addError, setAddError] = useState('');
   const [addOk, setAddOk] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [resolving, setResolving] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [resetDone, setResetDone] = useState(false);
 
@@ -226,13 +231,21 @@ export default function SettingsDrawer({
     setRpcFailedUrl(null);
   }
 
-  function handleAddWatchlist(): void {
-    if (!isAddress(newAddress.trim())) {
-      setAddError('Invalid address — must be 0x followed by 40 hex characters.');
+  async function handleAddWatchlist(): Promise<void> {
+    if (resolving) return;
+    setResolving(true);
+    const resolved = await resolveAddressInput(newAddress);
+    setResolving(false);
+    if (!resolved.ok) {
+      setAddError(resolved.error);
       setAddOk('');
       return;
     }
-    const res = watchlist.addEntry(newAddress, newLabel);
+    const res = watchlist.addEntry(
+      resolved.address,
+      newLabel,
+      resolved.ensName,
+    );
     if (!res.ok) {
       setAddError(res.error);
       setAddOk('');
@@ -539,11 +552,11 @@ export default function SettingsDrawer({
                   setAddOk('');
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAddWatchlist();
+                  if (e.key === 'Enter') void handleAddWatchlist();
                 }}
                 type="text"
                 spellCheck={false}
-                placeholder="0x… EVM address"
+                placeholder="0x… address or name.eth"
                 aria-label="New watchlist address"
                 className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
@@ -556,7 +569,7 @@ export default function SettingsDrawer({
                     setAddOk('');
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAddWatchlist();
+                    if (e.key === 'Enter') void handleAddWatchlist();
                   }}
                   type="text"
                   spellCheck={false}
@@ -565,11 +578,11 @@ export default function SettingsDrawer({
                   className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 <button
-                  onClick={handleAddWatchlist}
+                  onClick={() => void handleAddWatchlist()}
                   className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add
+                  {resolving ? 'Resolving…' : 'Add'}
                 </button>
               </div>
               {addError !== '' && (

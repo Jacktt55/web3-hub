@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { shortenAddress } from '../../lib/format';
+import { resolveAddressInput } from '../../lib/ens';
 import type {
   AddEntryResult,
   WatchlistEntry,
@@ -27,7 +28,7 @@ export interface WalletSwitcherProps {
   manualAddress: Address | null;
   isConnected: boolean;
   onSelect: (selection: WatchlistSelection) => void;
-  onAdd: (address: string, label: string) => AddEntryResult;
+  onAdd: (address: string, label: string, ensName?: string | null) => AddEntryResult;
   onRemove: (id: string) => void;
   onRename: (id: string, label: string) => void;
   /** Opens the Connect Wallet modal. */
@@ -60,6 +61,7 @@ export default function WalletSwitcher({
   const [newLabel, setNewLabel] = useState('');
   const [addError, setAddError] = useState('');
   const [addOk, setAddOk] = useState('');
+  const [resolving, setResolving] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
@@ -92,15 +94,19 @@ export default function WalletSwitcher({
       ? (entries.find((e) => e.id === selection.entryId) ?? null)
       : null;
 
+  const entryForAddr = (a: Address | null) =>
+    a
+      ? entries.find((e) => e.address.toLowerCase() === a.toLowerCase())
+      : undefined;
   const pillLabel =
     selection.kind === 'all'
       ? 'All Tracked Wallets'
       : selectedEntry
         ? selectedEntry.label
         : connectedAddress
-          ? 'Connected Wallet'
+          ? (entryForAddr(connectedAddress)?.label ?? 'Connected Wallet')
           : manualAddress
-            ? 'Manual Wallet'
+            ? (entryForAddr(manualAddress)?.label ?? 'Manual Wallet')
             : 'Connect Wallet';
 
   const pillAddress =
@@ -120,8 +126,17 @@ export default function WalletSwitcher({
     return true;
   };
 
-  function handleAdd(): void {
-    const res = onAdd(newAddress, newLabel);
+  async function handleAdd(): Promise<void> {
+    if (resolving) return;
+    setResolving(true);
+    const resolved = await resolveAddressInput(newAddress);
+    setResolving(false);
+    if (!resolved.ok) {
+      setAddError(resolved.error);
+      setAddOk('');
+      return;
+    }
+    const res = onAdd(resolved.address, newLabel, resolved.ensName);
     if (!res.ok) {
       setAddError(res.error);
       setAddOk('');
@@ -318,7 +333,9 @@ export default function WalletSwitcher({
                               </span>
                             )}
                             <span className="block truncate font-mono text-xs text-muted">
-                              {shortenAddress(e.address, 6)}
+                              {e.ensName && e.label !== e.ensName
+                                ? `${e.ensName} · ${shortenAddress(e.address, 6)}`
+                                : shortenAddress(e.address, 6)}
                             </span>
                           </span>
                           {active && (
@@ -367,11 +384,11 @@ export default function WalletSwitcher({
                       setAddOk('');
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAdd();
+                      if (e.key === 'Enter') void handleAdd();
                     }}
                     type="text"
                     spellCheck={false}
-                    placeholder="0x… EVM address"
+                    placeholder="0x… address or name.eth"
                     aria-label="New EVM address"
                     className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
@@ -393,11 +410,11 @@ export default function WalletSwitcher({
                       className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                     />
                     <button
-                      onClick={handleAdd}
+                      onClick={() => void handleAdd()}
                       className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:brightness-110"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Add
+                      {resolving ? 'Resolving…' : 'Add'}
                     </button>
                   </div>
                   {addError !== '' && (

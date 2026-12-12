@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { VIEWS } from '../../lib/router';
 import { isAddress, shortenAddress } from '../../lib/format';
+import { isEnsName, resolveAddressInput } from '../../lib/ens';
 import type { Address, View } from '../../types';
 
 const VIEW_ICONS: Record<View, LucideIcon> = {
@@ -38,7 +39,7 @@ interface CommandPaletteProps {
 
 type Item =
   | { kind: 'view'; view: View; label: string; hint: string }
-  | { kind: 'address'; address: Address }
+  | { kind: 'address'; address: Address; ensName?: string }
   | {
       kind: 'action';
       id: 'settings' | 'export-report';
@@ -74,11 +75,51 @@ export default function CommandPalette({
     }
   }, [open ]);
 
+  const [ensState, setEnsState] = useState<{
+    inputKey: string;
+    name: string;
+    address: Address;
+  } | null>(null);
+  const ensHit =
+    ensState && ensState.inputKey === query.trim().toLowerCase()
+      ? ensState
+      : null;
+  const ensBusy = isEnsName(query.trim()) && ensHit === null;
+
+  // ENS names typed in the palette resolve (debounced) into an
+  // inspect action, same as a pasted 0x address. State is only
+  // written from the async callback; "busy" is derived.
+  useEffect(() => {
+    const t = query.trim();
+    if (!open || !isEnsName(t)) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void resolveAddressInput(t).then((res) => {
+        if (cancelled) return;
+        setEnsState(
+          res.ok && res.ensName
+            ? { inputKey: t.toLowerCase(), name: res.ensName, address: res.address }
+            : { inputKey: t.toLowerCase(), name: '', address: '' as Address },
+        );
+      });
+    }, 500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, query]);
+
   const items = useMemo<Item[]>(() => {
     const q = query.trim().toLowerCase();
     const out: Item[] = [];
     if (isAddress(query.trim())) {
       out.push({ kind: 'address', address: query.trim() as Address });
+    } else if (ensHit && ensHit.name !== '') {
+      out.push({
+        kind: 'address',
+        address: ensHit.address,
+        ensName: ensHit.name,
+      });
     }
     for (const v of VIEWS) {
       if (
@@ -124,7 +165,7 @@ export default function CommandPalette({
       });
     }
     return out;
-  }, [query]);
+  }, [query, ensHit]);
 
   useEffect(() => {
     if (!open) return;
@@ -191,7 +232,7 @@ export default function CommandPalette({
             }}
             type="text"
             spellCheck={false}
-            placeholder="Go to a page or paste a 0x address…"
+            placeholder="Go to a page, paste a 0x address, or type name.eth…"
             aria-label="Quick commands"
             className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
           />
@@ -208,7 +249,7 @@ export default function CommandPalette({
         >
           {items.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted">
-              No matches — type a page name or paste a 0x address (40 hex characters).
+              {ensBusy ? 'Resolving ENS name on Ethereum mainnet…' : 'No matches — type a page name, paste a 0x address, or type an ENS name like vitalik.eth.'}
             </p>
           )}
           {items.map((item, i) => {
@@ -229,7 +270,10 @@ export default function CommandPalette({
                   <Wallet className="h-4 w-4 shrink-0 text-accent-2" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">
-                      Inspect {shortenAddress(item.address, 6)}
+                      Inspect{' '}
+                      {item.ensName
+                        ? `${item.ensName} (${shortenAddress(item.address)})`
+                        : shortenAddress(item.address, 6)}
                     </span>
                     <span className="block truncate text-xs text-muted">
                       Open this address's portfolio in Overview

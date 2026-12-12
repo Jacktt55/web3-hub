@@ -47,6 +47,11 @@ export function setCustomEthereumRpcClient(url: string | null): void {
   ethereumClient = buildEthereumClient(url);
 }
 
+/** Current Ethereum mainnet client (custom-RPC aware) — ENS reads use it. */
+export function getEthereumClient() {
+  return ethereumClient;
+}
+
 const CLIENTS = {
   ethereum: createPublicClient({
     chain: mainnet,

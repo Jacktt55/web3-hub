@@ -27,6 +27,9 @@ export interface WatchlistEntry {
   id: string;
   address: Address;
   label: string;
+  /** ENS name this entry was added by (e.g. "vitalik.eth"), if any.
+   * Optional so entries saved before ENS support still load. */
+  ensName?: string;
   /** Unix epoch ms when the entry was added. */
   addedAt: number;
 }
@@ -40,6 +43,25 @@ export interface ResolvedWallet {
   address: Address;
   label: string;
   source: 'connected' | 'manual' | 'entry';
+  /** ENS name for display ("vitalik.eth (0xd8dA…6045)"), when known. */
+  ensName?: string | null;
+}
+
+/**
+ * Label precedence: the user's custom label always wins; the ENS
+ * name becomes the label only when the entry was added by name with
+ * no custom label (addEntry), and otherwise shows in subtitles.
+ */
+/** "vitalik.eth (0xd8dA…6045)" when an ENS name is known, else shortened. */
+export function walletDisplayName(w: {
+  address: Address;
+  label: string;
+  ensName?: string | null;
+}): string {
+  if (w.ensName && w.label === w.ensName) {
+    return `${w.ensName} (${shortenAddress(w.address)})`;
+  }
+  return w.label;
 }
 
 interface PersistedWatchlist {
@@ -55,16 +77,24 @@ function loadPersisted(): PersistedWatchlist {
     const raw = window.localStorage.getItem(WATCHLIST_STORAGE_KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<PersistedWatchlist>;
-    const entries = Array.isArray(parsed.entries)
-      ? parsed.entries.filter(
-          (e): e is WatchlistEntry =>
-            typeof e === 'object' &&
-            e !== null &&
-            typeof e.id === 'string' &&
-            typeof e.address === 'string' &&
-            viemIsAddress(e.address) &&
-            typeof e.label === 'string',
-        )
+    const entries: WatchlistEntry[] = Array.isArray(parsed.entries)
+      ? parsed.entries
+          .filter(
+            (e): e is WatchlistEntry =>
+              typeof e === 'object' &&
+              e !== null &&
+              typeof e.id === 'string' &&
+              typeof e.address === 'string' &&
+              viemIsAddress(e.address) &&
+              typeof e.label === 'string',
+          )
+          .map((e) => ({
+            ...e,
+            ensName:
+              typeof e.ensName === 'string' && e.ensName !== ''
+                ? e.ensName
+                : undefined,
+          }))
       : [];
     const selection = parsed.selection;
     const validSelection: WatchlistSelection =
@@ -115,10 +145,21 @@ export function resolveActiveWallets(
   },
 ): ResolvedWallet[] {
   const { connectedAddress, manualAddress, entries } = opts;
+  /** Saved entry for an address, if any — its custom label / ENS name
+   * must win over the generic "Manual/Connected Wallet" label. */
+  const entryFor = (a: Address): WatchlistEntry | undefined =>
+    entries.find((e) => e.address.toLowerCase() === a.toLowerCase());
   if (selection.kind === 'entry') {
     const entry = entries.find((e) => e.id === selection.entryId);
     if (entry) {
-      return [{ address: entry.address, label: entry.label, source: 'entry' }];
+      return [
+        {
+          address: entry.address,
+          label: entry.label,
+          source: 'entry',
+          ensName: entry.ensName ?? null,
+        },
+      ];
     }
     // Entry deleted since selection was saved — fall through.
   }
@@ -127,9 +168,26 @@ export function resolveActiveWallets(
     const seen = new Set<string>();
     const push = (w: ResolvedWallet): void => {
       const key = w.address.toLowerCase();
-      if (seen.has(key)) return;
+      if (seen.has(key)) {
+        // Same wallet reached via another source — upgrade the
+        // generic label to the saved entry's label / ENS name.
+        const existing = out.find(
+          (x) => x.address.toLowerCase() === key,
+        );
+        const entry = entryFor(w.address);
+        if (existing && entry && existing.source !== 'entry') {
+          existing.label = entry.label;
+          existing.ensName = entry.ensName ?? existing.ensName ?? null;
+        }
+        return;
+      }
       seen.add(key);
-      out.push(w);
+      const entry = entryFor(w.address);
+      out.push(
+        entry && w.source !== 'entry'
+          ? { ...w, label: entry.label, ensName: entry.ensName ?? null }
+          : w,
+      );
     };
     if (connectedAddress) {
       push({
@@ -146,23 +204,36 @@ export function resolveActiveWallets(
       });
     }
     for (const e of entries) {
-      push({ address: e.address, label: e.label, source: 'entry' });
+      push({
+        address: e.address,
+        label: e.label,
+        source: 'entry',
+        ensName: e.ensName ?? null,
+      });
     }
     if (out.length > 0) return out;
     // 'all' with no wallets at all — fall through to connected.
   }
   if (connectedAddress) {
+    const entry = entryFor(connectedAddress);
     return [
       {
         address: connectedAddress,
-        label: 'Connected Wallet',
+        label: entry?.label ?? 'Connected Wallet',
         source: 'connected',
+        ensName: entry?.ensName ?? null,
       },
     ];
   }
   if (manualAddress) {
+    const entry = entryFor(manualAddress);
     return [
-      { address: manualAddress, label: 'Manual Wallet', source: 'manual' },
+      {
+        address: manualAddress,
+        label: entry?.label ?? 'Manual Wallet',
+        source: 'manual',
+        ensName: entry?.ensName ?? null,
+      },
     ];
   }
   return [];
@@ -171,7 +242,7 @@ export function resolveActiveWallets(
 export interface UseWatchlist {
   entries: WatchlistEntry[];
   selection: WatchlistSelection;
-  addEntry: (address: string, label: string) => AddEntryResult;
+  addEntry: (address: string, label: string, ensName?: string | null) => AddEntryResult;
   removeEntry: (id: string) => void;
   renameEntry: (id: string, label: string) => void;
   select: (selection: WatchlistSelection) => void;
@@ -202,7 +273,7 @@ export function useWatchlist(): UseWatchlist {
   }, [state]);
 
   const addEntry = useCallback(
-    (address: string, label: string): AddEntryResult => {
+    (address: string, label: string, ensName?: string | null): AddEntryResult => {
       const trimmed = address.trim();
       if (!viemIsAddress(trimmed)) {
         return {
@@ -225,14 +296,19 @@ export function useWatchlist(): UseWatchlist {
           error: `Watchlist is full — max ${MAX_WATCHLIST_ENTRIES} addresses.`,
         };
       }
+      const cleanEns =
+        typeof ensName === 'string' && ensName.trim() !== ''
+          ? ensName.trim().slice(0, 64)
+          : undefined;
       const cleanLabel =
         label.trim() === ''
-          ? shortenAddress(normalized, 6)
+          ? (cleanEns ?? shortenAddress(normalized, 6))
           : label.trim().slice(0, 40);
       const entry: WatchlistEntry = {
         id: newId(),
         address: normalized,
         label: cleanLabel,
+        ensName: cleanEns,
         addedAt: Date.now(),
       };
       setState((p) => ({ ...p, entries: [...p.entries, entry] }));
