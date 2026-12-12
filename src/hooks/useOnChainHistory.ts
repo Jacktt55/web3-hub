@@ -14,7 +14,8 @@ export interface HistoryState<T> {
 }
 
 /**
- * Live activity for the active wallet set. Fetches only while
+ * Live activity for the active wallet set (serverless /api when
+ * available, direct Blockscout otherwise). Fetches only while
  * `enabled` (the Activity view, Export modal, or token drawer is
  * open) so idle visitors never burn explorer rate limits. No
  * polling — one fetch per wallet-set change, 60s cache underneath.
@@ -47,27 +48,30 @@ export function useWalletActivity(
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const load = () => {
+    const load = async (): Promise<void> => {
       setState((s) => ({ data: s.data, loading: true }));
-      void fetchWalletActivity(wallets)
-        .then((data) => {
-          if (cancelled) return;
-          setState({ data, loading: false });
-          if (
-            data.enrichmentIncomplete.length > 0 &&
-            retriesRef.current < ENRICHMENT_MAX_RETRIES
-          ) {
-            retriesRef.current += 1;
-            retryTimer = setTimeout(load, ENRICHMENT_RETRY_MS);
-          }
-        })
-        .catch(() => {
-          // fetchWalletActivity settles per chain and does not throw;
-          // this guard only keeps the UI out of a stuck loading state.
-          if (!cancelled) setState((s) => ({ data: s.data, loading: false }));
-        });
+      try {
+        const data = await fetchWalletActivity(wallets);
+        if (cancelled) return;
+        setState({ data, loading: false });
+        if (
+          data.enrichmentIncomplete.length > 0 &&
+          retriesRef.current < ENRICHMENT_MAX_RETRIES
+        ) {
+          retriesRef.current += 1;
+          retryTimer = setTimeout(() => void load(), ENRICHMENT_RETRY_MS);
+        }
+      } catch {
+        // fetchWalletActivity settles per chain and does not throw;
+        // this guard only keeps the UI out of a stuck loading state.
+      } finally {
+        // Loading always clears — a skeleton must never stick.
+        if (!cancelled) {
+          setState((s) => (s.loading ? { data: s.data, loading: false } : s));
+        }
+      }
     };
-    load();
+    void load();
 
     return () => {
       cancelled = true;
@@ -96,13 +100,19 @@ export function useWalletNfts(
     if (!enabled || wallets.length === 0) return;
     let cancelled = false;
     setState((s) => ({ data: s.data, loading: true }));
-    void fetchWalletNfts(wallets, isAggregated)
-      .then((data) => {
+    void (async () => {
+      try {
+        const data = await fetchWalletNfts(wallets, isAggregated);
         if (!cancelled) setState({ data, loading: false });
-      })
-      .catch(() => {
-        if (!cancelled) setState((s) => ({ data: s.data, loading: false }));
-      });
+      } catch {
+        // fetchWalletNfts settles per chain and does not throw.
+      } finally {
+        // Loading always clears — a skeleton must never stick.
+        if (!cancelled) {
+          setState((s) => (s.loading ? { data: s.data, loading: false } : s));
+        }
+      }
+    })();
     return () => {
       cancelled = true;
     };

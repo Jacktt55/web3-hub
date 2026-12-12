@@ -3,7 +3,6 @@ import type {
   ChainId,
   GasFee,
   PreparedTx,
-  RiskLevel,
   TokenApproval,
   YieldPool,
 } from '../types';
@@ -12,10 +11,8 @@ import { formatUnits, formatUsd, shortenAddress } from './format';
 import { cachedFetchJson } from './cache';
 import { getGasPriceWei } from './viemClients';
 import {
-  CHAIN_ID_NUMBERS,
   SELECTORS,
   decodeAbiString,
-  decodeAddress,
   decodeUint256,
   encodeAddress,
   encodeUint256,
@@ -23,8 +20,21 @@ import {
   ethEstimateGas,
   ethGasPrice,
   ethGetBalance,
-  ethGetCode,
+  getCustomEthereumRpc,
+  rpcRequest,
 } from './rpc';
+import {
+  SCAN_CHAINS,
+  fetchContractOwnerCore,
+  fetchGoPlusCore,
+  scanContractBase,
+  scanContractCore,
+  type ContractRiskResult,
+  type GoPlusSecurity,
+  type LiveScanResult,
+  type ScanDeps,
+} from '../../api/_lib/contractScanCore.js';
+import { fetchApiContractScan } from './apiClient';
 
 /**
  * Live data layer — DefiLlama coins/yields, viem gas, public RPCs,
@@ -530,236 +540,97 @@ export async function fetchLiveApprovals(
 }
 
 /* --------------------------- Live scanner -------------------------- */
+/*
+ * Contract risk scan — one shared core (api/_lib/contractScanCore.js)
+ * behind two routes: the Vercel serverless proxy
+ * (/api/contract-scan, server-side Sourcify/GoPlus/RPC so browser
+ * CORS/rate-limits never bite) and the direct browser path
+ * (GitHub Pages has no serverless functions). Honest failure
+ * semantics are identical: RPC failure throws (never rendered as
+ * "not a contract (EOA)"), Sourcify unreachable = verification
+ * unknown, GoPlus down = null ("Unknown" pills).
+ */
 
-export interface LiveScanResult {
-  verified: boolean;
-  /** True when Sourcify was unreachable — unknown, not "unverified". */
-  verificationUnknown: boolean;
-  hasCode: boolean;
-  score: number;
-  risk: RiskLevel;
-  flags: string[];
-}
+export type {
+  ContractRiskResult,
+  GoPlusSecurity,
+  LiveScanResult,
+} from '../../api/_lib/contractScanCore.js';
+
+const scanDeps: ScanDeps = {
+  rpcCall: (chain, method, params) => rpcRequest(chain, method, params),
+  fetchText: async (url) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    return { ok: res.ok, status: res.status, text: await res.text() };
+  },
+  fetchJson: async (url) => {
+    const res = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) throw new Error(`Upstream HTTP ${res.status}`);
+    return res.json() as Promise<unknown>;
+  },
+};
 
 /**
  * Live contract check: bytecode presence (eth_getCode) + source
- * verification (Sourcify v2). No honeypot simulation — v1 is
- * verification + bytecode only, labelled as such in the UI.
+ * verification (Sourcify v2), direct from the browser.
  */
 export async function scanContractLive(
   address: string,
   chain: ChainId,
 ): Promise<LiveScanResult> {
-  const chainId = CHAIN_ID_NUMBERS[chain];
-  // ethGetCode failure must throw: swallowing it as '0x' would
-  // report a real contract as an EOA whenever the RPC is down.
-  // Sourcify 404 = genuinely not verified; network failure / 5xx =
-  // verification unknown, which the UI must not call "unverified".
-  const [code, sourcify] = await Promise.all([
-    ethGetCode(chain, address),
-    fetch(
-      `https://sourcify.dev/server/v2/contract/${chainId}/${address}`,
-      { signal: AbortSignal.timeout(12000) },
-    )
-      .then(async (r) => ({
-        text: r.ok ? await r.text() : '',
-        unknown: !r.ok && r.status !== 404,
-      }))
-      .catch(() => ({ text: '', unknown: true })),
-  ]);
-
-  const hasCode = code !== '0x' && code.length > 2;
-  const verified =
-    /"(creationMatch|runtimeMatch|match)"\s*:\s*"(exact_match|partial_match)"/.test(
-      sourcify.text,
-    );
-  const verificationUnknown = !verified && sourcify.unknown;
-
-  if (!hasCode) {
-    return {
-      verified: false,
-      verificationUnknown: false,
-      hasCode: false,
-      score: 0,
-      risk: 'low',
-      flags: ['This address is not a contract (EOA or not deployed yet)'],
-    };
-  }
-  if (verified) {
-    return {
-      verified: true,
-      verificationUnknown: false,
-      hasCode: true,
-      score: 90,
-      risk: 'low',
-      flags: [],
-    };
-  }
-  return {
-    verified: false,
-    verificationUnknown,
-    hasCode: true,
-    score: 55,
-    risk: 'medium',
-    flags: [
-      verificationUnknown
-        ? 'Source verification unknown — Sourcify unreachable'
-        : 'Source not verified on Sourcify',
-      'Check bytecode & owner before interacting',
-    ],
-  };
-}
-
-/* ------------------------- Token risk (GoPlus) ------------------------- */
-
-const GOPLUS_CHAIN_IDS: Record<ChainId, number> = {
-  ethereum: 1,
-  bsc: 56,
-  base: 8453,
-  arbitrum: 42161,
-  polygon: 137,
-  solana: 0,
-  bitcoin: 0,
-};
-
-export interface GoPlusSecurity {
-  isHoneypot: boolean | null;
-  buyTax: number | null;
-  sellTax: number | null;
-  ownerAddress: string | null;
-  canTakeBackOwnership: boolean | null;
-  isOpenSource: boolean | null;
-  isInDex: boolean | null;
-  isMintable: boolean | null;
-  cannotBuy: boolean | null;
-  cannotSellAll: boolean | null;
-  /**
-   * Share of the top-10 holders' supply held by locked holders (0–100).
-   * Null when GoPlus returns no holder list — lock status is then
-   * unverified, not assumed.
-   */
-  lockedLpPercent: number | null;
+  return scanContractBase(address, chain, scanDeps);
 }
 
 /**
- * GoPlus token_security (public, no key): honeypot flag, buy/sell tax,
- * owner, open-source, DEX presence, mintable, locked-holder share.
- * Returns null on any failure — the caller shows the local live checks
- * instead of pretending the data exists.
+ * GoPlus token_security (public, no key): honeypot flag, buy/sell
+ * tax, owner, open-source, DEX presence, mintable, locked-holder
+ * share. Returns null on any failure.
  */
 export async function fetchGoPlusSecurity(
   chain: ChainId,
   address: string,
 ): Promise<GoPlusSecurity | null> {
-  const chainId = GOPLUS_CHAIN_IDS[chain];
-  if (!chainId) return null;
-  try {
-    const res = await fetch(
-      `https://api.gopluslabs.io/api/v1/token_security/${chainId}?contract_addresses=${address}`,
-      {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(12000),
-      },
-    );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      code?: number;
-      result?: Record<string, Record<string, unknown>>;
-    };
-    if (json.code !== 1 || !json.result) return null;
-    const r =
-      json.result[address.toLowerCase()] ??
-      Object.values(json.result)[0];
-    if (!r) return null;
-    const num = (v: unknown): number | null => {
-      const n =
-        typeof v === 'string'
-          ? Number.parseFloat(v)
-          : typeof v === 'number'
-            ? v
-            : Number.NaN;
-      return Number.isFinite(n) ? n : null;
-    };
-    const flag = (v: unknown): boolean | null =>
-      v === '1' || v === 1 ? true : v === '0' || v === 0 ? false : null;
-    const holders = Array.isArray(r.holders)
-      ? (r.holders as { percent?: string; is_locked?: number }[])
-      : [];
-    const locked = holders.reduce(
-      (s, h) => s + (h.is_locked === 1 ? (num(h.percent) ?? 0) : 0),
-      0,
-    );
-    return {
-      isHoneypot: flag(r.is_honeypot),
-      buyTax: num(r.buy_tax),
-      sellTax: num(r.sell_tax),
-      ownerAddress:
-        typeof r.owner_address === 'string' ? r.owner_address : null,
-      canTakeBackOwnership: flag(r.can_take_back_ownership),
-      isOpenSource: flag(r.is_open_source),
-      isInDex: flag(r.is_in_dex),
-      isMintable: flag(r.is_mintable),
-      cannotBuy: flag(r.cannot_buy),
-      cannotSellAll: flag(r.cannot_sell_all),
-      lockedLpPercent: holders.length > 0 ? locked : null,
-    };
-  } catch {
-    return null;
-  }
+  return fetchGoPlusCore(chain, address, scanDeps);
 }
 
-/** owner() (Ownable) via eth_call — null when the call fails (not Ownable). */
+/** owner() (Ownable) via eth_call — null when the call fails. */
 export async function fetchContractOwner(
   chain: ChainId,
   address: string,
 ): Promise<string | null> {
-  try {
-    const raw = await ethCall(chain, address, SELECTORS.owner);
-    if (!raw || raw === '0x') return null;
-    return decodeAddress(raw);
-  } catch {
-    return null;
-  }
-}
-
-export interface ContractRiskResult {
-  address: string;
-  chain: ChainId;
-  hasCode: boolean;
-  verified: boolean;
-  /** True when Sourcify was unreachable — unknown, not "unverified". */
-  verificationUnknown: boolean;
-  /** owner() result; null = call failed (not Ownable / unknown). */
-  owner: string | null;
-  goplus: GoPlusSecurity | null;
+  return fetchContractOwnerCore(chain, address, scanDeps);
 }
 
 /**
- * Full contract risk check: bytecode + Sourcify (local live) in
- * parallel with owner() and GoPlus. A null goplus means the GoPlus
- * API did not answer — the local checks still render.
+ * Full contract risk check. Tries the serverless proxy first
+ * (CDN-cached, no browser CORS/rate-limit exposure); falls back
+ * to the direct scan when the route is unavailable (GitHub
+ * Pages), when the server-side base scan failed, or when the
+ * visitor configured a custom Ethereum RPC (their endpoint is
+ * tried first for ethereum reads, which a server proxy cannot
+ * honor). A base-scan failure on BOTH routes propagates:
+ * substituting hasCode:false would claim "not a contract (EOA)"
+ * on a network error.
  */
 export async function scanContractRisk(
   address: string,
   chain: ChainId,
 ): Promise<ContractRiskResult> {
-  // A base-scan failure (RPC down) propagates: substituting
-  // hasCode:false would make the scanner claim "not a contract
-  // (EOA)" on a network error. Callers render a live-error state.
-  const [base, owner, goplus] = await Promise.all([
-    scanContractLive(address, chain),
-    fetchContractOwner(chain, address),
-    fetchGoPlusSecurity(chain, address),
-  ]);
-  return {
-    address,
-    chain,
-    hasCode: base.hasCode,
-    verified: base.verified,
-    verificationUnknown: base.verificationUnknown,
-    owner,
-    goplus,
-  };
+  const useProxy =
+    SCAN_CHAINS.includes(chain) &&
+    !(chain === 'ethereum' && getCustomEthereumRpc() !== null);
+  if (useProxy) {
+    try {
+      return await fetchApiContractScan(address, chain);
+    } catch {
+      // Route unavailable or server scan failed — direct path
+      // below has identical semantics.
+    }
+  }
+  return scanContractCore(address, chain, scanDeps);
 }
 
 /* --------------------- Transaction preparation --------------------- */

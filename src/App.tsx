@@ -1057,7 +1057,11 @@ export default function App() {
               {/* Ecosystem ticker — right below the Live status bar. */}
               <EcosystemTicker />
               {/* Quick-inspect bar — paste any 0x/.eth, no modal needed. */}
-              <QuickInspectBar onInspect={handleQuickInspect} />
+              <QuickInspectBar
+                onInspect={handleQuickInspect}
+                isAggregated={isAggregated}
+                activeAddresses={activeWallets.map((w) => w.address)}
+              />
               {activeWallet === null && (
                 <PublicWalletEmptyState
                   onInspectPublic={handleInspectPublic}

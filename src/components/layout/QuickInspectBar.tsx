@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, Loader2, ShieldCheck } from 'lucide-react';
 import { resolveAddressInput } from '../../lib/ens';
-import type { QuickInspectResult } from '../../lib/quickInspect';
+import {
+  shouldClearQuickInspectStatus,
+  type QuickInspectResult,
+} from '../../lib/quickInspect';
 import type { Address } from '../../types';
 import Badge from '../ui/Badge';
 
@@ -14,6 +17,10 @@ interface QuickInspectBarProps {
     address: Address,
     ensName: string | null,
   ) => QuickInspectResult;
+  /** True in "All Tracked Wallets" combined view. */
+  isAggregated: boolean;
+  /** Addresses currently on screen (the active wallet set). */
+  activeAddresses: readonly string[];
 }
 
 /**
@@ -23,11 +30,31 @@ interface QuickInspectBarProps {
  * signature. Reuses the shared validation + ENS resolution flow;
  * errors and success are reported inline under the form.
  */
-export default function QuickInspectBar({ onInspect }: QuickInspectBarProps) {
+export default function QuickInspectBar({
+  onInspect,
+  isAggregated,
+  activeAddresses,
+}: QuickInspectBarProps) {
   const [input, setInput] = useState('');
   const [resolving, setResolving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  /** Wallet the green status refers to; cleared on scope switch. */
+  const [inspectedAddress, setInspectedAddress] = useState<string | null>(
+    null,
+  );
+
+  // Switching to "All Tracked Wallets" or another wallet must not
+  // leave a stale single-wallet status on screen. Derived at
+  // render: the selection change caused by the submit itself
+  // keeps it (the inspected address is then the active one).
+  const visibleSuccess = shouldClearQuickInspectStatus(
+    inspectedAddress,
+    isAggregated,
+    activeAddresses,
+  )
+    ? ''
+    : success;
 
   async function handleSubmit(e: FormEvent): Promise<void> {
     e.preventDefault();
@@ -48,6 +75,7 @@ export default function QuickInspectBar({ onInspect }: QuickInspectBarProps) {
       return;
     }
     setSuccess(result.message);
+    setInspectedAddress(resolved.address);
     setInput('');
   }
 
@@ -102,9 +130,9 @@ export default function QuickInspectBar({ onInspect }: QuickInspectBarProps) {
           {error}
         </p>
       )}
-      {success && (
+      {visibleSuccess && (
         <p role="status" className="mt-2 text-xs font-medium text-profit">
-          {success}
+          {visibleSuccess}
         </p>
       )}
     </section>

@@ -45,3 +45,23 @@ export function planQuickInspect(
 export type QuickInspectResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
+
+/**
+ * The green success status names one inspected wallet. It must
+ * not linger after the visitor switches scope — to "All Tracked
+ * Wallets" or to a different wallet — where it would describe a
+ * wallet that is no longer (only) on screen. It survives the
+ * selection change the quick-inspect submit itself causes,
+ * because the inspected address is then the active one.
+ */
+export function shouldClearQuickInspectStatus(
+  inspectedAddress: string | null,
+  isAggregated: boolean,
+  activeAddresses: readonly string[],
+): boolean {
+  if (inspectedAddress === null) return false;
+  if (isAggregated) return true;
+  return !activeAddresses.some(
+    (a) => a.toLowerCase() === inspectedAddress.toLowerCase(),
+  );
+}
