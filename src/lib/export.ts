@@ -40,7 +40,7 @@ export interface ExportActivityInput {
   /** ISO-8601 timestamp, or '' when the source has none. */
   timestampIso: string;
   walletLabel: string;
-  /** '' when the source does not attribute a chain (demo log). */
+  /** Display name of the chain the transaction settled on. */
   chain: string;
   type: string;
   asset: string;
@@ -173,8 +173,6 @@ export interface PortfolioBackupInput {
   baseCurrency: string;
   holdings: ExportHoldingInput[];
   activity: ExportActivityInput[];
-  /** True when the activity rows are the demo log, not real history. */
-  activityIsDemo: boolean;
   preferences: ExportPreferences;
 }
 
@@ -204,7 +202,6 @@ export function buildPortfolioJson(input: PortfolioBackupInput): string {
       change24hPct: h.change24h ?? null,
     })),
     activity: {
-      demo: input.activityIsDemo,
       rows: input.activity.map((a) => ({
         timestampIso: a.timestampIso || null,
         walletLabel: a.walletLabel,

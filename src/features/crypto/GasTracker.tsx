@@ -57,7 +57,7 @@ export default function GasTracker({
         ) : live ? (
           <Badge variant="green">{liveBadge}</Badge>
         ) : (
-          <Badge variant="blue">Seed data · Live Fallback</Badge>
+          <Badge variant="blue">Loading live gas…</Badge>
         )}
       </div>
       <div>
@@ -105,7 +105,9 @@ export default function GasTracker({
         })}
         {shown.length === 0 && (
           <p className="py-8 text-center text-sm text-muted">
-            No chain matches “{query}”.
+            {fees.length === 0
+              ? 'Reading live gas prices from public RPCs…'
+              : `No chain matches “${query}”.`}
           </p>
         )}
       </div>

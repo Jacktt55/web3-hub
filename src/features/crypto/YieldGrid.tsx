@@ -134,13 +134,15 @@ export default function YieldGrid({
         {live ? (
           <Badge variant="green">Live · DefiLlama</Badge>
         ) : (
-          <Badge variant="blue">Seed data</Badge>
+          <Badge variant="blue">Loading live pools…</Badge>
         )}
       </div>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
-          No pool matches “{query}”.
+          {pools.length === 0
+            ? 'Loading live pools from DefiLlama…'
+            : `No pool matches “${query}”.`}
         </p>
       ) : (
         <div className="overflow-x-auto">

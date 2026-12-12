@@ -5,7 +5,7 @@ import { usePrivacy } from '../../lib/privacy';
 import type { Address } from '../../types';
 
 interface WalletAddressPillProps {
-  /** The actually-active wallet (connected / selected watchlist entry / demo). Null = no wallet yet, renders nothing. */
+  /** The actually-active wallet (connected / selected watchlist entry / manual). Null = no wallet yet, renders nothing. */
   address: Address | null;
 }
 

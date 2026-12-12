@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Check, FlaskConical, LogOut, Wallet, X } from 'lucide-react';
+import { Check, Eye, LogOut, Wallet, X } from 'lucide-react';
 import { useAccount, useBalance, useConnect, useSwitchChain } from 'wagmi';
 import { chainInfo } from '../../data';
-import { DEMO_ADDRESS, DEMO_ADDRESS_LABEL } from '../../lib/demo';
+import {
+  PUBLIC_WALLET_ADDRESS,
+  PUBLIC_WALLET_LABEL,
+} from '../../lib/publicWallet';
 import { formatUnits, isAddress, shortenAddress } from '../../lib/format';
 import { fetchNativeBalances } from '../../lib/live';
 import { chainIdToName, walletConnectEnabled } from '../../lib/wagmi';
@@ -31,8 +34,8 @@ interface NativeBalance {
  *    WalletConnect bila VITE_WALLETCONNECT_PROJECT_ID di-set. Membaca
  *    alamat, chain, dan saldo native yang terhubung — TIDAK ada signing
  *    dan TIDAK ada yang bisa move funds.
- * 2. Mode demo: ketik alamat EVM apa pun (tidak ada wallet terpasang
- *    pun bisa) — data dibaca on-chain dari alamat itu.
+ * 2. Read-only inspection: type any EVM address (no installed
+ *    wallet needed) — data is read live on-chain from that address.
  */
 export default function WalletModal({
   open,
@@ -106,14 +109,14 @@ export default function WalletModal({
         {
           onError: () => {
             setConnectError(
-              'No wallet detected in this browser — install MetaMask or use demo mode below.',
+              'No wallet detected in this browser — install MetaMask or inspect any address below.',
             );
           },
         },
       );
     } catch {
       setConnectError(
-        'No wallet detected in this browser — install MetaMask or use demo mode below.',
+        'No wallet detected in this browser — install MetaMask or inspect any address below.',
       );
     }
   }
@@ -249,7 +252,7 @@ export default function WalletModal({
                         {
                           onError: () =>
                             setConnectError(
-                              'WalletConnect failed — try again or use demo mode below.',
+                              'WalletConnect failed — try again or inspect any address below.',
                             ),
                         },
                       );
@@ -268,7 +271,7 @@ export default function WalletModal({
               )}
               {!walletConnectEnabled && (
                 <p className="mt-2 text-xs text-muted">
-                  WalletConnect needs VITE_WALLETCONNECT_PROJECT_ID (see README) — use a browser wallet or demo mode for now.
+                  WalletConnect needs VITE_WALLETCONNECT_PROJECT_ID (see README) — use a browser wallet or inspect an address below.
                 </p>
               )}
             </div>
@@ -276,7 +279,7 @@ export default function WalletModal({
 
           <div className="flex items-center gap-3 text-xs text-muted">
             <span className="h-px flex-1 bg-line" />
-            or demo mode
+            or inspect an address (read-only)
             <span className="h-px flex-1 bg-line" />
           </div>
 
@@ -289,14 +292,14 @@ export default function WalletModal({
           </p>
 
           <button
-            onClick={() => onApply(DEMO_ADDRESS)}
+            onClick={() => onApply(PUBLIC_WALLET_ADDRESS)}
             disabled={isConnected}
-            title="View the demo portfolio from the public vitalik.eth address"
+            title="Inspect the public vitalik.eth address — live read-only on-chain data"
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-2 transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FlaskConical className="h-4 w-4" />
-            Try Demo Portfolio — {DEMO_ADDRESS_LABEL} (
-            {shortenAddress(DEMO_ADDRESS, 6)})
+            <Eye className="h-4 w-4" />
+            Inspect Public Wallet ({PUBLIC_WALLET_LABEL}) —
+            {shortenAddress(PUBLIC_WALLET_ADDRESS, 6)}
           </button>
 
           <div>

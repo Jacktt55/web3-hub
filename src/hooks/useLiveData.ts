@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GAS_FEES, YIELD_POOLS } from '../data';
 import type {
   Address,
-  AlchemyNft,
   AlchemyTokenBalance,
   ChainId,
   GasFee,
@@ -11,7 +9,6 @@ import type {
 } from '../types';
 import { loadCache, saveCache } from '../lib/cache';
 import {
-  fetchAlchemyNfts,
   fetchAlchemyTokenBalances,
   getAlchemyKey,
 } from '../lib/alchemy';
@@ -33,7 +30,7 @@ export interface LiveData {
   prices: Record<string, number> | null;
   /** Live 24h changes in percent by symbol. */
   changes: Record<string, number> | null;
-  /** Gas rows: live rows replace seed per chain, failures keep seed. */
+  /** Gas rows from live RPC reads; empty until the first read lands. */
   gas: GasFee[];
   gasLive: boolean;
   yields: YieldPool[];
@@ -47,10 +44,6 @@ export interface LiveData {
   tokenBalances: TokenBalance[] | null;
   /** Real ERC-20 balances from Alchemy (connected wallet + key only). */
   alchemyTokens: AlchemyTokenBalance[] | null;
-  /** Real NFTs from Alchemy; null = Alchemy not in use (demo mode). */
-  alchemyNfts: AlchemyNft[] | null;
-  /** True while the Alchemy NFT read is in flight. */
-  alchemyNftsLoading: boolean;
   lastUpdated: Date | null;
   /** True when at least one live source has answered. */
   live: boolean;
@@ -81,12 +74,13 @@ export interface LiveData {
  * the Auto-Refresh Interval setting (15s / 30s / 60s / Manual only,
  * default 30s) · yields 5m · approvals 60s · balances 60s.
  * Wallet-scoped reads (approvals, balances) only run when a visitor
- * has entered a wallet address. Any failure keeps the previous value,
- * falls back to the localStorage cache (15m prices / 10m gas), and
- * only then to the public seed — the app never goes blank.
+ * has entered a wallet address. Any failure keeps the previous live
+ * value or falls back to the localStorage cache of real fetched data
+ * (15m prices / 10m gas) — there is no seed/mock data anywhere; until
+ * the first live read lands, gas/yield surfaces show loading states.
  * When a real wallet is connected AND VITE_ALCHEMY_API_KEY is set,
- * ERC-20 balances and NFTs also come from Alchemy; otherwise the
- * app stays in demo mode (direct-RPC watchlist + demo NFTs).
+ * ERC-20 balances also come from Alchemy; NFTs and activity come
+ * from public Blockscout instances for any watched address.
  */
 export function useLiveData(
   wallet: Address | null,
@@ -110,9 +104,9 @@ export function useLiveData(
   const [changes, setChanges] = useState<Record<string, number> | null>(
     null,
   );
-  const [gas, setGas] = useState<GasFee[]>([...GAS_FEES]);
+  const [gas, setGas] = useState<GasFee[]>([]);
   const [gasLive, setGasLive] = useState(false);
-  const [yields, setYields] = useState<YieldPool[]>([...YIELD_POOLS]);
+  const [yields, setYields] = useState<YieldPool[]>([]);
   const [yieldsLive, setYieldsLive] = useState(false);
   const [approvals, setApprovals] = useState<TokenApproval[] | null>(null);
   const [approvalsLive, setApprovalsLive] = useState(false);
@@ -125,8 +119,6 @@ export function useLiveData(
   const [alchemyTokens, setAlchemyTokens] = useState<
     AlchemyTokenBalance[] | null
   >(null);
-  const [alchemyNfts, setAlchemyNfts] = useState<AlchemyNft[] | null>(null);
-  const [alchemyNftsLoading, setAlchemyNftsLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [pricesCached, setPricesCached] = useState(false);
   const [gasCached, setGasCached] = useState(false);
@@ -165,8 +157,6 @@ export function useLiveData(
     setNativeBalances(null);
     setTokenBalances(null);
     setAlchemyTokens(null);
-    setAlchemyNfts(null);
-    setAlchemyNftsLoading(false);
 
     async function refreshPrices(): Promise<void> {
       try {
@@ -194,7 +184,7 @@ export function useLiveData(
           setPricesCached(true);
           setLastUpdated(new Date());
         }
-        // otherwise keep previous prices / seed
+        // otherwise keep previous prices
       }
     }
 
@@ -205,8 +195,9 @@ export function useLiveData(
         const live = await fetchLiveGas(p);
         if (cancelled || live.length === 0) return;
         setGas((prev) => {
-          const byChain = new Map(live.map((f) => [f.chain, f]));
-          return prev.map((f) => byChain.get(f.chain) ?? f);
+          const byChain = new Map(prev.map((f) => [f.chain, f]));
+          for (const f of live) byChain.set(f.chain, f);
+          return [...byChain.values()];
         });
         setGasLive(true);
         setGasCached(false);
@@ -217,8 +208,11 @@ export function useLiveData(
         const cached = loadCache<GasFee[]>('web3hub-cache-gas', 10 * 60 * 1000);
         if (cached && cached.length > 0 && !cancelled) {
           setGas((prev) => {
-            const byChain = new Map(cached.map((f) => [f.chain, f]));
-            return prev.map((f) => byChain.get(f.chain) ?? f);
+            const byChain = new Map(prev.map((f) => [f.chain, f]));
+            for (const f of cached) {
+              if (!byChain.has(f.chain)) byChain.set(f.chain, f);
+            }
+            return [...byChain.values()];
           });
           // Cached rows are NOT live — gasLive stays strictly-live so
           // the Topbar pill and the Gas Tracker badge never claim
@@ -227,7 +221,7 @@ export function useLiveData(
           setGasCached(true);
           setLastUpdated(new Date());
         }
-        // otherwise keep seed gas rows
+        // otherwise keep previous gas rows (possibly still empty)
       }
     }
 
@@ -239,7 +233,7 @@ export function useLiveData(
         setYieldsLive(true);
         setLastUpdated(new Date());
       } catch {
-        // keep seed pools
+        // keep previous pools (possibly still empty)
       }
     }
 
@@ -281,7 +275,6 @@ export function useLiveData(
       void refreshBalances();
       void refreshTokenBalances();
       void refreshAlchemyTokens();
-      void refreshAlchemyNfts();
     };
 
     async function refreshBalances(): Promise<void> {
@@ -324,26 +317,6 @@ export function useLiveData(
       }
     }
 
-    async function refreshAlchemyNfts(): Promise<void> {
-      if (!wallet || !connected || !getAlchemyKey() || !chainId) {
-        setAlchemyNfts(null);
-        setAlchemyNftsLoading(false);
-        return;
-      }
-      setAlchemyNftsLoading(true);
-      try {
-        const n = await fetchAlchemyNfts(wallet, chainId);
-        if (cancelled) return;
-        setAlchemyNfts(n);
-        setLastUpdated(new Date());
-      } catch {
-        // Alchemy down — fall back to the demo grid.
-        if (!cancelled) setAlchemyNfts(null);
-      } finally {
-        if (!cancelled) setAlchemyNftsLoading(false);
-      }
-    }
-
     // Fast loops follow the Auto-Refresh Interval setting (15s /
     // 30s / 60s / Manual only). Slow loops keep their own cadences.
     every(refreshPrices, refreshIntervalSec * 1000);
@@ -353,7 +326,6 @@ export function useLiveData(
     every(refreshBalances, 60000);
     every(refreshTokenBalances, 60000);
     every(refreshAlchemyTokens, 60000);
-    every(refreshAlchemyNfts, 300000);
 
     return () => {
       cancelled = true;
@@ -395,8 +367,6 @@ export function useLiveData(
     nativeBalances,
     tokenBalances,
     alchemyTokens,
-    alchemyNfts,
-    alchemyNftsLoading,
     lastUpdated,
     live: prices !== null || gasLive || yieldsLive || approvalsLive,
     pricesCached,

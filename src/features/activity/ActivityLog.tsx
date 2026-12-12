@@ -1,19 +1,34 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
-import { DEMO_ACTIVITY, type ActivityKind } from '../../data/activity';
+import { Download, ExternalLink } from 'lucide-react';
+import { chainInfo } from '../../data';
+import type { ActivityResult } from '../../lib/blockscout';
+import { formatDateTime, formatUnits, shortenAddress, timeAgo } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
 import { useSettings } from '../../lib/settings';
+import type { LiveTx, LiveTxKind } from '../../types';
 import SegmentedControl from '../../components/ui/SegmentedControl';
+import SkeletonRow from '../../components/ui/SkeletonRow';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
+  { id: 'transfer', label: 'Transfer' },
   { id: 'swap', label: 'Swap' },
+  { id: 'approve', label: 'Approve' },
   { id: 'mint', label: 'Mint' },
   { id: 'stake', label: 'Stake' },
-  { id: 'revoke', label: 'Revoke' },
+  { id: 'contract', label: 'Contract Call' },
 ] as const;
 
 type FilterId = (typeof FILTERS)[number]['id'];
+
+const KIND_LABEL: Record<LiveTxKind, string> = {
+  transfer: 'Transfer',
+  swap: 'Swap',
+  approve: 'Approve',
+  mint: 'Mint',
+  stake: 'Stake',
+  contract: 'Contract Call',
+};
 
 const STATUS_DOT = {
   success: 'bg-profit',
@@ -27,49 +42,59 @@ const STATUS_LABEL = {
   failed: 'Failed',
 } as const;
 
-function truncateHash(hash: string): string {
-  return `${hash.slice(0, 8)}…${hash.slice(-6)}`;
+interface ActivityLogProps {
+  /** Live activity state from useWalletActivity (null = not fetched yet). */
+  activity: ActivityResult | null;
+  loading: boolean;
+  /** Show owning-wallet badges (All Tracked Wallets mode). */
+  isAggregated: boolean;
+  /** Live USD prices by symbol, for native-value conversion. */
+  prices: Record<string, number> | null;
+  /** Opens the Export Portfolio Report modal (optional entry point). */
+  onExportReport?: () => void;
 }
 
 /**
- * Filterable transaction history (demo rows, clearly labelled) —
- * quiet hairline-divided timeline list, one row per event.
+ * Live on-chain transaction history for the active wallet(s), read
+ * from public Blockscout instances. Every row is a real transaction
+ * with an explorer link; chains that cannot be read say so honestly
+ * instead of showing invented rows.
  */
 export default function ActivityLog({
+  activity,
+  loading,
+  isAggregated,
+  prices,
   onExportReport,
-}: {
-  /** Opens the Export Portfolio Report modal (optional entry point). */
-  onExportReport?: () => void;
-}) {
+}: ActivityLogProps) {
   const [filter, setFilter] = useState<FilterId>('all');
   const { mask } = usePrivacy();
   const { formatMoney } = useSettings();
 
-  /**
-   * Demo values are USD-denominated strings ("$1,240"); convert
-   * those for display in the active base currency. Token amounts
-   * ("0.42 ETH") and "—" pass through untouched. Display only —
-   * the demo data itself is unchanged.
-   */
-  function displayValue(value: string): string {
-    if (!value.startsWith('$')) return value;
-    const n = Number(value.slice(1).replace(/,/g, ''));
-    if (!Number.isFinite(n)) return value;
-    return formatMoney(n).replace(/\.00$/, '');
-  }
+  const txs = activity?.txs ?? [];
   const shown =
-    filter === 'all'
-      ? DEMO_ACTIVITY
-      : DEMO_ACTIVITY.filter(
-          (a) => a.kind === (filter as ActivityKind),
-        );
+    filter === 'all' ? txs : txs.filter((t) => t.kind === filter);
+
+  function valueLine(tx: LiveTx): string {
+    if (tx.valueWei === 0n) return '—';
+    const symbol = chainInfo(tx.chain).nativeSymbol;
+    const amount = Number(formatUnits(tx.valueWei, 18));
+    const sign = tx.direction === 'in' ? '+' : tx.direction === 'out' ? '−' : '';
+    const native = `${sign}${amount.toLocaleString('en-US', {
+      maximumFractionDigits: 6,
+    })} ${symbol}`;
+    const price = prices?.[symbol];
+    return price !== undefined
+      ? `${native} · ${formatMoney(amount * price)}`
+      : native;
+  }
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
+    <section className="bento-card rounded-xl border border-line bg-surface p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-white">Activity Log</h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">Demo data</span>
+          <span className="text-xs text-muted">Live · Blockscout</span>
           {onExportReport && (
             <button
               onClick={onExportReport}
@@ -82,7 +107,7 @@ export default function ActivityLog({
         </div>
       </div>
 
-      <div className="mb-2">
+      <div className="mb-2 overflow-x-auto">
         <SegmentedControl
           options={FILTERS}
           value={filter}
@@ -91,41 +116,101 @@ export default function ActivityLog({
         />
       </div>
 
-      {shown.length === 0 ? (
+      {loading && activity === null ? (
+        <div className="space-y-2.5 py-2">
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </div>
+      ) : shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
-          No activity for this filter.
+          {txs.length === 0
+            ? 'No transactions found for this address on the readable chains.'
+            : 'No activity for this filter.'}
         </p>
       ) : (
         <ul className="divide-y divide-line">
-          {shown.map((a) => (
-            <li
-              key={a.hash}
-              className="flex items-center gap-3 py-3.5 first:pt-1 last:pb-1"
-            >
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[a.status]}`}
-                title={STATUS_LABEL[a.status]}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-white">
-                  {a.summary}
+          {shown.map((tx) => {
+            const chain = chainInfo(tx.chain);
+            const counterparty =
+              tx.direction === 'in' ? tx.from : tx.to;
+            return (
+              <li
+                key={`${tx.chain}:${tx.hash}`}
+                className="flex items-center gap-3 py-3.5 first:pt-1 last:pb-1"
+              >
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[tx.status]}`}
+                  title={STATUS_LABEL[tx.status]}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-white">
+                    {KIND_LABEL[tx.kind]}
+                    {tx.method && tx.kind !== 'transfer'
+                      ? ` · ${tx.method}`
+                      : ''}
+                    {tx.tokenSymbols.length > 0
+                      ? ` · ${tx.tokenSymbols.join(', ')}`
+                      : ''}
+                  </span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 font-mono text-xs text-muted">
+                    <a
+                      href={`${chain.explorer}/tx/${tx.hash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-accent hover:underline"
+                      title={`View on ${new URL(chain.explorer).hostname}`}
+                    >
+                      {shortenAddress(tx.hash, 6)}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <span>
+                      · {chain.name}
+                      {counterparty
+                        ? ` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`
+                        : ' · contract creation'}
+                      {' · '}
+                      <span title={formatDateTime(tx.timestampIso)}>
+                        {timeAgo(tx.timestampIso)}
+                      </span>
+                    </span>
+                    {isAggregated && (
+                      <span className="rounded-full border border-line bg-bg px-1.5 py-0.5 font-sans text-[10px] font-medium">
+                        {tx.walletLabel} · {shortenAddress(tx.walletAddress)}
+                      </span>
+                    )}
+                  </span>
                 </span>
-                <span className="mt-0.5 block font-mono text-xs text-muted">
-                  {truncateHash(a.hash)} ·{' '}
-                  <span className="capitalize">{a.kind}</span> · {a.time}
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-sm tabular-nums text-white">
+                    {mask(valueLine(tx))}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {STATUS_LABEL[tx.status]}
+                  </span>
                 </span>
-              </span>
-              <span className="shrink-0 text-right">
-                <span className="block font-mono text-sm tabular-nums text-white">
-                  {mask(displayValue(a.value))}
-                </span>
-                <span className="block text-xs text-muted">
-                  {STATUS_LABEL[a.status]}
-                </span>
-              </span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
+      )}
+
+      {activity && (activity.errors.length > 0 || activity.unavailable.length > 0) && (
+        <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+          {activity.errors.map((e) => (
+            <p key={e.chain}>
+              {chainInfo(e.chain).name} history could not be loaded right
+              now ({e.message}) — other chains are unaffected.
+            </p>
+          ))}
+          {activity.unavailable.map((chain) => (
+            <p key={chain}>
+              {chainInfo(chain).name} has no free public history API, so
+              its transactions are not listed here — use the explorer
+              links below for the full {chainInfo(chain).name} history.
+            </p>
+          ))}
+        </div>
       )}
     </section>
   );

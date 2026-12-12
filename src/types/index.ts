@@ -61,52 +61,70 @@ export interface YieldPool {
 }
 
 /* ------------------------------------------------------------------ */
-/* Pillar 2 — NFT Utility & Showcase                                   */
+/* Pillar 2 — NFT Utility & Showcase (100% live on-chain data)         */
 /* ------------------------------------------------------------------ */
 
-export type MintPassStatus = 'live' | 'upcoming' | 'soldout';
-
-export interface MintPass {
-  id: string;
-  title: string;
-  event: string;
-  /** Human-readable date/time, e.g. "20 Nov 2026, 07:00 WIB". */
-  date: string;
-  /** Display price, e.g. "Free" or "0.001 BNB". */
-  price: string;
-  supply: number;
-  minted: number;
-  status: MintPassStatus;
-}
-
 /**
- * Demo NFT for the public "My Collection" grid. These are NOT real
- * on-chain assets — they are clearly labelled demo items with
- * generative SVG artwork, so the grid never shows a broken image.
- * Visitors check their own real NFTs via "Check NFT".
+ * One real NFT owned by a watched address, read live from the
+ * chain's Blockscout instance. No mock items exist anywhere in the
+ * app — an empty result renders an honest empty state.
  */
-export interface DemoNft {
+export interface LiveNft {
+  /** `${chain}:${contract}:${tokenId}` — stable React key. */
   id: string;
   title: string;
   collection: string;
-  /** Floor price in ETH (demo figure); null when unknown (real NFTs). */
-  floorEth: number | null;
+  chain: ChainId;
+  contractAddress: string;
   tokenId: string;
-  /** Rarity rank within the demo collection, e.g. 12 of 1000. */
-  rarityRank: number;
-  rarityTotal: number;
+  /** ERC-721 / ERC-1155 as reported by the explorer, when known. */
+  tokenType: string | null;
+  /** Real artwork URL; null when metadata has none (placeholder tile). */
+  imageUrl: string | null;
   traits: { trait: string; value: string }[];
-  /** 'demo' = generative example, 'alchemy' = real on-chain NFT. */
-  source?: 'demo' | 'alchemy';
-  /** Real artwork URL (Alchemy); when absent, generative SVG is used. */
-  artwork?: string;
   /**
-   * Aggregated mode only: which watched wallet owns this real NFT.
-   * Absent for demo items and in single-wallet mode (the owner is
-   * the active wallet by definition).
+   * Aggregated mode only: which watched wallet owns this NFT.
+   * Absent in single-wallet mode (the owner is the active wallet
+   * by definition).
    */
   walletAddress?: Address;
   walletLabel?: string;
+}
+
+/** Honest transaction classification derived from explorer data. */
+export type LiveTxKind =
+  | 'transfer'
+  | 'swap'
+  | 'approve'
+  | 'mint'
+  | 'stake'
+  | 'contract';
+
+/**
+ * One real on-chain transaction for a watched address, read live
+ * from the chain's Blockscout instance.
+ */
+export interface LiveTx {
+  hash: string;
+  chain: ChainId;
+  /** ISO-8601 block timestamp. */
+  timestampIso: string;
+  from: string;
+  /** Null for contract-creation transactions. */
+  to: string | null;
+  /** Direction relative to the watched wallet. */
+  direction: 'in' | 'out' | 'self';
+  kind: LiveTxKind;
+  /** Raw method name from the explorer (e.g. "swapExactETHForTokens"), null for plain transfers. */
+  method: string | null;
+  /** Native value in wei. */
+  valueWei: bigint;
+  status: 'success' | 'failed' | 'pending';
+  /** Token symbols seen in the tx's token transfers (may be empty). */
+  tokenSymbols: string[];
+  /** Owning watched wallet (always set; badged in aggregated mode). */
+  walletAddress: Address;
+  walletLabel: string;
 }
 
 /* ------------------------- Alchemy (real data) --------------------- */
@@ -122,16 +140,6 @@ export interface AlchemyTokenBalance {
   chainId: number;
 }
 
-/** One NFT owned by the connected wallet, read from Alchemy. */
-export interface AlchemyNft {
-  contractAddress: string;
-  tokenId: string;
-  title: string;
-  collection: string;
-  /** Cached image URL, or null when Alchemy has none. */
-  imageUrl: string | null;
-  traits: { trait: string; value: string }[];
-}
 
 /* ------------------------------------------------------------------ */
 /* Pillar 3 — Web3 Security                                            */

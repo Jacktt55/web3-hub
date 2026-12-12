@@ -1,10 +1,11 @@
-import type { AlchemyNft, AlchemyTokenBalance } from '../types';
+import type { AlchemyTokenBalance } from '../types';
 
 /**
- * Alchemy read-only API — real ERC-20 balances and NFTs for a
- * connected wallet. Active ONLY when a real wallet is connected AND
+ * Alchemy read-only API — real ERC-20 balances for a connected
+ * wallet. Active ONLY when a real wallet is connected AND
  * VITE_ALCHEMY_API_KEY is present (set in Vercel env vars); otherwise
- * the app falls back to demo data and the direct-RPC watchlist.
+ * the direct-RPC watchlist is used. NFTs/activity never depend on
+ * this key — they come from public Blockscout instances.
  * The key is a public client key inlined at build time by Vite; it
  * is never pasted into chat, files, or memory.
  */
@@ -115,74 +116,4 @@ export async function fetchAlchemyTokenBalances(
     }
   }
   return out;
-}
-
-interface AlchemyNftRaw {
-  contract?: { address?: unknown };
-  tokenId?: unknown;
-  name?: unknown;
-  collection?: { name?: unknown };
-  image?: { cachedUrl?: unknown; originalUrl?: unknown };
-  raw?: { metadata?: { attributes?: unknown } };
-}
-
-/**
- * Real NFTs via getNFTsForOwner (Alchemy NFT API v3, with metadata).
- * Image falls back to the raw image URL, then to a generative SVG
- * in the UI when the URL is missing or fails to load.
- */
-export async function fetchAlchemyNfts(
-  address: string,
-  chainId: number,
-): Promise<AlchemyNft[]> {
-  const key = getAlchemyKey();
-  const network = alchemySubdomain(chainId);
-  if (!key || !network) return [];
-  const url =
-    `https://${network}.g.alchemy.com/nft/v3/${key}/getNFTsForOwner` +
-    `?owner=${address}&withMetadata=true&pageSize=20`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`Alchemy NFT HTTP ${res.status}`);
-  const json = (await res.json()) as { ownedNfts?: AlchemyNftRaw[] };
-  return (json.ownedNfts ?? [])
-    .filter(
-      (n) =>
-        typeof n.contract?.address === 'string' &&
-        typeof n.tokenId === 'string',
-    )
-    .map((n) => {
-      const attrs = n.raw?.metadata?.attributes;
-      const traits: { trait: string; value: string }[] = Array.isArray(attrs)
-        ? attrs
-            .filter(
-              (a): a is { trait_type?: unknown; value?: unknown } =>
-                typeof a === 'object' && a !== null,
-            )
-            .map((a) => ({
-              trait: String(a.trait_type ?? 'Trait'),
-              value: String(a.value ?? '—'),
-            }))
-            .slice(0, 6)
-        : [];
-      const imageUrl =
-        typeof n.image?.cachedUrl === 'string'
-          ? n.image.cachedUrl
-          : typeof n.image?.originalUrl === 'string'
-            ? n.image.originalUrl
-            : null;
-      return {
-        contractAddress: n.contract!.address as string,
-        tokenId: n.tokenId as string,
-        title:
-          typeof n.name === 'string' && n.name !== ''
-            ? n.name
-            : `#${n.tokenId}`,
-        collection:
-          typeof n.collection?.name === 'string' && n.collection.name !== ''
-            ? n.collection.name
-            : 'Unknown Collection',
-        imageUrl,
-        traits,
-      };
-    });
 }

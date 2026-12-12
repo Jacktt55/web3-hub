@@ -24,21 +24,20 @@ src/
 ├── index.css                # Tailwind v4 theme (Inter / JetBrains Mono,
 │                            # NexaVault dark palette #0B0E14 / #151A23)
 ├── types/index.ts           # shared strict models: chains, gas,
-│                            # yield pools, mint passes, approvals, View
+│                            # yield pools, live tx/NFT, approvals, View
 ├── lib/
 │   ├── format.ts            # USD / compact / pct / address / time helpers
 │   └── router.ts            # the 5 views: Overview, Crypto & DeFi,
 │                            # NFT Hub, Security Scanner, Activity
-├── data/                    # public reference datasets (no personal data)
-│   ├── tokens.ts            # chains + gas snapshot rows
-│   ├── defi.ts              # yield pools (fallback seed)
-│   └── nfts.ts              # mint/event pass demo (1 pass)
+├── data/                    # public reference data only (no personal
+│   ├── tokens.ts            #   data, no seeds): chain metadata
+│   └── defi.ts              # yield-pool risk/APY helpers
 ├── components/
 │   ├── layout/              # Sidebar, Topbar, DetailDrawer, Toast
 │   └── ui/                  # SkeletonCard, Tooltip, Badge, CopyAddressButton
 └── features/
     ├── crypto/              # PortfolioTable, GasTracker, YieldGrid
-    ├── nft/                 # NftLookup, MintPassCard
+    ├── nft/                 # NftGrid (live), NftLookup
     └── security/            # ContractScanner, ApprovalList
 ```
 
@@ -56,9 +55,10 @@ src/
 - **Public tool, no personal data.** The app has no default wallet and
   no seeded holdings, gallery, approvals, or activity. Every visitor
   enters their own address; wallet-scoped reads (balances, approvals)
-  only run for that address. Seed data in `src/data/` is public
-  reference data only (chains, gas snapshot, yield fallback, 1 demo
-  mint pass).
+  only run for that address. There is no seed/demo/mock data anywhere:
+  balances, gas, yields, NFTs, and activity are all read live
+  on-chain (public RPCs, DefiLlama, Blockscout), and surfaces that
+  cannot be read show honest loading/error states.
 - **Dark-only NexaVault theme.** Background `#0B0E14`, surface `#151A23`,
   border `#232A3B`, accent blue `#3B82F6` → cyan `#06B6D4`, Inter for UI,
   JetBrains Mono for numbers/addresses.

@@ -533,6 +533,8 @@ export async function fetchLiveApprovals(
 
 export interface LiveScanResult {
   verified: boolean;
+  /** True when Sourcify was unreachable — unknown, not "unverified". */
+  verificationUnknown: boolean;
   hasCode: boolean;
   score: number;
   risk: RiskLevel;
@@ -549,25 +551,34 @@ export async function scanContractLive(
   chain: ChainId,
 ): Promise<LiveScanResult> {
   const chainId = CHAIN_ID_NUMBERS[chain];
-  const [code, sourcifyText] = await Promise.all([
-    ethGetCode(chain, address).catch(() => '0x'),
+  // ethGetCode failure must throw: swallowing it as '0x' would
+  // report a real contract as an EOA whenever the RPC is down.
+  // Sourcify 404 = genuinely not verified; network failure / 5xx =
+  // verification unknown, which the UI must not call "unverified".
+  const [code, sourcify] = await Promise.all([
+    ethGetCode(chain, address),
     fetch(
       `https://sourcify.dev/server/v2/contract/${chainId}/${address}`,
       { signal: AbortSignal.timeout(12000) },
     )
-      .then(async (r) => (r.ok ? r.text() : ''))
-      .catch(() => ''),
+      .then(async (r) => ({
+        text: r.ok ? await r.text() : '',
+        unknown: !r.ok && r.status !== 404,
+      }))
+      .catch(() => ({ text: '', unknown: true })),
   ]);
 
   const hasCode = code !== '0x' && code.length > 2;
   const verified =
     /"(creationMatch|runtimeMatch|match)"\s*:\s*"(exact_match|partial_match)"/.test(
-      sourcifyText,
+      sourcify.text,
     );
+  const verificationUnknown = !verified && sourcify.unknown;
 
   if (!hasCode) {
     return {
       verified: false,
+      verificationUnknown: false,
       hasCode: false,
       score: 0,
       risk: 'low',
@@ -577,6 +588,7 @@ export async function scanContractLive(
   if (verified) {
     return {
       verified: true,
+      verificationUnknown: false,
       hasCode: true,
       score: 90,
       risk: 'low',
@@ -585,11 +597,14 @@ export async function scanContractLive(
   }
   return {
     verified: false,
+    verificationUnknown,
     hasCode: true,
     score: 55,
     risk: 'medium',
     flags: [
-      'Source not verified on Sourcify',
+      verificationUnknown
+        ? 'Source verification unknown — Sourcify unreachable'
+        : 'Source not verified on Sourcify',
       'Check bytecode & owner before interacting',
     ],
   };
@@ -712,6 +727,8 @@ export interface ContractRiskResult {
   chain: ChainId;
   hasCode: boolean;
   verified: boolean;
+  /** True when Sourcify was unreachable — unknown, not "unverified". */
+  verificationUnknown: boolean;
   /** owner() result; null = call failed (not Ownable / unknown). */
   owner: string | null;
   goplus: GoPlusSecurity | null;
@@ -726,16 +743,20 @@ export async function scanContractRisk(
   address: string,
   chain: ChainId,
 ): Promise<ContractRiskResult> {
+  // A base-scan failure (RPC down) propagates: substituting
+  // hasCode:false would make the scanner claim "not a contract
+  // (EOA)" on a network error. Callers render a live-error state.
   const [base, owner, goplus] = await Promise.all([
-    scanContractLive(address, chain).catch(() => null),
+    scanContractLive(address, chain),
     fetchContractOwner(chain, address),
     fetchGoPlusSecurity(chain, address),
   ]);
   return {
     address,
     chain,
-    hasCode: base?.hasCode ?? false,
-    verified: base?.verified ?? false,
+    hasCode: base.hasCode,
+    verified: base.verified,
+    verificationUnknown: base.verificationUnknown,
     owner,
     goplus,
   };

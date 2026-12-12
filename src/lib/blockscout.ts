@@ -1,0 +1,414 @@
+import type { Address, ChainId, LiveNft, LiveTx, LiveTxKind } from '../types';
+
+/**
+ * Live on-chain history via free public Blockscout v2 APIs.
+ *
+ * Verified 2026-12-12 with the vitalik.eth address:
+ * - ethereum (eth.blockscout.com): HTTP 200, CORS `*`, tx + NFT
+ *   endpoints return real items.
+ * - base / arbitrum / polygon (*.blockscout.com): instances exist
+ *   but answered Cloudflare bot challenges to datacenter IPs;
+ *   browser visitors may or may not get through, so every chain is
+ *   fetched independently and a blocked chain renders an honest
+ *   per-chain error — never mock data.
+ * - bsc: no public Blockscout instance exists (bsc.blockscout.com
+ *   and bnb.blockscout.com both 404) and Routescan's free tier is
+ *   Ethereum-only, so BSC history is honestly unavailable here;
+ *   the Activity view links out to BscScan instead.
+ *
+ * Rate-limit manners: one request per chain per address set, a
+ * 60s in-memory cache, in-flight dedupe, no polling loops.
+ */
+
+/** Chains with a public Blockscout instance; null = none exists. */
+const BLOCKSCOUT_HOSTS: Partial<Record<ChainId, string>> = {
+  ethereum: 'eth.blockscout.com',
+  base: 'base.blockscout.com',
+  arbitrum: 'arbitrum.blockscout.com',
+  polygon: 'polygon.blockscout.com',
+};
+
+/** EVM chains the history views cover, in display order. */
+export const HISTORY_CHAINS: readonly ChainId[] = [
+  'ethereum',
+  'bsc',
+  'base',
+  'arbitrum',
+  'polygon',
+];
+
+export function blockscoutHost(chain: ChainId): string | null {
+  return BLOCKSCOUT_HOSTS[chain] ?? null;
+}
+
+export interface ChainFetchError {
+  chain: ChainId;
+  message: string;
+}
+
+export interface WalletRef {
+  address: Address;
+  label: string;
+}
+
+/* ------------------------- classification ------------------------- */
+
+/**
+ * Classify a transaction from its explorer method name. Honest by
+ * construction: only well-known method-name patterns get a specific
+ * kind; everything else with a method is a generic contract call,
+ * and a method-less value transfer is a transfer. Unknown methods
+ * are never dressed up as swaps/mints.
+ */
+export function classifyTxKind(
+  method: string | null,
+  valueWei: bigint,
+  to: string | null,
+): LiveTxKind {
+  const m = (method ?? '').toLowerCase();
+  if (m === '' || m === '0x') {
+    // Plain native transfer (or contract creation when `to` is null).
+    return to === null ? 'contract' : 'transfer';
+  }
+  if (
+    m === 'approve' ||
+    m === 'setapprovalforall' ||
+    m === 'increaseallowance' ||
+    m === 'decreaseallowance' ||
+    m === 'permit'
+  ) {
+    return 'approve';
+  }
+  if (m.includes('swap') || m.includes('exactinput') || m.includes('exactoutput')) {
+    return 'swap';
+  }
+  if (m.startsWith('mint') || (m === 'claim' && valueWei === 0n)) {
+    return 'mint';
+  }
+  if (m.startsWith('stake') || m === 'enterstaking' || m === 'exitstaking') {
+    return 'stake';
+  }
+  if (m === 'transfer' || m === 'transferfrom' || m === 'safetransferfrom') {
+    return 'transfer';
+  }
+  return 'contract';
+}
+
+/* --------------------------- raw shapes --------------------------- */
+
+interface RawTx {
+  hash?: unknown;
+  timestamp?: unknown;
+  from?: { hash?: unknown };
+  to?: { hash?: unknown } | null;
+  value?: unknown;
+  method?: unknown;
+  status?: unknown;
+  result?: unknown;
+  token_transfers?: unknown;
+}
+
+interface RawNft {
+  id?: unknown;
+  image_url?: unknown;
+  token_type?: unknown;
+  token?: { address_hash?: unknown; name?: unknown; symbol?: unknown };
+  metadata?: { name?: unknown; attributes?: unknown } | null;
+}
+
+function asString(v: unknown): string | null {
+  return typeof v === 'string' && v !== '' ? v : null;
+}
+
+/* ----------------------------- cache ------------------------------ */
+
+const CACHE_TTL_MS = 60_000;
+const cache = new Map<string, { at: number; value: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+async function cachedJson(url: string): Promise<unknown> {
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  const pending = inflight.get(url);
+  if (pending) return pending;
+  const request = (async () => {
+    let lastError: Error = new Error('Blockscout unreachable');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      try {
+        const res = await fetch(url, {
+          headers: { accept: 'application/json' },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (res.ok) {
+          const json: unknown = await res.json();
+          cache.set(url, { at: Date.now(), value: json });
+          return json;
+        }
+        lastError = new Error(`Blockscout HTTP ${res.status}`);
+        // 4xx (incl. Cloudflare 403) will not heal on retry.
+        if (res.status < 500) break;
+      } catch (e) {
+        lastError = e instanceof Error ? e : lastError;
+      }
+    }
+    throw lastError;
+  })();
+  inflight.set(url, request);
+  try {
+    return await request;
+  } finally {
+    inflight.delete(url);
+  }
+}
+
+/* --------------------------- transactions -------------------------- */
+
+function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
+  const hash = asString(raw.hash);
+  const timestampIso = asString(raw.timestamp);
+  const from = asString(raw.from?.hash);
+  if (!hash || !timestampIso || !from) return null;
+  const to = asString(raw.to?.hash);
+  let valueWei = 0n;
+  try {
+    valueWei = BigInt(asString(raw.value) ?? '0');
+  } catch {
+    valueWei = 0n;
+  }
+  const method = asString(raw.method);
+  const statusRaw = asString(raw.status) ?? asString(raw.result);
+  const status: LiveTx['status'] =
+    statusRaw === 'ok' || statusRaw === 'success'
+      ? 'success'
+      : statusRaw === 'error' || statusRaw === 'failed'
+        ? 'failed'
+        : 'pending';
+  const me = wallet.address.toLowerCase();
+  const direction: LiveTx['direction'] =
+    from.toLowerCase() === me && to?.toLowerCase() === me
+      ? 'self'
+      : from.toLowerCase() === me
+        ? 'out'
+        : 'in';
+  const tokenSymbols: string[] = [];
+  if (Array.isArray(raw.token_transfers)) {
+    for (const t of raw.token_transfers) {
+      const symbol = asString(
+        (t as { token?: { symbol?: unknown } })?.token?.symbol,
+      );
+      if (symbol && !tokenSymbols.includes(symbol)) {
+        tokenSymbols.push(symbol);
+      }
+    }
+  }
+  return {
+    hash,
+    chain,
+    timestampIso,
+    from,
+    to,
+    direction,
+    kind: classifyTxKind(method, valueWei, to),
+    method,
+    valueWei,
+    status,
+    tokenSymbols,
+    walletAddress: wallet.address,
+    walletLabel: wallet.label,
+  };
+}
+
+/** Latest transactions for one wallet on one chain (one API page). */
+export async function fetchChainTxs(
+  chain: ChainId,
+  wallet: WalletRef,
+): Promise<LiveTx[]> {
+  const host = blockscoutHost(chain);
+  if (!host) throw new Error('No public Blockscout instance for this chain');
+  const json = (await cachedJson(
+    `https://${host}/api/v2/addresses/${wallet.address}/transactions`,
+  )) as { items?: RawTx[] };
+  return (json.items ?? [])
+    .map((raw) => mapTx(raw, chain, wallet))
+    .filter((t): t is LiveTx => t !== null);
+}
+
+export interface ActivityResult {
+  txs: LiveTx[];
+  /** Per-chain failures (blocked/down) — shown honestly, never hidden. */
+  errors: ChainFetchError[];
+  /** Chains with no free public history API at all (BSC today). */
+  unavailable: ChainId[];
+}
+
+/**
+ * Merged live activity across wallets × chains, newest first,
+ * capped at 50. One chain failing never blanks the others.
+ */
+export async function fetchWalletActivity(
+  wallets: readonly WalletRef[],
+): Promise<ActivityResult> {
+  const unavailable = HISTORY_CHAINS.filter(
+    (c) => blockscoutHost(c) === null,
+  );
+  const jobs: { chain: ChainId; wallet: WalletRef }[] = [];
+  for (const wallet of wallets) {
+    for (const chain of HISTORY_CHAINS) {
+      if (blockscoutHost(chain) !== null) jobs.push({ chain, wallet });
+    }
+  }
+  const settled = await Promise.allSettled(
+    jobs.map((j) => fetchChainTxs(j.chain, j.wallet)),
+  );
+  const txs: LiveTx[] = [];
+  const errorByChain = new Map<ChainId, string>();
+  settled.forEach((result, i) => {
+    const { chain } = jobs[i];
+    if (result.status === 'fulfilled') {
+      txs.push(...result.value);
+    } else if (!errorByChain.has(chain)) {
+      errorByChain.set(
+        chain,
+        result.reason instanceof Error
+          ? result.reason.message
+          : 'Request failed',
+      );
+    }
+  });
+  // Dedupe (same tx can appear for two tracked wallets) + newest first.
+  const seen = new Set<string>();
+  const merged = txs
+    .filter((t) => {
+      const key = `${t.chain}:${t.hash.toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => b.timestampIso.localeCompare(a.timestampIso))
+    .slice(0, 50);
+  return {
+    txs: merged,
+    errors: [...errorByChain.entries()].map(([chain, message]) => ({
+      chain,
+      message,
+    })),
+    unavailable,
+  };
+}
+
+/* ------------------------------- NFTs ------------------------------ */
+
+function mapNft(raw: RawNft, chain: ChainId): LiveNft | null {
+  const tokenId = asString(raw.id);
+  const contractAddress = asString(raw.token?.address_hash);
+  if (!tokenId || !contractAddress) return null;
+  const collection =
+    asString(raw.token?.name) ?? asString(raw.token?.symbol) ?? 'Unknown Collection';
+  const title = asString(raw.metadata?.name) ?? `${collection} #${tokenId}`;
+  const attrs = raw.metadata?.attributes;
+  const traits: { trait: string; value: string }[] = Array.isArray(attrs)
+    ? attrs
+        .filter(
+          (a): a is { trait_type?: unknown; value?: unknown } =>
+            typeof a === 'object' && a !== null,
+        )
+        .map((a) => ({
+          trait: String(a.trait_type ?? 'Trait'),
+          value: String(a.value ?? '—'),
+        }))
+        .slice(0, 12)
+    : [];
+  return {
+    id: `${chain}:${contractAddress.toLowerCase()}:${tokenId}`,
+    title,
+    collection,
+    chain,
+    contractAddress,
+    tokenId,
+    tokenType: asString(raw.token_type),
+    imageUrl: asString(raw.image_url),
+    traits,
+  };
+}
+
+/** NFTs owned by one wallet on one chain (one API page, ≤50). */
+export async function fetchChainNfts(
+  chain: ChainId,
+  wallet: WalletRef,
+): Promise<LiveNft[]> {
+  const host = blockscoutHost(chain);
+  if (!host) throw new Error('No public Blockscout instance for this chain');
+  const json = (await cachedJson(
+    `https://${host}/api/v2/addresses/${wallet.address}/nft`,
+  )) as { items?: RawNft[] };
+  return (json.items ?? [])
+    .map((raw) => mapNft(raw, chain))
+    .filter((n): n is LiveNft => n !== null);
+}
+
+export interface NftResult {
+  nfts: LiveNft[];
+  /** Total fetched before the render cap (for the "showing X of Y" note). */
+  totalFetched: number;
+  errors: ChainFetchError[];
+  unavailable: ChainId[];
+}
+
+const NFT_RENDER_CAP = 60;
+
+/**
+ * Merged live NFTs across wallets × chains. Render-capped so a
+ * whale wallet cannot hang the page; the true fetched count is
+ * reported alongside.
+ */
+export async function fetchWalletNfts(
+  wallets: readonly WalletRef[],
+  isAggregated: boolean,
+): Promise<NftResult> {
+  const unavailable = HISTORY_CHAINS.filter(
+    (c) => blockscoutHost(c) === null,
+  );
+  const jobs: { chain: ChainId; wallet: WalletRef }[] = [];
+  for (const wallet of wallets) {
+    for (const chain of HISTORY_CHAINS) {
+      if (blockscoutHost(chain) !== null) jobs.push({ chain, wallet });
+    }
+  }
+  const settled = await Promise.allSettled(
+    jobs.map(async (j) => {
+      const nfts = await fetchChainNfts(j.chain, j.wallet);
+      return nfts.map((n) =>
+        isAggregated
+          ? { ...n, walletAddress: j.wallet.address, walletLabel: j.wallet.label }
+          : n,
+      );
+    }),
+  );
+  const all: LiveNft[] = [];
+  const errorByChain = new Map<ChainId, string>();
+  settled.forEach((result, i) => {
+    const { chain } = jobs[i];
+    if (result.status === 'fulfilled') {
+      all.push(...result.value);
+    } else if (!errorByChain.has(chain)) {
+      errorByChain.set(
+        chain,
+        result.reason instanceof Error
+          ? result.reason.message
+          : 'Request failed',
+      );
+    }
+  });
+  return {
+    nfts: all.slice(0, NFT_RENDER_CAP),
+    totalFetched: all.length,
+    errors: [...errorByChain.entries()].map(([chain, message]) => ({
+      chain,
+      message,
+    })),
+    unavailable,
+  };
+}

@@ -10,7 +10,7 @@ import { injected, walletConnect } from 'wagmi/connectors';
  *   (Reown Cloud project id). Without it the option is hidden — the
  *   app never invents a project id.
  * - Transports use the same public RPC endpoints as src/lib/rpc.ts.
- * - No wallet installed? The manual address entry ("mode demo") in
+ * - No wallet installed? The manual address entry (read-only inspection) in
  *   WalletModal stays as the fallback — read-only, no signing.
  */
 const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID as

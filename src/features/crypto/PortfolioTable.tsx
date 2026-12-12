@@ -6,7 +6,7 @@ import type { ContractRiskResult } from '../../lib/live';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, ChainId } from '../../types';
 import Badge from '../../components/ui/Badge';
-import DemoEmptyState from '../../components/layout/DemoEmptyState';
+import PublicWalletEmptyState from '../../components/layout/PublicWalletEmptyState';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
 export interface PortfolioRow {
@@ -51,8 +51,8 @@ interface PortfolioTableProps {
   /** Opens the token detail drawer. */
   onSelect: (row: PortfolioRow) => void;
   onConnect: () => void;
-  /** One-click demo portfolio (vitalik.eth). */
-  onTryDemo: () => void;
+  /** One-click public-wallet inspection (vitalik.eth). */
+  onInspectPublic: () => void;
 }
 
 /**
@@ -68,7 +68,7 @@ export default function PortfolioTable({
   risks = null,
   onSelect,
   onConnect,
-  onTryDemo,
+  onInspectPublic,
 }: PortfolioTableProps) {
   /**
    * Dust filter — the SAME threshold state as the Overview "Hide
@@ -81,8 +81,8 @@ export default function PortfolioTable({
 
   if (!wallet) {
     return (
-      <DemoEmptyState
-        onTryDemo={onTryDemo}
+      <PublicWalletEmptyState
+        onInspectPublic={onInspectPublic}
         onConnect={onConnect}
         title="Token Portfolio — explore without a wallet"
       />

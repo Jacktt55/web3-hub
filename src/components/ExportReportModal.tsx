@@ -8,9 +8,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { DEMO_ACTIVITY, type DemoActivity } from '../data/activity';
 import { chainInfo } from '../data';
-import { convertUsd } from '../lib/format';
+import { convertUsd, formatUnits } from '../lib/format';
 import { usePrivacy } from '../lib/privacy';
 import { useSettings } from '../lib/settings';
 import {
@@ -30,6 +29,7 @@ import {
 } from '../lib/snapshots';
 import SegmentedControl from './ui/SegmentedControl';
 import type { PortfolioRow } from '../features/crypto/PortfolioTable';
+import type { LiveTx } from '../types';
 
 type TabId = 'export' | 'snapshots';
 
@@ -38,42 +38,42 @@ const TABS = [
   { id: 'snapshots', label: 'Portfolio Snapshots' },
 ] as const;
 
-/** Token symbols the demo activity parser recognises in summaries. */
-const KNOWN_SYMBOLS = ['ETH', 'WETH', 'BNB', 'USDC', 'USDT', 'ARB', 'SOL', 'BTC'];
-
-const STATUS_LABEL: Record<DemoActivity['status'], string> = {
-  success: 'Succeeded',
-  pending: 'Pending',
-  failed: 'Failed',
+const KIND_LABEL: Record<LiveTx['kind'], string> = {
+  transfer: 'Transfer',
+  swap: 'Swap',
+  approve: 'Approve',
+  mint: 'Mint',
+  stake: 'Stake',
+  contract: 'Contract Call',
 };
 
 /**
- * Shape one demo activity row for export. The demo log has no wallet
- * or chain attribution and its timestamps are display strings, so:
- * - wallet label is the honest "Demo data",
- * - chain stays empty (never guessed from a protocol name),
- * - the display time is parsed to ISO when possible, else empty,
- * - the tx hash is the demo log's own hash (invented rows, not real
- *   transactions) — exported as-is, never replaced.
+ * Shape one real on-chain transaction for export. Values are the
+ * native amount (plus token symbols seen in its transfers); the
+ * fiat value column stays empty rather than inventing a historical
+ * price the app does not have.
  */
-function parseDemoActivity(a: DemoActivity): ExportActivityInput {
-  const parsed = new Date(a.time);
-  const asset =
-    KNOWN_SYMBOLS.find((s) => new RegExp(`\\b${s}\\b`).test(a.summary)) ??
-    '';
-  const amountMatch = a.summary.match(/(?:Swap|Stake)\s+([\d,.]+)\s+([A-Z]{2,6})/);
+function shapeLiveActivity(tx: LiveTx): ExportActivityInput {
+  const chain = chainInfo(tx.chain);
+  const nativeAmount =
+    tx.valueWei > 0n
+      ? `${formatUnits(tx.valueWei, 18)} ${chain.nativeSymbol}`
+      : '';
   return {
-    timestampIso: Number.isNaN(parsed.getTime())
-      ? ''
-      : parsed.toISOString(),
-    walletLabel: 'Demo data',
-    chain: '',
-    type: a.kind,
-    asset,
-    amount: amountMatch ? `${amountMatch[1]} ${amountMatch[2]}` : '',
-    value: a.value,
-    status: STATUS_LABEL[a.status],
-    txHash: a.hash,
+    timestampIso: tx.timestampIso,
+    walletLabel: tx.walletLabel,
+    chain: chain.name,
+    type: KIND_LABEL[tx.kind],
+    asset: tx.tokenSymbols.join(', ') || chain.nativeSymbol,
+    amount: nativeAmount,
+    value: '',
+    status:
+      tx.status === 'success'
+        ? 'Succeeded'
+        : tx.status === 'failed'
+          ? 'Failed'
+          : 'Pending',
+    txHash: tx.hash,
   };
 }
 
@@ -88,6 +88,9 @@ interface ExportReportModalProps {
   scopeLabel: string;
   isAggregated: boolean;
   watchlist: { label: string; address: string }[];
+  /** Real on-chain activity for the scope; null = not fetched yet. */
+  activity: readonly LiveTx[] | null;
+  activityLoading: boolean;
   onNotify: (message: string, kind?: 'success' | 'info') => void;
 }
 
@@ -108,6 +111,8 @@ export default function ExportReportModal({
   scopeLabel,
   isAggregated,
   watchlist,
+  activity,
+  activityLoading,
   onNotify,
 }: ExportReportModalProps) {
   const { privateMode } = usePrivacy();
@@ -196,8 +201,8 @@ export default function ExportReportModal({
   }, [rows, isAggregated, scopeLabel, currency, fxRates]);
 
   const exportActivity = useMemo(
-    () => DEMO_ACTIVITY.map(parseDemoActivity),
-    [],
+    () => (activity ?? []).map(shapeLiveActivity),
+    [activity],
   );
 
   function markDownloaded(key: string, filename: string): void {
@@ -248,7 +253,6 @@ export default function ExportReportModal({
           baseCurrency: currency,
           holdings: exportHoldings,
           activity: exportActivity,
-          activityIsDemo: true,
           preferences: {
             baseCurrency: settings.baseCurrency,
             dustThreshold: settings.dustThreshold,
@@ -364,7 +368,7 @@ export default function ExportReportModal({
                   <ExportRow
                     icon={FileSpreadsheet}
                     title="Activity CSV"
-                    description="Demo activity log — timestamp, wallet, chain, type, asset, amount, value, status, tx hash"
+                    description="Live on-chain activity — timestamp, wallet, chain, type, asset, amount, status, tx hash"
                     filename={`trashgod-activity-${exportDateStamp()}.csv`}
                     downloaded={downloaded === 'activity'}
                     onDownload={handleDownloadActivity}
@@ -381,10 +385,15 @@ export default function ExportReportModal({
               )}
 
               <p className="text-xs leading-relaxed text-faint">
-                Activity is demo data — the log has no chain or wallet
-                attribution, so those cells stay empty, and its tx hashes
-                are the demo log’s own. CSV cells are sanitized against
-                spreadsheet formula injection.
+                Activity rows are the wallet’s real on-chain transactions
+                (latest 50 across readable chains)
+                {activityLoading && activity === null
+                  ? ' — still loading, download again in a moment for the full list'
+                  : activity !== null && activity.length === 0
+                    ? ' — none found yet, so the activity export contains headers only'
+                    : ''}
+                . CSV cells are sanitized against spreadsheet formula
+                injection.
               </p>
             </div>
           )}

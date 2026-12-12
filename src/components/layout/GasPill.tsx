@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { BellRing } from 'lucide-react';
-import { GAS_FEES } from '../../data';
 import {
   GAS_ALERT_MAX,
   GAS_ALERT_MIN,
@@ -41,18 +40,15 @@ function gasLevel(gwei: number): GasLevel {
  * instances can never fire the same alert twice.
  */
 export default function GasPill({
-  gasFees = GAS_FEES,
+  gasFees = [],
   gasLive = false,
   gasCached = false,
 }: GasPillProps) {
   const ethGas = gasFees.find((g) => g.chain === 'ethereum');
   const level = ethGas ? gasLevel(ethGas.gasPriceGwei) : null;
-  /** Three-way gas freshness, aligned with the Gas Tracker badge. */
-  const gasState: 'live' | 'cached' | 'seed' = gasLive
-    ? 'live'
-    : gasCached
-      ? 'cached'
-      : 'seed';
+  /** Gas freshness, aligned with the Gas Tracker badge. */
+  const gasState: 'live' | 'cached' =
+    gasLive && !gasCached ? 'live' : 'cached';
 
   /** Local gas threshold alert — watches the live ETH gas feed. */
   const gasAlert = useGasAlert(

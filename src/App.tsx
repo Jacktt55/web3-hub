@@ -34,7 +34,7 @@ import TxPreviewModal from './components/layout/TxPreviewModal';
 import WalletModal from './components/layout/WalletModal';
 import CommandPalette from './components/layout/CommandPalette';
 import SettingsDrawer from './components/layout/SettingsDrawer';
-import DemoEmptyState from './components/layout/DemoEmptyState';
+import PublicWalletEmptyState from './components/layout/PublicWalletEmptyState';
 import Badge from './components/ui/Badge';
 import SkeletonRow from './components/ui/SkeletonRow';
 import Tooltip from './components/ui/Tooltip';
@@ -49,14 +49,17 @@ import ExportReportModal from './components/ExportReportModal';
 import type { ShareCardAllocation } from './lib/shareCard';
 import NftGrid, { NftGridSkeleton } from './features/nft/NftGrid';
 import NftLookup from './features/nft/NftLookup';
-import MintPassCard from './features/nft/MintPassCard';
 import ContractScanner from './features/security/ContractScanner';
 import ApprovalList from './features/security/ApprovalList';
 import CalldataDecoder from './components/CalldataDecoder';
 import ActivityLog from './features/activity/ActivityLog';
 import { useLiveData } from './hooks/useLiveData';
 import { useAggregatedData } from './hooks/useAggregatedData';
-import { CHAINS, DEMO_NFTS, MINT_PASSES, bestVerifiedApy, chainInfo } from './data';
+import {
+  useWalletActivity,
+  useWalletNfts,
+} from './hooks/useOnChainHistory';
+import { CHAINS, bestVerifiedApy, chainInfo } from './data';
 import { tokenColor } from './lib/tokenColors';
 import {
   formatPct,
@@ -67,7 +70,7 @@ import {
 } from './lib/format';
 import { useSettings } from './lib/settings';
 import { findWatch, prepareRevokeTx } from './lib/live';
-import { DEMO_ADDRESS } from './lib/demo';
+import { PUBLIC_WALLET_ADDRESS } from './lib/publicWallet';
 import { usePrivacy } from './lib/privacy';
 import {
   resolveActiveWallets,
@@ -76,13 +79,11 @@ import {
 import { CHAIN_ID_NUMBERS } from './lib/rpc';
 import { chainIdToName } from './lib/wagmi';
 import type { TxSendState } from './components/layout/TxPreviewModal';
-import { generativeArt } from './lib/generativeArt';
 import type {
   Address,
   AlchemyTokenBalance,
   ChainId,
-  DemoNft,
-  MintPass,
+  LiveNft,
   PreparedTx,
   TokenApproval,
   View,
@@ -159,7 +160,7 @@ function KpiCard({
 type DrawerState =
   | { kind: 'token'; row: PortfolioRow }
   | { kind: 'pool'; pool: YieldPool }
-  | { kind: 'nft'; nft: DemoNft }
+  | { kind: 'nft'; nft: LiveNft }
   | null;
 
 export default function App() {
@@ -192,9 +193,6 @@ export default function App() {
     useSettings();
   const [cryptoTab, setCryptoTab] = useState<'portfolio' | 'yields'>(
     'portfolio',
-  );
-  const [nftTab, setNftTab] = useState<'collection' | 'mint'>(
-    'collection',
   );
   const [securityTab, setSecurityTab] = useState<
     'scan' | 'allowances' | 'decoder'
@@ -277,6 +275,22 @@ export default function App() {
     chainId: wagmiChainId,
     refreshIntervalSec: settings.refreshInterval,
   });
+
+  /**
+   * Live on-chain history (Blockscout) — fetched lazily, only while
+   * a surface that shows it is open, so explorer rate limits are
+   * never burned in the background. Activity feeds the Activity
+   * Log, the token drawer's recent activity, and the export report.
+   */
+  const walletActivity = useWalletActivity(
+    activeWallets,
+    view === 'activity' || exportReportOpen || drawer?.kind === 'token',
+  );
+  const walletNfts = useWalletNfts(
+    activeWallets,
+    isAggregated,
+    view === 'nft',
+  );
   const lastConnectedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -294,7 +308,7 @@ export default function App() {
    * Real revoke send (wagmi/viem writeContract). The visitor already
    * saw the full preview in TxPreviewModal; their wallet still asks
    * for the final signature. Only runs when a real wallet is
-   * connected — demo mode stays preview-only.
+   * connected — read-only inspection stays preview-only.
    */
   const {
     writeContract,
@@ -759,9 +773,9 @@ export default function App() {
     showToast('Wallet disconnected.');
   }
 
-  /** One-click demo portfolio (vitalik.eth, public address). */
-  function handleTryDemo(): void {
-    handleApplyWallet(DEMO_ADDRESS);
+  /** One-click public-wallet inspection (vitalik.eth, live read-only). */
+  function handleInspectPublic(): void {
+    handleApplyWallet(PUBLIC_WALLET_ADDRESS);
   }
 
   /** Manual sync: spin the icon and re-run every live refresh. */
@@ -834,12 +848,6 @@ export default function App() {
     });
   }
 
-  function handleMintPreview(pass: MintPass): void {
-    showToast(
-      `“${pass.title}” is a demo pass — there is no live contract for this mint yet.`,
-    );
-  }
-
   function openTokenDrawer(row: PortfolioRow): void {
     setTokenSimAmount('1');
     setDrawer({ kind: 'token', row });
@@ -851,7 +859,7 @@ export default function App() {
     setDrawer({ kind: 'pool', pool });
   }
 
-  function openNftDrawer(nft: DemoNft): void {
+  function openNftDrawer(nft: LiveNft): void {
     setDrawer({ kind: 'nft', nft });
   }
 
@@ -968,8 +976,8 @@ export default function App() {
               {/* Ecosystem ticker — right below the Live status bar. */}
               <EcosystemTicker />
               {activeWallet === null && (
-                <DemoEmptyState
-                  onTryDemo={handleTryDemo}
+                <PublicWalletEmptyState
+                  onInspectPublic={handleInspectPublic}
                   onConnect={() => setWalletModalOpen(true)}
                 />
               )}
@@ -1362,7 +1370,7 @@ export default function App() {
                   risks={live.approvalRisks}
                   onSelect={openTokenDrawer}
                   onConnect={() => setWalletModalOpen(true)}
-                  onTryDemo={handleTryDemo}
+                  onInspectPublic={handleInspectPublic}
                 />
               ) : (
                 <YieldGrid
@@ -1383,118 +1391,71 @@ export default function App() {
 
           {view === 'nft' && (
             <div className="space-y-6">
-              <SegmentedControl
-                options={
-                  [
-                    { id: 'collection', label: 'My Collection' },
-                    { id: 'mint', label: 'Event & Utility Mint' },
-                  ] as const
-                }
-                value={nftTab}
-                onChange={setNftTab}
-                ariaLabel="NFT Hub"
-              />
-
-              {nftTab === 'collection' ? (
-                <>
-                  <section>
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-bold text-white">
-                        My Collection
-                      </h2>
-                      {live.alchemyNfts !== null ? (
-                        <Badge variant="green">
-                          Real NFTs · Alchemy (
-                          {chainIdToName(wagmiChainId) ?? 'Ethereum'})
-                        </Badge>
-                      ) : (
-                        <Badge variant="blue">
-                          Demo collection — not real NFTs
-                        </Badge>
-                      )}
-                    </div>
-                    {live.alchemyNftsLoading ? (
-                      <NftGridSkeleton />
-                    ) : live.alchemyNfts !== null ? (
-                      live.alchemyNfts.length === 0 ? (
-                        <div className="rounded-lg border border-line bg-surface p-6 text-center">
-                          <p className="text-sm font-semibold text-white">
-                            No NFTs in this wallet (
-                            {chainIdToName(wagmiChainId) ?? 'chain ini'}).
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            NFTs on other chains are not read from the active chain — switch networks in Connect Wallet.
-                          </p>
-                        </div>
-                      ) : (
-                        <NftGrid
-                          items={live.alchemyNfts.map((n) => ({
-                            id: `alchemy-${n.contractAddress.toLowerCase()}-${n.tokenId}`,
-                            title: n.title,
-                            collection: n.collection,
-                            floorEth: null,
-                            tokenId: n.tokenId,
-                            rarityRank: 0,
-                            rarityTotal: 0,
-                            traits: n.traits,
-                            source: 'alchemy' as const,
-                            artwork: n.imageUrl ?? undefined,
-                            // Aggregated mode only: the real NFT belongs
-                            // to the first (connected) wallet — badge it
-                            // so the grid never implies it is shared
-                            // across all watched wallets.
-                            ...(isAggregated && activeWallets[0]
-                              ? {
-                                  walletAddress: activeWallets[0].address,
-                                  walletLabel: activeWallets[0].label,
-                                }
-                              : {}),
-                          }))}
-                          onSelect={openNftDrawer}
-                          showWalletBadges={isAggregated}
-                        />
-                      )
-                    ) : (
-                      <NftGrid items={DEMO_NFTS} onSelect={openNftDrawer} />
-                    )}
-                    <p className="mt-3 text-xs text-muted">
-                      {live.alchemyNfts !== null
-                        ? 'Real NFTs from the connected wallet (Alchemy, active chain). Click a card for details.'
-                        : 'Demo collection — generative SVG artwork. Click a card for details.'}
+              <section>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-white">
+                    My Collection
+                  </h2>
+                  <Badge variant="green">Live Read-Only · Blockscout</Badge>
+                </div>
+                {activeWallet === null ? (
+                  <PublicWalletEmptyState
+                    onInspectPublic={handleInspectPublic}
+                    onConnect={() => setWalletModalOpen(true)}
+                    title="NFT Hub — connect or enter a wallet address"
+                  />
+                ) : walletNfts.loading && walletNfts.data === null ? (
+                  <NftGridSkeleton />
+                ) : walletNfts.data === null ||
+                  walletNfts.data.nfts.length === 0 ? (
+                  <div className="rounded-lg border border-line bg-surface p-6 text-center">
+                    <p className="text-sm font-semibold text-white">
+                      No NFTs found for this address.
                     </p>
-                  </section>
-                  <NftLookup />
-                </>
-              ) : (
-                <section>
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-bold text-white">
-                      Event &amp; Utility Mint
-                    </h2>
-                    <Badge variant="blue">
-                      Simulation — not a real mint
-                    </Badge>
+                    <p className="mt-1 text-xs text-muted">
+                      Read live from Ethereum, Base, Arbitrum, and Polygon
+                      explorers
+                      {isAggregated
+                        ? ' across all tracked wallets'
+                        : ''}
+                      .
+                    </p>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {MINT_PASSES.map((p) => (
-                      <MintPassCard
-                        key={p.id}
-                        pass={p}
-                        onPreview={handleMintPreview}
-                        onMinted={(pass) =>
-                          showToast(
-                            `Mint simulation succeeded — 1 “${pass.title}” minted (demo, not a real NFT).`,
-                            'success',
-                          )
-                        }
-                      />
+                ) : (
+                  <NftGrid
+                    items={walletNfts.data.nfts}
+                    onSelect={openNftDrawer}
+                    showWalletBadges={isAggregated}
+                  />
+                )}
+                {activeWallet !== null && walletNfts.data !== null && (
+                  <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted">
+                    <p>
+                      Real NFTs read live on-chain
+                      {walletNfts.data.totalFetched >
+                      walletNfts.data.nfts.length
+                        ? ` — showing ${walletNfts.data.nfts.length} of ${walletNfts.data.totalFetched} fetched`
+                        : ''}
+                      . Click a card for contract, token ID, and traits.
+                    </p>
+                    {walletNfts.data.errors.map((e) => (
+                      <p key={e.chain}>
+                        {chainInfo(e.chain).name} NFTs could not be loaded
+                        right now ({e.message}) — other chains are
+                        unaffected.
+                      </p>
+                    ))}
+                    {walletNfts.data.unavailable.map((chain) => (
+                      <p key={chain}>
+                        {chainInfo(chain).name} has no free public NFT API,
+                        so {chainInfo(chain).name} NFTs are not listed
+                        here — check the explorer for the full collection.
+                      </p>
                     ))}
                   </div>
-                  <p className="mt-3 text-xs text-muted">
-                    Simulation — no contract, no transaction.
-                  </p>
-                </section>
-              )}
+                )}
+              </section>
+              <NftLookup />
             </div>
           )}
 
@@ -1528,8 +1489,8 @@ export default function App() {
                     onRevokeRequest={(a) => void handleRevokeRequest(a)}
                   />
                 ) : (
-                  <DemoEmptyState
-                    onTryDemo={handleTryDemo}
+                  <PublicWalletEmptyState
+                    onInspectPublic={handleInspectPublic}
                     onConnect={() => setWalletModalOpen(true)}
                     title="Approval Checker — explore without a wallet"
                   />
@@ -1541,7 +1502,21 @@ export default function App() {
 
           {view === 'activity' && (
             <div className="space-y-6">
-              <ActivityLog onExportReport={() => setExportReportOpen(true)} />
+              {activeWallet === null ? (
+                <PublicWalletEmptyState
+                  onInspectPublic={handleInspectPublic}
+                  onConnect={() => setWalletModalOpen(true)}
+                  title="Activity Log — connect or enter a wallet address"
+                />
+              ) : (
+                <>
+                  <ActivityLog
+                    activity={walletActivity.data}
+                    loading={walletActivity.loading}
+                    isAggregated={isAggregated}
+                    prices={live.prices}
+                    onExportReport={() => setExportReportOpen(true)}
+                  />
               <section className="bento-card rounded-xl border border-line bg-surface p-6">
               <h2 className="mb-1 text-base font-semibold text-white">
                 History in Explorer
@@ -1549,8 +1524,7 @@ export default function App() {
               <p className="mb-2 text-sm text-muted">
                 The full history of this address lives in each chain's explorer.
               </p>
-              {activeWallet ? (
-                isAggregated ? (
+              {isAggregated ? (
                   <div className="space-y-5">
                     {activeWallets.map((w) => (
                       <div key={w.address}>
@@ -1566,19 +1540,14 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <ul className="divide-y divide-line">
-                    {explorerLinksFor(activeWallet)}
-                  </ul>
-                )
               ) : (
-                <DemoEmptyState
-                  onTryDemo={handleTryDemo}
-                  onConnect={() => setWalletModalOpen(true)}
-                  title="History in Explorer — explore without a wallet"
-                />
+                <ul className="divide-y divide-line">
+                  {explorerLinksFor(activeWallet)}
+                </ul>
               )}
-            </section>
+              </section>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -1647,6 +1616,8 @@ export default function App() {
           label: e.label,
           address: e.address,
         }))}
+        activity={walletActivity.data?.txs ?? null}
+        activityLoading={walletActivity.loading}
         onNotify={(message, kind) => showToast(message, kind ?? 'info')}
       />
 
@@ -1678,9 +1649,7 @@ export default function App() {
             : drawer?.kind === 'pool'
               ? `${drawer.pool.protocol} — ${drawer.pool.pair}`
               : drawer?.kind === 'nft'
-                ? drawer.nft.source === 'alchemy'
-                  ? `${drawer.nft.title} (Real NFT)`
-                  : `${drawer.nft.title} (Demo)`
+                ? drawer.nft.title
                 : 'Detail'
         }
       >
@@ -1690,6 +1659,8 @@ export default function App() {
             row={drawer.row}
             allRows={portfolioRows}
             isAggregated={isAggregated}
+            activity={walletActivity.data?.txs ?? null}
+            activityLoading={walletActivity.loading}
             simAmount={tokenSimAmount}
             onSimAmountChange={setTokenSimAmount}
           />
@@ -1795,23 +1766,34 @@ export default function App() {
 
         {drawer?.kind === 'nft' && (
           <div className="space-y-4 text-sm">
-            <div className="aspect-square w-full overflow-hidden rounded-lg bg-surface-2">
-              <img
-                src={drawer.nft.artwork ?? generativeArt(drawer.nft.id)}
-                alt={drawer.nft.title}
-                className="aspect-square h-full w-full object-cover"
-              />
+            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-surface-2">
+              {drawer.nft.imageUrl ? (
+                <img
+                  src={drawer.nft.imageUrl}
+                  alt={drawer.nft.title}
+                  className="aspect-square h-full w-full object-cover"
+                />
+              ) : (
+                <span className="px-4 text-center text-xs text-muted">
+                  No artwork in this token’s metadata
+                </span>
+              )}
             </div>
             <p className="leading-relaxed text-slate-300">
-              {drawer.nft.source === 'alchemy'
-                ? 'Real NFT from the connected wallet, read via Alchemy. Floor price is not available from this API.'
-                : 'Demo item — generative SVG artwork, not a real NFT. Real NFTs can be checked via "Check NFT" in the My Collection tab.'}
+              Real NFT read live on-chain via Blockscout. Floor price is
+              not available from this API.
             </p>
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Collection</dt>
                 <dd className="font-medium text-white">
                   {drawer.nft.collection}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Chain</dt>
+                <dd className="font-medium text-white">
+                  {chainInfo(drawer.nft.chain).name}
                 </dd>
               </div>
               {isAggregated &&
@@ -1827,40 +1809,45 @@ export default function App() {
                 )}
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Token ID</dt>
-                <dd className="font-mono text-white">
+                <dd className="max-w-[60%] truncate font-mono text-white">
                   #{drawer.nft.tokenId}
                 </dd>
               </div>
-              {drawer.nft.rarityTotal > 0 && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Rarity Rank</dt>
-                  <dd className="font-mono tabular-nums text-white">
-                    #{drawer.nft.rarityRank} / {drawer.nft.rarityTotal}
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Token type</dt>
+                <dd className="font-mono text-white">
+                  {drawer.nft.tokenType}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted">Contract</dt>
+                <dd>
+                  <a
+                    href={`${chainInfo(drawer.nft.chain).explorer}/token/${drawer.nft.contractAddress}?a=${drawer.nft.tokenId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-accent hover:underline"
+                  >
+                    {shortenAddress(drawer.nft.contractAddress, 6)}
+                  </a>
+                </dd>
+              </div>
+              {drawer.nft.traits.length > 0 && (
+                <div>
+                  <dt className="mb-1.5 text-muted">Traits</dt>
+                  <dd className="space-y-1.5">
+                    {drawer.nft.traits.map((t) => (
+                      <p
+                        key={t.trait}
+                        className="flex justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
+                      >
+                        <span className="text-muted">{t.trait}</span>
+                        <span className="text-white">{t.value}</span>
+                      </p>
+                    ))}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Floor Price</dt>
-                <dd className="font-mono tabular-nums text-white">
-                  {drawer.nft.floorEth === null
-                    ? '—'
-                    : `${drawer.nft.floorEth} ETH`}
-                </dd>
-              </div>
-              <div>
-                <dt className="mb-1.5 text-muted">Traits</dt>
-                <dd className="space-y-1.5">
-                  {drawer.nft.traits.map((t) => (
-                    <p
-                      key={t.trait}
-                      className="flex justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2"
-                    >
-                      <span className="text-muted">{t.trait}</span>
-                      <span className="text-white">{t.value}</span>
-                    </p>
-                  ))}
-                </dd>
-              </div>
             </dl>
           </div>
         )}

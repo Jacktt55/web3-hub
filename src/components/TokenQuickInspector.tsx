@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { chainInfo } from '../data';
-import { formatPct, shortenAddress } from '../lib/format';
+import { formatDateTime, formatPct, shortenAddress } from '../lib/format';
 import { tokenColor } from '../lib/tokenColors';
 import { useSettings } from '../lib/settings';
 import { usePrivacy } from '../lib/privacy';
 import { coinKeyForToken, type ChartRange } from '../lib/tokenChart';
-import { DEMO_ACTIVITY } from '../data/activity';
 import type { PortfolioRow } from '../features/crypto/PortfolioTable';
-import type { ChainId } from '../types';
+import type { ChainId, LiveTx } from '../types';
 import Badge from './ui/Badge';
 import CopyAddressButton from './ui/CopyAddressButton';
 import TokenPriceChart from './TokenPriceChart';
@@ -20,14 +19,12 @@ interface TokenQuickInspectorProps {
   allRows: readonly PortfolioRow[];
   /** True when "All Tracked Wallets" mode is active. */
   isAggregated: boolean;
+  /** Live on-chain activity for the active wallet(s); null = not fetched yet. */
+  activity: readonly LiveTx[] | null;
+  activityLoading: boolean;
   /** Swap-simulation amount (owned by the parent, like the old drawer). */
   simAmount: string;
   onSimAmountChange: (value: string) => void;
-}
-
-/** Escape a token symbol for use in a word-boundary regex. */
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 interface ChainGroup {
@@ -43,13 +40,14 @@ interface ChainGroup {
  * price, an interactive DefiLlama price-history chart with pointer
  * scrubbing, per-chain allocation bars with expandable per-wallet
  * breakdowns, contract + explorer links, and a symbol-filtered
- * activity list. Activity rows are the app's labelled demo data —
- * they are never badged with a wallet.
+ * list of the wallet's real on-chain transactions.
  */
 export default function TokenQuickInspector({
   row,
   allRows,
   isAggregated,
+  activity,
+  activityLoading,
   simAmount,
   onSimAmountChange,
 }: TokenQuickInspectorProps) {
@@ -106,13 +104,23 @@ export default function TokenQuickInspector({
   const combinedValue = chainGroups.reduce((s, g) => s + g.value, 0);
   const chain = chainInfo(row.chain);
 
-  /** Demo activity mentioning this token — symbol only, no wallet attribution. */
+  /**
+   * Real transactions touching this token: token-transfer symbol
+   * match, or native-value transfers on the token's own chain for
+   * native assets. No match = honest empty state, never invented rows.
+   */
   const tokenActivity = useMemo(() => {
-    const re = new RegExp(`\\b${escapeRegExp(row.symbol)}\\b`, 'i');
-    return DEMO_ACTIVITY.filter(
-      (a) => re.test(a.summary) || re.test(a.value),
-    ).slice(0, 5);
-  }, [row.symbol]);
+    if (!activity) return [];
+    return activity
+      .filter(
+        (tx) =>
+          tx.tokenSymbols.some(
+            (s) => s.toUpperCase() === row.symbol.toUpperCase(),
+          ) ||
+          (row.isNative && tx.chain === row.chain && tx.valueWei > 0n),
+      )
+      .slice(0, 5);
+  }, [activity, row.symbol, row.isNative, row.chain]);
 
   return (
     <div className="space-y-6 text-sm">
@@ -374,51 +382,65 @@ export default function TokenQuickInspector({
         </ul>
       </section>
 
-      {/* ---- Recent activity (demo data, filtered by symbol) ---- */}
+      {/* ---- Recent activity (real on-chain transactions) ---- */}
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
             Recent activity
           </h3>
-          <span className="text-xs text-muted">Demo data</span>
+          <span className="text-xs text-muted">Live · Blockscout</span>
         </div>
-        {tokenActivity.length === 0 ? (
+        {activityLoading && activity === null ? (
           <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">
-            No recent activity for {row.symbol} in the demo log.
+            Loading on-chain activity…
+          </p>
+        ) : tokenActivity.length === 0 ? (
+          <p className="rounded-lg border border-line bg-bg px-3 py-3 text-xs text-muted">
+            No recent {row.symbol} transactions found for this wallet on
+            the readable chains.
           </p>
         ) : (
           <ul className="space-y-1.5">
-            {tokenActivity.map((a) => (
-              <li
-                key={a.hash}
-                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-xs font-medium text-white">
-                    {a.summary}
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-muted">
-                    {a.time}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-xs tabular-nums text-white">
-                    {a.value}
+            {tokenActivity.map((tx) => {
+              const txChain = chainInfo(tx.chain);
+              return (
+                <li
+                  key={`${tx.chain}:${tx.hash}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2.5"
+                >
+                  <span className="min-w-0">
+                    <a
+                      href={`${txChain.explorer}/tx/${tx.hash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate text-xs font-medium text-white hover:underline"
+                    >
+                      {tx.kind === 'contract'
+                        ? 'Contract Call'
+                        : tx.kind[0].toUpperCase() + tx.kind.slice(1)}
+                      {tx.method && tx.kind !== 'transfer'
+                        ? ` · ${tx.method}`
+                        : ''}
+                    </a>
+                    <span className="mt-0.5 block text-[11px] text-muted">
+                      {txChain.name} · {formatDateTime(tx.timestampIso)}
+                      {isAggregated ? ` · ${tx.walletLabel}` : ''}
+                    </span>
                   </span>
                   <Badge
                     variant={
-                      a.status === 'success'
+                      tx.status === 'success'
                         ? 'green'
-                        : a.status === 'pending'
+                        : tx.status === 'pending'
                           ? 'amber'
                           : 'red'
                     }
                   >
-                    {a.status}
+                    {tx.status}
                   </Badge>
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

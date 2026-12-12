@@ -200,7 +200,9 @@ export default function ContractScanner() {
             <Badge variant={result.verified ? 'green' : 'amber'}>
               {result.verified
                 ? 'Source verified · Sourcify'
-                : 'Source not verified'}
+                : result.verificationUnknown
+                  ? 'Verification unknown · Sourcify unreachable'
+                  : 'Source not verified'}
             </Badge>
           </div>
 
@@ -304,9 +306,17 @@ export default function ContractScanner() {
               value={
                 result.verified
                   ? 'Verified'
-                  : 'Not verified'
+                  : result.verificationUnknown
+                    ? 'Unknown'
+                    : 'Not verified'
               }
-              tone={result.verified ? 'green' : 'red'}
+              tone={
+                result.verified
+                  ? 'green'
+                  : result.verificationUnknown
+                    ? 'amber'
+                    : 'red'
+              }
               hint="Source verification on Sourcify v2."
             />
           </div>

@@ -160,7 +160,7 @@ export function drawShareCard(
     ctx.fillStyle = FAINT;
     ctx.font = '500 20px Inter, sans-serif';
     ctx.fillText('No holdings yet — connect a wallet', leftX, 240);
-    ctx.fillText('or try the demo portfolio.', leftX, 272);
+    ctx.fillText('or inspect a public wallet.', leftX, 272);
   } else {
     let y = 196;
     for (const a of data.allocation.slice(0, 5)) {
