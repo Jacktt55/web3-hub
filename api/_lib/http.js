@@ -4,7 +4,11 @@
  * Never imported by the browser bundle.
  */
 
-export const CACHE_CONTROL = 's-maxage=60, stale-while-revalidate=300';
+// `public` is required for Vercel's CDN to actually cache the
+// function response (verified live: without it X-Vercel-Cache
+// stays MISS); s-maxage/SWR values are the spec's.
+export const CACHE_CONTROL =
+  'public, s-maxage=60, stale-while-revalidate=300';
 export const NO_STORE = 'no-store';
 
 /** Fetch with a strict AbortController timeout. Throws on failure. */
