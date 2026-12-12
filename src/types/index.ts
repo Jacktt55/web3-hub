@@ -102,6 +102,47 @@ export type LiveTxKind =
   | 'contract';
 
 /**
+ * One real token movement inside a transaction, read live from the
+ * chain's Blockscout token-transfers endpoint.
+ */
+export interface LiveTokenTransfer {
+  /** Token contract address. */
+  contractAddress: string;
+  /** Token symbol as reported by the explorer (null if unknown). */
+  symbol: string | null;
+  /** Token name as reported by the explorer (null if unknown). */
+  name: string | null;
+  /** ERC-20 / ERC-721 / ERC-1155 as reported (null if unknown). */
+  tokenType: string | null;
+  /** Token decimals for fungible amounts (null if unknown). */
+  decimals: number | null;
+  /** Raw amount in token base units (1 for a single NFT). */
+  amountRaw: bigint;
+  /** NFT token id when the transfer is non-fungible. */
+  tokenId: string | null;
+  /** Direction relative to the watched wallet. */
+  direction: 'in' | 'out' | 'self';
+}
+
+/**
+ * Approval details for approve/revoke transactions, decoded from
+ * the transaction input plus the token contract's own metadata.
+ * Symbol/decimals stay null when the explorer cannot resolve the
+ * token — never guessed.
+ */
+export interface LiveApproval {
+  /** Token contract the approval targets (the tx `to`). */
+  contractAddress: string;
+  symbol: string | null;
+  decimals: number | null;
+  /**
+   * Raw allowance from the decoded input; null for
+   * setApprovalForAll (blanket approval, no amount).
+   */
+  amountRaw: bigint | null;
+}
+
+/**
  * One real on-chain transaction for a watched address, read live
  * from the chain's Blockscout instance.
  */
@@ -123,6 +164,10 @@ export interface LiveTx {
   status: 'success' | 'failed' | 'pending';
   /** Token symbols seen in the tx's token transfers (may be empty). */
   tokenSymbols: string[];
+  /** Real token movements inside this tx (may be empty). */
+  tokenTransfers: LiveTokenTransfer[];
+  /** Approval details for approve/revoke kinds, else null. */
+  approval: LiveApproval | null;
   /** Owning watched wallet (always set; badged in aggregated mode). */
   walletAddress: Address;
   walletLabel: string;

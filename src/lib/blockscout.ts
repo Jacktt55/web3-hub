@@ -1,4 +1,12 @@
-import type { Address, ChainId, LiveNft, LiveTx, LiveTxKind } from '../types';
+import type {
+  Address,
+  ChainId,
+  LiveApproval,
+  LiveNft,
+  LiveTokenTransfer,
+  LiveTx,
+  LiveTxKind,
+} from '../types';
 
 /**
  * Live on-chain history via free public Blockscout v2 APIs.
@@ -18,6 +26,14 @@ import type { Address, ChainId, LiveNft, LiveTx, LiveTxKind } from '../types';
  *
  * Rate-limit manners: one request per chain per address set, a
  * 60s in-memory cache, in-flight dedupe, no polling loops.
+ *
+ * Token amounts (verified 2026-12-12): the /transactions items do
+ * NOT embed token_transfers, so ERC-20 movements come from the
+ * separate /addresses/{address}/token-transfers endpoint (items
+ * carry transaction_hash, total {decimals, value}, token {symbol,
+ * decimals, type, address_hash}, from/to) and are merged onto
+ * transactions by hash. Approval token metadata comes from
+ * /tokens/{contract} (symbol + decimals).
  */
 
 /** Chains with a public Blockscout instance; null = none exists. */
@@ -162,6 +178,23 @@ interface RawTx {
   decoded_input?: { parameters?: unknown } | null;
 }
 
+interface RawTokenTransfer {
+  transaction_hash?: unknown;
+  timestamp?: unknown;
+  type?: unknown;
+  token_id?: unknown;
+  total?: { decimals?: unknown; value?: unknown; token_id?: unknown } | null;
+  token?: {
+    address_hash?: unknown;
+    name?: unknown;
+    symbol?: unknown;
+    decimals?: unknown;
+    type?: unknown;
+  } | null;
+  from?: { hash?: unknown };
+  to?: { hash?: unknown } | null;
+}
+
 interface RawNft {
   id?: unknown;
   image_url?: unknown;
@@ -220,18 +253,31 @@ async function cachedJson(url: string): Promise<unknown> {
 
 /* --------------------------- transactions -------------------------- */
 
+function parseBigInt(v: unknown): bigint | null {
+  if (typeof v === 'bigint') return v;
+  if (typeof v === 'number' && Number.isFinite(v)) return BigInt(Math.trunc(v));
+  if (typeof v !== 'string' || v.trim() === '') return null;
+  try {
+    return BigInt(v.trim());
+  } catch {
+    return null;
+  }
+}
+
+function parseDecimals(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 36
+    ? n
+    : null;
+}
+
 function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
   const hash = asString(raw.hash);
   const timestampIso = asString(raw.timestamp);
   const from = asString(raw.from?.hash);
   if (!hash || !timestampIso || !from) return null;
   const to = asString(raw.to?.hash);
-  let valueWei = 0n;
-  try {
-    valueWei = BigInt(asString(raw.value) ?? '0');
-  } catch {
-    valueWei = 0n;
-  }
+  const valueWei = parseBigInt(raw.value) ?? 0n;
   const method = asString(raw.method);
   const statusRaw = asString(raw.status) ?? asString(raw.result);
   const status: LiveTx['status'] =
@@ -247,16 +293,34 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
       : from.toLowerCase() === me
         ? 'out'
         : 'in';
-  const tokenSymbols: string[] = [];
-  if (Array.isArray(raw.token_transfers)) {
-    for (const t of raw.token_transfers) {
-      const symbol = asString(
-        (t as { token?: { symbol?: unknown } })?.token?.symbol,
-      );
-      if (symbol && !tokenSymbols.includes(symbol)) {
-        tokenSymbols.push(symbol);
-      }
-    }
+  const decodedParams = Array.isArray(raw.decoded_input?.parameters)
+    ? (raw.decoded_input.parameters as DecodedParam[])
+    : null;
+  const kind = classifyTxKind(
+    method,
+    valueWei,
+    to,
+    decodedParams,
+    Array.isArray(raw.transaction_types)
+      ? raw.transaction_types.filter(
+          (t): t is string => typeof t === 'string',
+        )
+      : null,
+  );
+  // Approval details: allowance from the decoded input, token
+  // contract = tx `to`. Symbol/decimals are resolved afterwards
+  // from the token contract's own metadata (never guessed).
+  let approval: LiveApproval | null = null;
+  if ((kind === 'approve' || kind === 'revoke') && to) {
+    const amount = parseBigInt(
+      paramValue(decodedParams, ['amount', 'value', '_value']),
+    );
+    approval = {
+      contractAddress: to,
+      symbol: null,
+      decimals: null,
+      amountRaw: amount,
+    };
   }
   return {
     hash,
@@ -265,26 +329,147 @@ function mapTx(raw: RawTx, chain: ChainId, wallet: WalletRef): LiveTx | null {
     from,
     to,
     direction,
-    kind: classifyTxKind(
-      method,
-      valueWei,
-      to,
-      Array.isArray(raw.decoded_input?.parameters)
-        ? (raw.decoded_input.parameters as DecodedParam[])
-        : null,
-      Array.isArray(raw.transaction_types)
-        ? raw.transaction_types.filter(
-            (t): t is string => typeof t === 'string',
-          )
-        : null,
-    ),
+    kind,
     method,
     valueWei,
     status,
-    tokenSymbols,
+    tokenSymbols: [],
+    tokenTransfers: [],
+    approval,
     walletAddress: wallet.address,
     walletLabel: wallet.label,
   };
+}
+
+function mapTokenTransfer(
+  raw: RawTokenTransfer,
+  wallet: WalletRef,
+): { hash: string; transfer: LiveTokenTransfer } | null {
+  const hash = asString(raw.transaction_hash);
+  const contractAddress = asString(raw.token?.address_hash);
+  const from = asString(raw.from?.hash);
+  if (!hash || !contractAddress || !from) return null;
+  const to = asString(raw.to?.hash);
+  const me = wallet.address.toLowerCase();
+  const direction: LiveTokenTransfer['direction'] =
+    from.toLowerCase() === me && to?.toLowerCase() === me
+      ? 'self'
+      : from.toLowerCase() === me
+        ? 'out'
+        : to?.toLowerCase() === me
+          ? 'in'
+          : // Transfer between third parties inside a tx the wallet
+            // initiated (e.g. swap routing): direction is relative
+            // to the wallet only when it is a party; otherwise the
+            // leg is still shown, signed by tx direction upstream.
+            'self';
+  const tokenType = asString(raw.token?.type);
+  const isNft = tokenType === 'ERC-721' || tokenType === 'ERC-1155';
+  return {
+    hash: hash.toLowerCase(),
+    transfer: {
+      contractAddress,
+      symbol: asString(raw.token?.symbol),
+      name: asString(raw.token?.name),
+      tokenType,
+      decimals: parseDecimals(raw.total?.decimals ?? raw.token?.decimals),
+      amountRaw: parseBigInt(raw.total?.value) ?? (isNft ? 1n : 0n),
+      tokenId: isNft
+        ? (asString(raw.token_id) ?? asString(raw.total?.token_id))
+        : null,
+      direction,
+    },
+  };
+}
+
+interface TokenTransferPage {
+  items: RawTokenTransfer[];
+  next: { index: number; blockNumber: number } | null;
+  oldestIso: string | null;
+}
+
+async function fetchTokenTransferPage(
+  host: string,
+  wallet: WalletRef,
+  next: { index: number; blockNumber: number } | null,
+): Promise<TokenTransferPage> {
+  const query = next
+    ? `?index=${next.index}&block_number=${next.blockNumber}`
+    : '';
+  const json = (await cachedJson(
+    `https://${host}/api/v2/addresses/${wallet.address}/token-transfers${query}`,
+  )) as {
+    items?: RawTokenTransfer[];
+    next_page_params?: { index?: unknown; block_number?: unknown } | null;
+  };
+  const items = json.items ?? [];
+  const np = json.next_page_params;
+  const nextParams =
+    np && typeof np.index === 'number' && typeof np.block_number === 'number'
+      ? { index: np.index, blockNumber: np.block_number }
+      : null;
+  const oldestIso =
+    items.length > 0 ? asString(items[items.length - 1].timestamp) : null;
+  return { items, next: nextParams, oldestIso };
+}
+
+/**
+ * Token movements for one wallet on one chain, keyed by tx hash.
+ * Pages (≤3) until the fetched range covers the transaction
+ * page's oldest timestamp, so older Activity rows still get their
+ * token amounts. Enrichment only: a failure here returns what was
+ * gathered (possibly empty) and never blanks the transaction list.
+ */
+async function fetchTokenTransfersByHash(
+  host: string,
+  wallet: WalletRef,
+  oldestTxIso: string | null,
+): Promise<Map<string, LiveTokenTransfer[]>> {
+  const byHash = new Map<string, LiveTokenTransfer[]>();
+  let next: { index: number; blockNumber: number } | null = null;
+  for (let page = 0; page < 3; page++) {
+    let result: TokenTransferPage;
+    try {
+      result = await fetchTokenTransferPage(host, wallet, next);
+    } catch {
+      break;
+    }
+    for (const raw of result.items) {
+      const mapped = mapTokenTransfer(raw, wallet);
+      if (!mapped) continue;
+      const list = byHash.get(mapped.hash) ?? [];
+      list.push(mapped.transfer);
+      byHash.set(mapped.hash, list);
+    }
+    next = result.next;
+    if (!next) break;
+    if (
+      oldestTxIso &&
+      result.oldestIso &&
+      result.oldestIso <= oldestTxIso
+    ) {
+      break;
+    }
+  }
+  return byHash;
+}
+
+/** Symbol + decimals for one token contract, or nulls if unknown. */
+async function fetchTokenInfo(
+  host: string,
+  contractAddress: string,
+): Promise<{ symbol: string | null; decimals: number | null }> {
+  try {
+    const json = (await cachedJson(
+      `https://${host}/api/v2/tokens/${contractAddress}`,
+    )) as { symbol?: unknown; decimals?: unknown };
+    return {
+      symbol: asString(json.symbol),
+      decimals: parseDecimals(json.decimals),
+    };
+  } catch {
+    return { symbol: null, decimals: null };
+  }
 }
 
 /** Latest transactions for one wallet on one chain (one API page). */
@@ -297,9 +482,63 @@ export async function fetchChainTxs(
   const json = (await cachedJson(
     `https://${host}/api/v2/addresses/${wallet.address}/transactions`,
   )) as { items?: RawTx[] };
-  return (json.items ?? [])
+  const txs = (json.items ?? [])
     .map((raw) => mapTx(raw, chain, wallet))
     .filter((t): t is LiveTx => t !== null);
+
+  // Enrich with real token movements, merged by tx hash.
+  const oldestTxIso =
+    txs.length > 0 ? txs[txs.length - 1].timestampIso : null;
+  const transfersByHash = await fetchTokenTransfersByHash(
+    host,
+    wallet,
+    oldestTxIso,
+  );
+  for (const tx of txs) {
+    tx.tokenTransfers = transfersByHash.get(tx.hash.toLowerCase()) ?? [];
+  }
+
+  // Resolve approval token metadata (distinct contracts, capped).
+  const approvalContracts = [
+    ...new Set(
+      txs
+        .map((t) => t.approval?.contractAddress.toLowerCase())
+        .filter((c): c is string => typeof c === 'string'),
+    ),
+  ].slice(0, 12);
+  if (approvalContracts.length > 0) {
+    const infos = await Promise.allSettled(
+      approvalContracts.map((c) => fetchTokenInfo(host, c)),
+    );
+    const infoByContract = new Map<string, { symbol: string | null; decimals: number | null }>();
+    infos.forEach((result, i) => {
+      if (result.status === 'fulfilled') {
+        infoByContract.set(approvalContracts[i], result.value);
+      }
+    });
+    for (const tx of txs) {
+      if (!tx.approval) continue;
+      const info = infoByContract.get(
+        tx.approval.contractAddress.toLowerCase(),
+      );
+      if (info) {
+        tx.approval.symbol = info.symbol;
+        tx.approval.decimals = info.decimals;
+      }
+    }
+  }
+
+  for (const tx of txs) {
+    const symbols: string[] = [];
+    for (const t of tx.tokenTransfers) {
+      if (t.symbol && !symbols.includes(t.symbol)) symbols.push(t.symbol);
+    }
+    if (tx.approval?.symbol && !symbols.includes(tx.approval.symbol)) {
+      symbols.push(tx.approval.symbol);
+    }
+    tx.tokenSymbols = symbols;
+  }
+  return txs;
 }
 
 export interface ActivityResult {

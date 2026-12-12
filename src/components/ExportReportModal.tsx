@@ -9,7 +9,8 @@ import {
   X,
 } from 'lucide-react';
 import { chainInfo } from '../data';
-import { convertUsd, formatUnits } from '../lib/format';
+import { buildActivityExportAmount } from '../lib/activityValue';
+import { convertUsd } from '../lib/format';
 import { usePrivacy } from '../lib/privacy';
 import { useSettings } from '../lib/settings';
 import {
@@ -49,24 +50,20 @@ const KIND_LABEL: Record<LiveTx['kind'], string> = {
 };
 
 /**
- * Shape one real on-chain transaction for export. Values are the
- * native amount (plus token symbols seen in its transfers); the
- * fiat value column stays empty rather than inventing a historical
- * price the app does not have.
+ * Shape one real on-chain transaction for export. Amounts are the
+ * real token/native movements; the fiat value column stays empty
+ * rather than inventing a historical price the app does not have.
  */
 function shapeLiveActivity(tx: LiveTx): ExportActivityInput {
   const chain = chainInfo(tx.chain);
-  const nativeAmount =
-    tx.valueWei > 0n
-      ? `${formatUnits(tx.valueWei, 18)} ${chain.nativeSymbol}`
-      : '';
+  const { asset, amount } = buildActivityExportAmount(tx, chain.nativeSymbol);
   return {
     timestampIso: tx.timestampIso,
     walletLabel: tx.walletLabel,
     chain: chain.name,
     type: KIND_LABEL[tx.kind],
-    asset: tx.tokenSymbols.join(', ') || chain.nativeSymbol,
-    amount: nativeAmount,
+    asset,
+    amount,
     value: '',
     status:
       tx.status === 'success'

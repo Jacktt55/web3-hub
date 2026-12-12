@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { chainInfo } from '../../data';
 import type { ActivityResult } from '../../lib/blockscout';
-import { formatDateTime, formatUnits, shortenAddress, timeAgo } from '../../lib/format';
+import { buildActivityValue } from '../../lib/activityValue';
+import { formatDateTime, shortenAddress, timeAgo } from '../../lib/format';
 import { usePrivacy } from '../../lib/privacy';
 import { useSettings } from '../../lib/settings';
 import type { LiveTx, LiveTxKind } from '../../types';
@@ -78,17 +79,12 @@ export default function ActivityLog({
     filter === 'all' ? txs : txs.filter((t) => t.kind === filter);
 
   function valueLine(tx: LiveTx): string {
-    if (tx.valueWei === 0n) return '—';
-    const symbol = chainInfo(tx.chain).nativeSymbol;
-    const amount = Number(formatUnits(tx.valueWei, 18));
-    const sign = tx.direction === 'in' ? '+' : tx.direction === 'out' ? '−' : '';
-    const native = `${sign}${amount.toLocaleString('en-US', {
-      maximumFractionDigits: 6,
-    })} ${symbol}`;
-    const price = prices?.[symbol];
-    return price !== undefined
-      ? `${native} · ${formatMoney(amount * price)}`
-      : native;
+    return buildActivityValue(
+      tx,
+      chainInfo(tx.chain).nativeSymbol,
+      prices,
+      formatMoney,
+    );
   }
 
   return (
@@ -150,9 +146,6 @@ export default function ActivityLog({
                     {KIND_LABEL[tx.kind]}
                     {tx.method && tx.kind !== 'transfer'
                       ? ` · ${tx.method}`
-                      : ''}
-                    {tx.tokenSymbols.length > 0
-                      ? ` · ${tx.tokenSymbols.join(', ')}`
                       : ''}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 font-mono text-xs text-muted">

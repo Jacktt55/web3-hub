@@ -189,3 +189,50 @@ export function timeAgo(iso: string): string {
   if (days < 30) return `${days}d ago`;
   return formatDateTime(iso);
 }
+
+/**
+ * Human token amount from raw base units, with sensible precision:
+ * grouped thousands, at most 2 decimals for large amounts, up to 6
+ * for sub-unit amounts, and "<0.000001" for positive dust instead
+ * of a misleading "0". Returns null when decimals are unknown —
+ * a raw base-unit integer would misrepresent the amount.
+ */
+export function formatTokenAmount(
+  amountRaw: bigint,
+  decimals: number | null,
+): string | null {
+  if (decimals === null || decimals < 0 || decimals > 36) return null;
+  if (amountRaw === 0n) return '0';
+  const negative = amountRaw < 0n;
+  const abs = negative ? -amountRaw : amountRaw;
+  const divisor = 10n ** BigInt(decimals);
+  const whole = abs / divisor;
+  const frac = abs % divisor;
+  const fracStr = frac.toString().padStart(decimals, '0');
+  const wholeNum = Number(whole);
+  let text: string;
+  if (whole >= 1000n) {
+    const grouped = wholeNum.toLocaleString('en-US', {
+      maximumFractionDigits: 0,
+    });
+    const cents = fracStr.slice(0, 2).replace(/0+$/, '');
+    text = cents === '' ? grouped : `${grouped}.${cents}`;
+  } else if (whole >= 1n) {
+    const trimmed = fracStr.slice(0, 4).replace(/0+$/, '');
+    text = trimmed === '' ? whole.toString() : `${whole}.${trimmed}`;
+  } else {
+    const trimmed = fracStr.slice(0, 6).replace(/0+$/, '');
+    text = trimmed === '' ? '<0.000001' : `0.${trimmed}`;
+  }
+  return negative ? `-${text}` : text;
+}
+
+/** Numeric token amount for fiat conversion; null if decimals unknown. */
+export function tokenAmountNumber(
+  amountRaw: bigint,
+  decimals: number | null,
+): number | null {
+  if (decimals === null || decimals < 0 || decimals > 36) return null;
+  const n = Number(amountRaw) / 10 ** decimals;
+  return Number.isFinite(n) ? n : null;
+}
