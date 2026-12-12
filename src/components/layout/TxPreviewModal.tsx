@@ -71,9 +71,9 @@ export default function TxPreviewModal({
       <button
         aria-label={t('layout.txPreview.closePreview')}
         onClick={onClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-base font-bold text-white">{tx.title}</h2>
           <button

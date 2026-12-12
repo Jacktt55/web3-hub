@@ -212,9 +212,9 @@ export default function CommandPalette({
       <button
         aria-label={t('common.close')}
         onClick={onClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
-      <div className="relative w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-xl border border-line bg-[#111114] shadow-2xl shadow-black/60">
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted" />
           <input

@@ -252,7 +252,7 @@ export const id: Record<keyof typeof en, string> = {
   'app.exportFlexCard': 'Ekspor Flex Card',
 
   // Overview hero
-  'app.overview.totalNetWorth': 'Total Net Worth',
+  'app.overview.totalNetWorth': 'Total Kekayaan Bersih',
   'app.overview.enterWalletValue': 'Masukkan wallet untuk melihat nilainya',
   'app.overview.combinedCounts':
     'Gabungan {wallets} wallet · {assets} aset · {chains} chain',

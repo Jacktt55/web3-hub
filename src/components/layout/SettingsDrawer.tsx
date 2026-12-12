@@ -474,6 +474,7 @@ export default function SettingsDrawer({
                   )
                 }
                 ariaLabel={t('layout.settings.dustAria')}
+                layout="grid2"
               />
             </div>
             <p className="mt-1.5 text-xs text-muted">

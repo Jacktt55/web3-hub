@@ -41,10 +41,10 @@ export default function DetailDrawer({
       <button
         aria-label={t('layout.drawer.closePanel')}
         onClick={onClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
       <div
-        className={`anim-slide-in absolute inset-y-0 right-0 flex w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} flex-col border-l border-line bg-surface-solid shadow-2xl shadow-black/60`}
+        className={`anim-slide-in absolute inset-y-0 right-0 flex w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} flex-col border-l border-line bg-[#111114] shadow-2xl shadow-black/60`}
       >
         <div className="flex h-16 flex-none items-center justify-between border-b border-line px-5">
           <h2 className="truncate text-base font-bold text-white">{title}</h2>
