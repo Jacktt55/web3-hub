@@ -7,6 +7,10 @@ import { shortenAddress } from '../../lib/format';
 import { SCANNABLE_CHAINS, type ScanRequest } from '../../lib/scanContract';
 import type { ChainId } from '../../types';
 import Badge from '../../components/ui/Badge';
+import {
+  AddressLabelBadge,
+  AddressLabelButton,
+} from '../../components/ui/AddressLabel';
 import SkeletonCard from '../../components/ui/SkeletonCard';
 
 const SAMPLES: { label: string; chain: ChainId; address: string }[] = [
@@ -234,9 +238,13 @@ export default function ContractScanner({
       {result && (
         <div className="mt-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-sm font-semibold break-all text-white">
-              {result.address}
-            </p>
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <p className="font-mono text-sm font-semibold break-all text-white">
+                {result.address}
+              </p>
+              <AddressLabelBadge address={result.address} />
+              <AddressLabelButton address={result.address} />
+            </span>
             <Badge variant={result.verified ? 'green' : 'amber'}>
               {result.verified
                 ? 'Source verified · Sourcify'

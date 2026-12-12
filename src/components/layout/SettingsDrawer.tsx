@@ -21,6 +21,12 @@ import {
 } from '../../lib/settings';
 import type { UseWatchlist, WatchlistEntry } from '../../lib/watchlist';
 import { resolveAddressInput } from '../../lib/ens';
+import {
+  ADDRESS_LABEL_BADGE_VARIANT,
+  deleteAddressLabel,
+  useAddressLabels,
+} from '../../lib/addressLabels';
+import Badge from '../ui/Badge';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -52,6 +58,55 @@ function Section({
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
     <p className="text-xs font-semibold text-slate-300">{children}</p>
+  );
+}
+
+/** Address book list: every saved contract label + one-click delete. */
+function SavedContractLabels() {
+  const labels = useAddressLabels();
+  const entries = Object.entries(labels).sort((a, b) =>
+    a[1].label.localeCompare(b[1].label),
+  );
+
+  if (entries.length === 0) {
+    return (
+      <p className="rounded-lg border border-line bg-bg px-3 py-2.5 text-xs text-muted">
+        No saved labels yet — use the Label button next to an address in
+        Activity, Allowances, or Contract Scan.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {entries.map(([address, saved]) => (
+        <div
+          key={address}
+          className="flex items-center gap-2 rounded-lg border border-line bg-bg px-2.5 py-2"
+        >
+          <Badge variant={ADDRESS_LABEL_BADGE_VARIANT[saved.status]}>
+            {saved.label}
+          </Badge>
+          <span className="shrink-0 text-[11px] font-medium text-muted">
+            {saved.status}
+          </span>
+          <span
+            className="min-w-0 flex-1 truncate font-mono text-xs text-muted"
+            title={address}
+          >
+            {shortenAddress(address, 6)}
+          </span>
+          <button
+            onClick={() => deleteAddressLabel(address)}
+            title={`Delete label "${saved.label}"`}
+            aria-label={`Delete label ${saved.label}`}
+            className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -591,6 +646,13 @@ export default function SettingsDrawer({
               {addOk !== '' && <p className="text-xs text-profit">{addOk}</p>}
             </div>
           </div>
+        </Section>
+
+        <Section
+          title="Saved Contract Labels"
+          hint="Your address book — labels you tagged Safe, Trusted, Watch, or Risky from Activity, Allowances, or Contract Scan. Stored only in this browser."
+        >
+          <SavedContractLabels />
         </Section>
 
         <section className="rounded-xl border border-loss/30 bg-loss/5 p-4">

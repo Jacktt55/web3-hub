@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from 'react';
+import { Tag, Trash2 } from 'lucide-react';
+import {
+  ADDRESS_LABEL_BADGE_VARIANT,
+  ADDRESS_LABEL_MAX_LENGTH,
+  ADDRESS_LABEL_STATUSES,
+  deleteAddressLabel,
+  saveAddressLabel,
+  useAddressLabel,
+  type AddressLabelStatus,
+} from '../../lib/addressLabels';
+import { shortenAddress } from '../../lib/format';
+import Badge from './Badge';
+
+/**
+ * Saved-label badge for an address — renders nothing until the
+ * user has labeled it. Color coding is consistent everywhere:
+ * Safe green, Trusted blue, Watch amber, Risky red.
+ */
+export function AddressLabelBadge({ address }: { address: string }) {
+  const saved = useAddressLabel(address);
+  if (!saved) return null;
+  return (
+    <Badge
+      variant={ADDRESS_LABEL_BADGE_VARIANT[saved.status]}
+      className="font-sans"
+    >
+      <span title={`${saved.status} · ${address}`}>{saved.label}</span>
+    </Badge>
+  );
+}
+
+/**
+ * Compact tag action next to a contract/spender address. Opens a
+ * tiny inline popover to name the address and pick a status in one
+ * click (edit + delete included when a label already exists).
+ * Propagation is stopped so row clicks, Scan buttons and explorer
+ * links around it keep working untouched.
+ */
+export function AddressLabelButton({
+  address,
+  suggestedLabel,
+}: {
+  address: string;
+  /** Pre-filled name for a fresh label, e.g. the spender's name. */
+  suggestedLabel?: string;
+}) {
+  const saved = useAddressLabel(address);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [status, setStatus] = useState<AddressLabelStatus>('Safe');
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Close on outside click / Escape while the popover is open.
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    inputRef.current?.focus();
+    inputRef.current?.select();
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open ]);
+
+  function toggle() {
+    if (!open) {
+      setDraft(saved?.label ?? suggestedLabel ?? '');
+      setStatus(saved?.status ?? 'Safe');
+    }
+    setOpen((v) => !v);
+  }
+
+  function save() {
+    if (saveAddressLabel(address, draft, status)) setOpen(false);
+  }
+
+  const canSave = draft.trim() !== '';
+
+  return (
+    <span ref={rootRef} className="relative inline-flex shrink-0">
+      <button
+        type="button"
+        title={
+          saved
+            ? `Edit label "${saved.label}" (${saved.status})`
+            : `Label ${shortenAddress(address)}`
+        }
+        aria-label={
+          saved
+            ? `Edit label for ${shortenAddress(address)}`
+            : `Label ${shortenAddress(address)}`
+        }
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggle();
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
+        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-1 font-sans text-[10px] font-semibold transition-colors duration-150 ${
+          saved
+            ? 'border-accent/40 text-accent hover:border-accent hover:text-white'
+            : 'border-line text-muted hover:border-accent hover:text-white'
+        }`}
+      >
+        <Tag className="h-3 w-3" />
+        Label
+      </button>
+
+      {open && (
+        <span
+          role="dialog"
+          aria-label={`Label ${shortenAddress(address)}`}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="anim-fade absolute left-0 top-full z-50 mt-1.5 block w-60 rounded-xl border border-line bg-surface-solid p-3 text-left shadow-2xl shadow-black/60"
+        >
+          <span className="block font-mono text-[11px] text-muted">
+            {shortenAddress(address, 6)}
+          </span>
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && canSave) save();
+            }}
+            type="text"
+            spellCheck={false}
+            maxLength={ADDRESS_LABEL_MAX_LENGTH}
+            placeholder="Name, e.g. Uniswap Router"
+            aria-label="Label name"
+            className="mt-2 w-full rounded-lg border border-line bg-bg px-2.5 py-2 font-sans text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            {ADDRESS_LABEL_STATUSES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={status === s}
+                onClick={() => setStatus(s)}
+                className={`rounded-full border px-2.5 py-1 font-sans text-[11px] font-bold transition-colors duration-150 ${
+                  status === s
+                    ? 'border-accent bg-accent/15 text-accent'
+                    : 'border-line text-muted hover:border-white/20 hover:text-white'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </span>
+          <span className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={save}
+              disabled={!canSave}
+              className="rounded-lg bg-accent px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Save label
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg border border-line px-3 py-1.5 font-sans text-xs font-semibold text-muted transition-colors hover:text-white"
+            >
+              Cancel
+            </button>
+            {saved && (
+              <button
+                type="button"
+                title={`Delete label "${saved.label}"`}
+                aria-label={`Delete label ${saved.label}`}
+                onClick={() => {
+                  deleteAddressLabel(address);
+                  setOpen(false);
+                }}
+                className="ml-auto rounded-lg p-1.5 text-muted transition-colors hover:bg-loss/10 hover:text-loss"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}

@@ -5,6 +5,10 @@ import { revokeGate, type RevokeRowState } from '../../lib/revoke';
 import { usePrivacy } from '../../lib/privacy';
 import type { Address, TokenApproval } from '../../types';
 import Badge from '../../components/ui/Badge';
+import {
+  AddressLabelBadge,
+  AddressLabelButton,
+} from '../../components/ui/AddressLabel';
 import CopyAddressButton from '../../components/ui/CopyAddressButton';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 import Tooltip from '../../components/ui/Tooltip';
@@ -216,8 +220,13 @@ export default function ApprovalList({
                         </>
                       )}
                     </div>
-                    <div className="mt-1.5">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <CopyAddressButton address={a.spenderAddress} />
+                      <AddressLabelBadge address={a.spenderAddress} />
+                      <AddressLabelButton
+                        address={a.spenderAddress}
+                        suggestedLabel={a.spender}
+                      />
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

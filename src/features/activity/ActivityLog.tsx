@@ -12,6 +12,10 @@ import { useSettings } from '../../lib/settings';
 import type { ChainId, LiveTx, LiveTxKind } from '../../types';
 import { activityScanTarget } from '../../lib/scanContract';
 import ScanContractButton from '../../components/ui/ScanContractButton';
+import {
+  AddressLabelBadge,
+  AddressLabelButton,
+} from '../../components/ui/AddressLabel';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import SkeletonRow from '../../components/ui/SkeletonRow';
 
@@ -178,13 +182,23 @@ export default function ActivityLog({
                       />
                       {chain.name}
                     </span>
-                    <span>
-                      {counterparty
-                        ? ` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`
-                        : ' · contract creation'}
-                      {' · '}
-                      <span title={formatDateTime(tx.timestampIso)}>
-                        {timeAgo(tx.timestampIso)}
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      {counterparty ? (
+                        <>
+                          <span>
+                            {` · ${tx.direction === 'in' ? 'from' : 'to'} ${shortenAddress(counterparty)}`}
+                          </span>
+                          <AddressLabelBadge address={counterparty} />
+                          <AddressLabelButton address={counterparty} />
+                        </>
+                      ) : (
+                        <span> · contract creation</span>
+                      )}
+                      <span>
+                        {' · '}
+                        <span title={formatDateTime(tx.timestampIso)}>
+                          {timeAgo(tx.timestampIso)}
+                        </span>
                       </span>
                     </span>
                     {isAggregated && (
